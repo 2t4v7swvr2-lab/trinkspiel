@@ -198,6 +198,25 @@ begin
   perform deckel.bump(m.group_id);
 end $$;
 
+-- Sich selbst aus der Runde loeschen, mit allen Fotos und Punkten.
+create function public.deckel_leave(p_token text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m deckel.players := deckel.me(p_token);
+begin
+  perform 1 from deckel.groups where id = m.group_id for update;
+  delete from deckel.players where id = m.id;
+  if not exists (select 1 from deckel.players where group_id = m.group_id) then
+    delete from deckel.groups where id = m.group_id;
+    return;
+  end if;
+  -- Die Leitung geht an die Person, die am laengsten dabei ist.
+  if not exists (select 1 from deckel.players where group_id = m.group_id and is_admin) then
+    update deckel.players set is_admin = true
+      where id = (select id from deckel.players where group_id = m.group_id order by created_at, id limit 1);
+  end if;
+  perform deckel.bump(m.group_id);
+end $$;
+
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'deckel' or (n.nspname = 'public' and p.proname like 'deckel\_%') loop

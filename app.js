@@ -11,6 +11,7 @@ const ERR = {
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele: 'Heute wurden zu viele Runden angelegt. Versuch es morgen.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur, wer die Runde angelegt hat.',
+  fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
 
@@ -31,7 +32,8 @@ async function api(fn, args) {
     const text = await r.text();
     const data = text ? JSON.parse(text) : null;
     if (r.ok) return data;
-    throw Object.assign(new Error(data?.message), { known: data?.message in ERR });
+    const msg = data?.code === 'PGRST202' ? 'fehlt' : data?.message;
+    throw Object.assign(new Error(msg), { known: msg in ERR });
   } catch (e) {
     throw e.known ? e : new Error('netz');
   } finally { clearTimeout(timer); }
@@ -127,9 +129,9 @@ function board() {
   const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
   const rank = p => 1 + ps.filter(q => q.points > p.points).length;
   return seg + (any ? mat(ps[0]) : `<div class="empty stack"><h2>Noch ein leerer Deckel</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+    `<ol class="board">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <svg class="tally" width="${tallyWidth(p.drinks, 5) + 8}" height="20" role="img" aria-label="${p.drinks} Getränke">${tally(p.drinks, 4, 3, 14, 5, 'currentColor', 2)}</svg></span>
-      <span class="num pts">${p.points}</span>${S.admin ? p.id === S.me ? '<span></span>' : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : ''}</li>`).join('')}</ol>` +
+      <span class="num pts">${p.points}</span>${p.id === S.me ? '<button class="kick" data-do="quit" aria-label="Mich löschen">×</button>' : S.admin ? `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : '<span></span>'}</li>`).join('')}</ol>` +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
@@ -250,7 +252,8 @@ function group() {
     <button class="alt" data-do="home">Auf den Home-Bildschirm</button>
     ${runs.slice(1).map((r, i) => `<button class="alt" data-do="switch" data-v="${i + 1}">Wechseln zu „${esc(r.name)}“</button>`).join('')}
     <button class="alt" data-do="other">Weitere Runde starten oder beitreten</button>
-    <button class="link" data-do="leave">Von diesem Handy abmelden</button>`);
+    <button class="alt" data-do="quit">Mich aus der Runde löschen</button>
+    <button class="link" data-do="leave">Nur von diesem Handy abmelden</button>`);
 }
 function home() {
   // Ohne Manifest merkt sich das Handy genau diese Adresse. So bleibt man auch in der Home-Bildschirm-App angemeldet.
@@ -305,6 +308,12 @@ const DO = {
   other: () => { sheet.close(); adding = true; mode = 'new'; start(''); scrollTo(0, 0); },
   back: () => { adding = false; pending = ''; history.replaceState(null, '', location.pathname); render(); sync(true); },
   mode: () => { mode = mode === 'new' ? 'join' : 'new'; start(); },
+  quit: () => {
+    const last = S.players.length < 2, solo = S.admin && !S.players.some(p => p.admin && p.id !== S.me);
+    ask('Dich aus der Runde löschen?', `Deine Fotos und Punkte verschwinden für alle. Das geht nicht rückgängig. ${last ? 'Weil du allein bist, wird auch die Runde gelöscht.' : solo ? 'Die Leitung bekommt, wer nach dir am längsten dabei ist.' : ''}`, 'Mich löschen', async () => {
+      await api('leave', { p_token: token() }); runs.shift(); save(); S = null; tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
+    });
+  },
   leave: () => ask('Abmelden?', 'Deine Punkte bleiben in der Runde. Ohne deinen kopierten Zugang kommst du hier aber nicht mehr als du selbst hinein.', 'Abmelden', async () => { runs.shift(); save(); S = null; render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });

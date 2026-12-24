@@ -40,8 +40,7 @@ header h1{flex:1;font-size:28px;overflow-wrap:anywhere}
 .mat{display:block;width:min(74vw,310px);margin:10px auto 14px}
 .lead{position:relative;text-align:center}
 .board{list-style:none;margin:0;padding:0}
-.board li{display:grid;grid-template-columns:26px 48px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.board.boss li{grid-template-columns:26px 48px 1fr auto 40px}
+.board li{display:grid;grid-template-columns:26px 48px 1fr auto 40px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .board .kick{font-size:26px;line-height:1;color:var(--dim);margin-left:-6px}
 .board .rank{font-size:20px;color:var(--dim);text-align:center}
 .board b{display:block;overflow-wrap:anywhere}
@@ -95,3 +94,5 @@ header+.err{margin-bottom:10px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(100px + var(--sb));margin:auto;max-width:420px;background:var(--card);color:var(--on);border-radius:14px;padding:14px 18px;text-align:center;font-weight:600;visibility:hidden;opacity:0;transition:opacity .2s}
 #toast.on{visibility:visible;opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--dim);border:2px solid var(--line);border-radius:14px;padding:10px}
+a.go{display:grid;place-items:center;text-decoration:none}
