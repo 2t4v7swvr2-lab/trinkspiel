@@ -22,7 +22,10 @@ const ERR = {
 const load = () => { try { return JSON.parse(localStorage.deckel) || []; } catch { return []; } };
 let runs = load();                       // [{token, name}], die erste ist die aktive Runde
 const save = () => { try { localStorage.deckel = JSON.stringify(runs); } catch {} };
-const enter = (token, name) => { runs = [{ token, name }, ...runs.filter(r => r.token !== token)]; save(); S = null; };
+const enter = (token, name, code) => { runs = [{ token, name, code }, ...runs.filter(r => r.token !== token && !(code && r.code === code))]; save(); S = null; };
+// Abgelaufene Zugänge merken, damit ein altes Symbol auf dem Home-Bildschirm sie nicht wieder hervorholt
+const dead = () => { try { return JSON.parse(localStorage.deckelAlt) || []; } catch { return []; } };
+const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; if (r) try { localStorage.deckelAlt = JSON.stringify([r.token, ...dead()].slice(0, 20)); } catch {} };
 
 async function api(fn, args) {
   const { url, key } = window.DECKEL;
@@ -64,12 +67,12 @@ async function sync(force) {
     const d = await api('state', { p_token: t, p_since: s, p_version: fresh ? 0 : S.version });
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name) { runs[0].name = d.name; save(); } }
+    if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     if (d || back) render();
     if (d) tidy();
   } catch (e) {
     if (t !== token()) return;
-    if (e.message === 'zugang') { runs.shift(); save(); S = null; toast(say(e)); render(); }
+    if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
     else if (!offline) { offline = true; render(); }
   } finally { busy = false; }
 }
@@ -201,7 +204,7 @@ async function submit(ev) {
     const v = $('#f-code').value.trim(), code = v.match(LINK)?.[2] || v, pin = $('#f-pin').value.trim();
     const r = await api('join', { p_code: code, p_name: $('#f-name').value, ...(pin && { p_pin: pin }) });
     if (r.pin) { $('#l-pin').hidden = false; err.textContent = PIN[r.pin]; btn.disabled = false; $('#f-pin').focus(); return; }
-    enter(r.token, r.group); pending = ''; adding = false; tab = 'rang'; fresh = true;
+    enter(r.token, r.group, code.toUpperCase()); pending = ''; adding = false; tab = 'rang'; fresh = true;
     try { localStorage.deckelCode = code; } catch {}
     history.replaceState(null, '', location.pathname);
     render(); scrollTo(0, 0); await sync(true);
@@ -351,22 +354,30 @@ const DO = {
     await api('pin', { p_token: token(), p_pin: v }); toast(v ? 'PIN gespeichert' : 'PIN ausgeschaltet');
   }),
   quit: () => ask('Dich aus der Runde löschen?', `Deine Fotos und Punkte verschwinden für alle. Das geht nicht rückgängig. ${S.players.length < 2 ? 'Weil du allein bist, wird auch die Runde gelöscht.' : 'Tritt danach wieder als Tom bei, dann bist du wieder Admin.'}`, 'Mich löschen', async () => {
-    await api('leave', { p_token: token() }); runs.shift(); save(); S = null; tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
+    await api('leave', { p_token: token() }); drop(); tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
   }),
-  leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { runs.shift(); save(); S = null; render(); sync(true); }),
+  leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { drop(); render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
 document.addEventListener('submit', submit);
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 
 // ---------- Los ----------
-function boot() {
+async function boot() {
   const m = location.hash.match(LINK);
   if (m?.[1]) {
     history.replaceState(null, '', location.pathname);
-    if (!runs.some(r => r.token === m[2])) enter(m[2], 'Deckel');
+    if (!runs.some(r => r.token === m[2]) && !dead().includes(m[2])) enter(m[2], 'Deckel');
   } else if (m) {
-    pending = m[2].toUpperCase(); adding = true;
+    // Das Symbol auf dem Home-Bildschirm enthält oft den Einladungslink. Wer in dieser Runde schon angemeldet ist, bleibt es.
+    const code = m[2].toUpperCase();
+    for (const r of runs) if (!r.code) {
+      try { r.code = (await api('state', { p_token: r.token, p_since: null, p_version: 0 }))?.code; }
+      catch (e) { if (e.message !== 'zugang') r.code = code; }      // ohne Netz lieber angemeldet bleiben
+    }
+    const i = runs.findIndex(r => r.code === code);
+    if (i >= 0) { const [r] = runs.splice(i, 1); runs.unshift(r); save(); S = null; adding = false; }
+    else { pending = code; adding = true; }
   }
   if (adding) start(); else { render(); sync(true); }
 }
@@ -381,5 +392,6 @@ async function update() {
 }
 document.addEventListener('visibilitychange', () => document.hidden || update());
 addEventListener('hashchange', () => { if (LINK.test(location.hash) && !onHome) boot(); });
-boot(); update();
+boot().then(update);
+navigator.storage?.persist?.().catch(() => {});
 }
