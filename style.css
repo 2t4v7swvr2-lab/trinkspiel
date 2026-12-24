@@ -71,10 +71,11 @@ header+.err{margin-bottom:12px}
 .post .disc{width:42px;height:42px}
 .post .num{font-size:24px}
 .pic{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:24px;background:var(--glass)}
-.acts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}
+.acts{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 .acts button{padding:0 20px;border-radius:22px;background:var(--glass2);font-weight:600;font-size:16px}
 .acts [aria-pressed=true]{background:#fff;color:#000}
-.acts .del{background:none;color:var(--dim);font-weight:400}
+.acts [data-do=cheer]{margin-right:auto}
+.acts .del{padding:0 8px;background:none;color:var(--dim);font-weight:400}
 
 /* Schwebende Leiste */
 nav{position:fixed;inset:auto 0 calc(12px + var(--sb));display:flex;justify-content:center;padding:0 16px;pointer-events:none}
@@ -105,8 +106,13 @@ dialog .top button{padding:0 16px;border-radius:22px;background:var(--glass2);fo
 .list{background:var(--glass);box-shadow:var(--shine);border-radius:26px;padding:2px 16px}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:56px;overflow-wrap:anywhere}
 .row+.row{border-top:1px solid var(--line)}
-.step{display:grid;grid-template-columns:44px 34px 44px;align-items:center;text-align:center}
-.step button{background:var(--glass2);border-radius:50%;font-size:22px;height:44px}
+.kinds span{max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.icons button{display:grid;place-items:center;height:60px;border-radius:20px;background:var(--glass);box-shadow:var(--shine)}
+.icons svg{width:36px;height:36px}
+.icons [aria-pressed=true]{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 2.5px #fff}
+.step{display:grid;grid-template-columns:44px 34px 44px;grid-auto-flow:column;align-items:center;text-align:center}
+.step button:not(.kick){background:var(--glass2);border-radius:50%;font-size:22px;height:44px}
 .err{color:#ff9d94;font-weight:600;font-size:16px}
 .err:empty{display:none}
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + var(--st));margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#fff;color:#000;border-radius:26px;padding:14px 22px;text-align:center;font-weight:600;font-size:16px;visibility:hidden;opacity:0;transform:translateY(-16px);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1)}

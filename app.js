@@ -4,12 +4,15 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), cam = $('#cam'), gal = $('#gal');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Longdrink', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Wasser' };
+const extra = k => S.extra?.find(x => x.id === k);
+const kindName = k => KINDS[k] || extra(k)?.name || 'Getränk';
+const kinds = () => [...Object.keys(KINDS), ...(S.extra || []).map(x => x.id)].filter(k => k in S.points);
 const COLORS = [['#ff9f0a', '#ff375f'], ['#64d2ff', '#0a84ff'], ['#b4f34d', '#30c04f'], ['#ffd60a', '#ff9500'], ['#f59bff', '#bf5af2'], ['#7df5e6', '#1fb5b0'], ['#ff9ac1', '#ff2d78'], ['#c3c8ff', '#5e5ce6']];
 const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
-  zu_viele: 'Heute wurden zu viele Runden angelegt. Versuch es morgen.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
+  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
@@ -84,7 +87,7 @@ const I = {
   anderes: '<path d="M16 3h8v9l4 5v19H12V17l4-5z" fill="#4f9d76"/><path d="M12 21h16v9H12z" fill="#eef1f6"/><path d="M16 3h8v4h-8z" fill="#ffd93b"/>',
   wasser: '<path d="M11 7h18l-2 29H13z" fill="#dff4fb"/><path d="M11.6 15h16.8L27 36H13z" fill="#57b7e0"/>',
 };
-const icon = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${I[k] || I.anderes}</svg>`;
+const icon = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${I[k] || I[extra(k)?.icon] || I.anderes}</svg>`;
 let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
@@ -136,11 +139,11 @@ function feed() {
   if (!S.feed.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
   return S.feed.map(d => {
     const p = S.players.find(p => p.id === d.player); if (!p) return '';
-    const mine = d.cheers.includes(S.me), what = d.label ? `${d.label} (${KINDS[d.kind] || 'Getränk'})` : KINDS[d.kind] || 'Getränk';
+    const mine = d.cheers.includes(S.me), what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
     return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
       <img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>
       <div class="acts"><button data-do="cheer" data-v="${esc(d.id)}" aria-pressed="${mine}">Prost${d.cheers.length ? ` ${d.cheers.length}` : ''}</button>
-      ${S.admin ? `<button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
+      ${S.admin ? `<button data-do="points" data-v="${esc(d.id)}">Punkte</button><button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
   }).join('');
 }
 
@@ -223,13 +226,13 @@ const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] 
 function drink() {
   open(`<div class="top"><h2>Was ist das?</h2><button data-do="close">Abbrechen</button></div>
     <img class="shot" id="shot" alt="Dein Foto">
-    <div class="kinds">${Object.entries(KINDS).map(([k, t]) => `<button data-do="kind" data-v="${k}" aria-pressed="${draft.kind === k}">${icon(k)}${t}<small>${pt(S.points[k])}</small></button>`).join('')}</div>
+    <div class="kinds">${kinds().map(k => `<button data-do="kind" data-v="${esc(k)}" aria-pressed="${draft.kind === k}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k])}</small></button>`).join('')}</div>
     <label>Genauer (freiwillig)<input type="text" id="d-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
     <p class="err" id="d-err" role="alert"></p><button class="go" id="d-go" data-do="send"></button><button class="link" data-do="again">Neues Foto</button>`);
   $('#shot').src = draft.photo; $('#d-label').value = draft.label; ready();
 }
 const pt = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-function ready() { const b = $('#d-go'); b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
+function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
 async function send() {
   const b = $('#d-go'), d = draft; b.disabled = true; b.textContent = 'Wird eingetragen …'; $('#d-err').textContent = '';
   d.label = $('#d-label').value;
@@ -247,8 +250,8 @@ function group() {
     <p class="num code">${esc(S.code)}</p><button class="go" data-do="share">Einladungslink schicken</button>
     <h3>Mitspieler</h3><div class="list">${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Admin)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
     <h3>Punkte pro Getränk</h3>
-    <div class="list">${Object.entries(KINDS).map(([k, t]) => `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${k}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${k}">${S.points[k]}</b><button data-do="step" data-v="${k}" data-n="1" aria-label="${t}: mehr">+</button></span>` : `<b>${S.points[k]}</b>`}</div>`).join('')}</div>
-    ${S.admin ? '<p class="small dim">Neue Werte gelten ab dem nächsten Getränk.</p>' : ''}
+    <div class="list">${kinds().map(k => { const t = esc(kindName(k)), v = esc(k); return `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${v}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${v}">${S.points[k]}</b><button data-do="step" data-v="${v}" data-n="1" aria-label="${t}: mehr">+</button>${extra(k) ? `<button class="kick" data-do="drop" data-v="${v}" aria-label="${t} aus der Auswahl nehmen">${CROSS}</button>` : ''}</span>` : `<b>${S.points[k]}</b>`}</div>`; }).join('')}</div>
+    ${S.admin ? '<button class="alt" data-do="addkind">Neues Getränk hinzufügen</button><p class="small dim">Geänderte Punkte gelten auch für alles, was schon eingetragen ist. Einzelne Einträge änderst du unter „Fotos“.</p>' : ''}
     <h3>Dieses Handy</h3>
     <button class="alt" data-do="home">Auf den Home-Bildschirm</button>
     ${runs.slice(1).map((r, i) => `<button class="alt" data-do="switch" data-v="${i + 1}">Wechseln zu „${esc(r.name)}“</button>`).join('')}
@@ -289,8 +292,15 @@ function open(html) { onHome = false; sheet.innerHTML = `<div class="stack">${ht
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
-let stepT, saving;
-const savePoints = () => { const p = { ...S.points }; saving = api('points', { p_token: token(), p_points: p }).then(() => sync(true)).catch(e => { toast(say(e)); sync(true); }); };
+const wait = {}, want = {};              // noch nicht gespeicherte Punkte je Sorte
+async function saveKind(k) {
+  const n = want[k];
+  try { await api('kind', { p_token: token(), p_kind: k, p_points: n }); } catch (e) { toast(say(e)); }
+  if (want[k] === n) delete want[k];
+  await sync(true);
+  const el = document.getElementById(`p-${k}`); if (el && S && !(k in want)) el.textContent = S.points[k];
+}
+const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
   tab: v => { tab = v; fresh = true; render(); scrollTo(0, 0); },
   span: v => { span = v; fresh = true; sync(true); render(); },
@@ -308,7 +318,20 @@ const DO = {
   },
   del: v => ask('Getränk löschen?', 'Foto und Punkte verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); sync(true); }),
-  step: (v, b) => { const n = Math.min(20, Math.max(0, S.points[v] + +b.dataset.n)); S.points = { ...S.points, [v]: n }; $(`#p-${v}`).textContent = n; clearTimeout(stepT); stepT = setTimeout(savePoints, 600); },
+  step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
+  addkind: () => {
+    form('Neues Getränk', 'Es erscheint bei allen in der Auswahl.', 'Name', 'maxlength="16" placeholder="Jägermeister"', 'Hinzufügen', async v => {
+      await api('kind', { p_token: token(), p_kind: null, p_points: number($('#q-pts').value.trim()), p_name: v, p_icon: $('.icons [aria-pressed=true]').dataset.v });
+      await sync(true); group(); $('[data-do=addkind]').scrollIntoView({ block: 'center' }); toast('Getränk hinzugefügt'); return true;
+    });
+    $('#q-in').parentElement.insertAdjacentHTML('afterend', `<label>Punkte<input type="text" id="q-pts" inputmode="numeric" maxlength="2" value="2"></label><div class="icons" role="group" aria-label="Symbol">${Object.keys(KINDS).map(k => `<button data-do="icon" data-v="${k}" aria-label="${KINDS[k]}" aria-pressed="${k === 'shot'}">${icon(k)}</button>`).join('')}</div>`);
+  },
+  icon: (v, b) => sheet.querySelectorAll('.icons button').forEach(x => x.setAttribute('aria-pressed', x === b)),
+  drop: v => ask(`${kindName(v)} entfernen?`, 'Es verschwindet aus der Auswahl. Schon eingetragene Getränke behalten ihre Punkte.', 'Entfernen', async () => { await api('kind', { p_token: token(), p_kind: v, p_points: null }); sync(true); }),
+  points: v => {
+    const d = S.feed.find(d => d.id === v), p = S.players.find(p => p.id === d?.player); if (!p) return;
+    form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="2" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: number(n) }); sync(true); toast('Punkte geändert'); });
+  },
   switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; sheet.close(); render(); sync(true); },
   other: () => { sheet.close(); adding = true; start(''); scrollTo(0, 0); },
   code: () => { const n = $('#f-name').value; pending = ''; adding = true; start(''); $('#f-name').value = n; $('#f-code').focus(); },

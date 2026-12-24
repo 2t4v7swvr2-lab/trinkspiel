@@ -355,6 +355,74 @@ begin
   perform deckel.bump(m.group_id);
 end $$;
 
+-- Punkte nachtraeglich aendern und eigene Getraenke ---------------------------
+alter table deckel.groups add column if not exists extra jsonb not null default '[]';
+alter table deckel.drinks add column if not exists fixed boolean not null default false;
+drop function if exists public.deckel_points(text, jsonb);
+
+-- Punkte einer Sorte aendern, auch fuer schon eingetragene Getraenke.
+-- Ohne p_kind entsteht ein neues Getraenk, p_points null blendet ein eigenes wieder aus.
+create or replace function public.deckel_kind(p_token text, p_kind text, p_points int, p_name text default null, p_icon text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare m deckel.players := deckel.me(p_token); g deckel.groups; k text := p_kind;
+        n text := btrim(regexp_replace(coalesce(p_name,''), '\s+', ' ', 'g'));
+begin
+  if not m.is_admin then raise exception 'recht'; end if;
+  if p_points not between 0 and 99 then raise exception 'punkte'; end if;
+  select * into g from deckel.groups where id = m.group_id for update;
+  if k is null then
+    if p_points is null then raise exception 'punkte'; end if;
+    if char_length(n) not between 1 and 16 then raise exception 'name'; end if;
+    if jsonb_array_length(g.extra) >= 40 then raise exception 'zu_viele_sorten'; end if;
+    k := 'x' || replace(gen_random_uuid()::text, '-', '');
+    update deckel.groups set extra = extra || jsonb_build_object('id', k, 'name', n,
+      'icon', case when deckel.default_points() ? p_icon then p_icon else 'anderes' end) where id = g.id;
+  elsif not g.points ? k then raise exception 'getraenk';
+  elsif p_points is null then
+    if deckel.default_points() ? k then raise exception 'recht'; end if;
+    update deckel.groups set points = points - k where id = g.id;
+    perform deckel.bump(g.id);
+    return;
+  end if;
+  update deckel.groups set points = jsonb_set(points, array[k], to_jsonb(p_points)) where id = g.id;
+  update deckel.drinks set points = p_points where group_id = g.id and kind = k and not fixed;
+  perform deckel.bump(g.id);
+end $$;
+
+-- Punkte eines einzelnen Eintrags aendern. Er behaelt sie, auch wenn sich die Sorte spaeter aendert.
+create or replace function public.deckel_entry(p_token text, p_drink uuid, p_points int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m deckel.players := deckel.me(p_token);
+begin
+  if not m.is_admin then raise exception 'recht'; end if;
+  if p_points is null or p_points not between 0 and 99 then raise exception 'punkte'; end if;
+  update deckel.drinks set points = p_points, fixed = true where id = p_drink and group_id = m.group_id;
+  perform deckel.bump(m.group_id);
+end $$;
+
+create or replace function public.deckel_state(p_token text, p_since timestamptz default null, p_version bigint default 0)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare m deckel.players := deckel.me(p_token); g deckel.groups;
+begin
+  select * into g from deckel.groups where id = m.group_id;
+  if g.version = p_version then return null; end if;
+  return jsonb_build_object(
+    'version', g.version, 'name', g.name, 'code', g.code, 'points', g.points, 'extra', g.extra,
+    'me', m.id, 'admin', m.is_admin,
+    'players', (select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'admin',p.is_admin,
+        'points',coalesce(s.pts,0),'drinks',coalesce(s.n,0)) order by coalesce(s.pts,0) desc, s.last, p.created_at)
+      from deckel.players p left join (
+        select player_id, sum(points) pts, count(*) filter (where kind <> 'wasser') n, max(created_at) last
+        from deckel.drinks where group_id = g.id and (p_since is null or created_at >= p_since)
+        group by player_id) s on s.player_id = p.id
+      where p.group_id = g.id),
+    'feed', coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'player',d.player_id,'kind',d.kind,
+        'label',d.label,'points',d.points,'at',d.created_at,
+        'cheers',(select coalesce(jsonb_agg(c.player_id),'[]') from deckel.cheers c where c.drink_id = d.id))
+        order by d.created_at desc)
+      from (select * from deckel.drinks where group_id = g.id order by created_at desc limit 60) d), '[]'));
+end $$;
+
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'deckel' or (n.nspname = 'public' and p.proname like 'deckel\_%') loop
