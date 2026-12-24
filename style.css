@@ -93,3 +93,5 @@ header+.err{margin-bottom:10px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(100px + var(--sb));margin:auto;max-width:420px;background:var(--card);color:var(--on);border-radius:14px;padding:14px 18px;text-align:center;font-weight:600;visibility:hidden;opacity:0;transition:opacity .2s}
 #toast.on{visibility:visible;opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--dim);border:2px solid var(--line);border-radius:14px;padding:10px}
+a.go{display:grid;place-items:center;text-decoration:none}
