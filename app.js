@@ -10,7 +10,7 @@ const ERR = {
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele: 'Heute wurden zu viele Runden angelegt. Versuch es morgen.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
-  zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur, wer die Runde angelegt hat.',
+  zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
@@ -61,7 +61,7 @@ async function sync(force) {
     const d = await api('state', { p_token: t, p_since: s, p_version: fresh ? 0 : S.version });
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; lastSince = s; if (runs[0].name !== d.name) { runs[0].name = d.name; save(); } }
+    if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name) { runs[0].name = d.name; save(); } }
     if (d || back) render();
   } catch (e) {
     if (t !== token()) return;
@@ -89,20 +89,16 @@ let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
 const disc = p => { const [id, g] = grad(color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
-// Ringe: der äußere gehört Platz 1, die anderen zeigen ihren Anteil an dessen Punkten
-function rings(list, middle, label) {
-  const out = list.map(({ c, part }, i) => {
-    const [id, g] = grad(c), R = 90 - i * 19;
-    return `<defs>${g}</defs><g fill="none" stroke-width="16" transform="rotate(-90 100 100)"><circle cx="100" cy="100" r="${R}" stroke="${c[1]}" opacity=".2"/>
-      <circle class="arc" cx="100" cy="100" r="${R}" stroke="url(#${id})" stroke-linecap="round" pathLength="100" stroke-dasharray="${part >= 1 ? '100 0' : `${Math.max(part * 100, 1)} 200`}"/></g>`;
-  }).join('');
-  return `<svg class="rings ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${out}${middle}</svg>`;
+function ring(c, middle, label) {
+  const [id, g] = grad(c), glow = `g${++gid}`;
+  return `<svg class="ring ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><defs>${g}<radialGradient id="${glow}"><stop offset=".55" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".2"/></radialGradient></defs>
+    <circle cx="100" cy="100" r="92" fill="url(#${glow})"/><circle class="arc" cx="100" cy="100" r="95" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 100 100)"/>${middle}</svg>`;
 }
 let fresh = true;
 function lead(ps) {
-  const [p] = ps, tie = ps.filter(q => q.points === p.points).length > 1, three = ps.slice(0, 3).filter(q => q.points > 0);
-  const n = String(p.points), mid = `<text x="100" y="${three.length > 2 ? 114 : 118}" text-anchor="middle" font-size="${three.length > 2 ? 42 : 54}" font-weight="700" letter-spacing="-2" fill="#fff">${n}</text>`;
-  return rings(three.map(q => ({ c: color(q.id), part: q.points / p.points })), mid, `${p.name}: ${pt(p.points)}`) + `<h2 class="top1">${tie ? 'Gleichstand an der Spitze' : `${esc(p.name)} führt`}</h2>`;
+  const [p] = ps, tie = ps.filter(q => q.points === p.points).length > 1, name = tie ? 'Gleichstand' : p.name;
+  return ring(color(p.id), `<g text-anchor="middle" fill="#fff"><text x="100" y="60" font-size="${Math.min(17, 190 / name.length)}" font-weight="600">${esc(name)}</text>
+    <text x="100" y="127" font-size="${p.points > 999 ? 54 : 72}" font-weight="700" letter-spacing="-3">${p.points}</text><text x="100" y="151" font-size="13" fill="#b4b4be">${p.points === 1 ? 'Punkt' : 'Punkte'}</text></g>`, `${name}: ${pt(p.points)}`);
 }
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
@@ -130,9 +126,9 @@ function board() {
   const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
   const rank = p => 1 + ps.filter(q => q.points > p.points).length;
   return seg + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
-      <span class="num pts">${p.points}</span>${p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : S.admin ? `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>` : '<span></span>'}</li>`).join('')}</ol>` +
+      <span class="num pts">${p.points}</span>${!S.admin ? '' : p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>`}</li>`).join('')}</ol>` +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
@@ -144,7 +140,7 @@ function feed() {
     return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
       <img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>
       <div class="acts"><button data-do="cheer" data-v="${esc(d.id)}" aria-pressed="${mine}">Prost${d.cheers.length ? ` ${d.cheers.length}` : ''}</button>
-      ${d.player === S.me || S.admin ? `<button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
+      ${S.admin ? `<button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
   }).join('');
 }
 
@@ -167,34 +163,38 @@ async function photo(img) {
   finally { loading.delete(id); }
 }
 
-function start(code = pending) {
-  const demo = rings([{ c: COLORS[0], part: .82 }, { c: COLORS[1], part: .64 }, { c: COLORS[2], part: .46 }], `<g transform="translate(72 72) scale(1.4)">${I.cocktail}</g>`);
+function start(code = pending || lastCode()) {
+  const demo = ring(COLORS[0], `<g transform="translate(66 64) scale(1.7)">${I.cocktail}</g>`);
   app.innerHTML = `<div class="hero">${demo}</div><div id="start" class="stack">
-    <div><h1>${code ? 'Komm in die Runde' : 'Wer führt heute Abend?'}</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
+    <div><h1>Wer führt heute Abend?</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
     <form id="f" class="stack" autocomplete="off">
-      ${mode === 'new' ? '<label>Name der Runde<input type="text" id="f-group" maxlength="30" placeholder="Silvester bei Mia" required></label>'
-        : `<label>Code oder Einladungslink<input type="text" id="f-code" value="${esc(code)}" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>`}
-      <label id="l-name">Dein Name<input type="text" id="f-name" maxlength="16" autocomplete="nickname" required></label>
+      <label ${code ? 'hidden' : ''}>Code oder Einladungslink<input type="text" id="f-code" value="${esc(code)}" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>
+      <label>Dein Name<input type="text" id="f-name" maxlength="16" autocomplete="nickname" required></label>
+      <p class="small dim">Warst du schon dabei? Gib denselben Namen ein, dann bist du wieder in deinem Konto.</p>
+      <label id="l-pin" hidden>PIN<input type="text" id="f-pin" maxlength="8" inputmode="numeric" autocomplete="off"></label>
       <label class="check"><input type="checkbox" id="f-age" required>Ich bin mindestens 18 Jahre alt.</label>
       <p class="err" id="f-err" role="alert"></p>
-      <button class="go">${mode === 'new' ? 'Runde starten' : 'Mitspielen'}</button></form>
-    <button class="alt" data-do="mode">${mode === 'new' ? 'Ich habe einen Code' : 'Eigene Runde anlegen'}</button>
+      <button class="go">Mitspielen</button></form>
+    ${code ? '<button class="link" data-do="code">Anderen Code eingeben</button>' : ''}
     ${runs.length ? '<button class="link" data-do="back">Zurück zu meiner Runde</button>' : ''}</div>`;
 }
-let mode = 'new', pending = '', adding = false;
+let pending = '', adding = false;
+const lastCode = () => { try { return adding ? '' : localStorage.deckelCode || ''; } catch { return ''; } };
 
 const LINK = /#(ich=)?([A-Za-z0-9]+)\s*$/;
+const PIN = { noetig: 'Dieses Konto ist mit einer PIN geschützt.', falsch: 'Die PIN stimmt nicht.', gesperrt: 'Zu viele falsche PINs. Versuch es in 10 Minuten wieder.' };
 async function submit(ev) {
   ev.preventDefault();
   const btn = $('.go', ev.target), err = $('#f-err'); btn.disabled = true; err.textContent = '';
   try {
-    const name = $('#f-name').value; let r;
-    if (mode === 'new') r = await api('create', { p_group: $('#f-group').value, p_name: name });
-    else { const v = $('#f-code').value.trim(); r = await api('join', { p_code: v.match(LINK)?.[2] || v, p_name: name }); }
-    enter(r.token, r.group); pending = ''; adding = false; tab = 'rang';
+    const v = $('#f-code').value.trim(), code = v.match(LINK)?.[2] || v, pin = $('#f-pin').value.trim();
+    const r = await api('join', { p_code: code, p_name: $('#f-name').value, ...(pin && { p_pin: pin }) });
+    if (r.pin) { $('#l-pin').hidden = false; err.textContent = PIN[r.pin]; btn.disabled = false; $('#f-pin').focus(); return; }
+    enter(r.token, r.group); pending = ''; adding = false; tab = 'rang'; fresh = true;
+    try { localStorage.deckelCode = code; } catch {}
     history.replaceState(null, '', location.pathname);
     render(); scrollTo(0, 0); await sync(true);
-    if (mode === 'new') group();
+    if (r.back) toast(`Willkommen zurück, ${r.name}!`);
   } catch (e) { err.textContent = say(e); btn.disabled = false; }
 }
 
@@ -245,15 +245,15 @@ function group() {
   open(`<div class="top"><h2>Freunde einladen</h2><button data-do="close">Fertig</button></div>
     <p class="dim">Schick den Link herum. Jeder öffnet ihn auf dem eigenen Handy und tippt nur seinen Namen ein.</p>
     <p class="num code">${esc(S.code)}</p><button class="go" data-do="share">Einladungslink schicken</button>
-    <h3>Mitspieler</h3><div class="list">${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Leitung)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
+    <h3>Mitspieler</h3><div class="list">${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Admin)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
     <h3>Punkte pro Getränk</h3>
     <div class="list">${Object.entries(KINDS).map(([k, t]) => `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${k}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${k}">${S.points[k]}</b><button data-do="step" data-v="${k}" data-n="1" aria-label="${t}: mehr">+</button></span>` : `<b>${S.points[k]}</b>`}</div>`).join('')}</div>
     ${S.admin ? '<p class="small dim">Neue Werte gelten ab dem nächsten Getränk.</p>' : ''}
     <h3>Dieses Handy</h3>
     <button class="alt" data-do="home">Auf den Home-Bildschirm</button>
     ${runs.slice(1).map((r, i) => `<button class="alt" data-do="switch" data-v="${i + 1}">Wechseln zu „${esc(r.name)}“</button>`).join('')}
-    <button class="alt" data-do="other">Weitere Runde starten oder beitreten</button>
-    <button class="alt" data-do="quit">Mich aus der Runde löschen</button>
+    <button class="alt" data-do="other">Anderer Runde beitreten</button>
+    ${S.admin ? '<button class="alt" data-do="fresh">Neue Runde anlegen</button><button class="alt" data-do="pin">PIN für Tom festlegen</button>' : ''}
     <button class="link" data-do="leave">Nur von diesem Handy abmelden</button>`);
 }
 function home() {
@@ -281,6 +281,10 @@ function ask(title, text, yes, run) {
   open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
   $('#q-go').onclick = async e => { e.target.disabled = true; try { await run(); sheet.close(); } catch (x) { $('#q-err').textContent = say(x); e.target.disabled = false; } };
 }
+function form(title, text, label, attrs, yes, run) {
+  open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
+  $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
+}
 function open(html) { onHome = false; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
@@ -306,16 +310,19 @@ const DO = {
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); sync(true); }),
   step: (v, b) => { const n = Math.min(20, Math.max(0, S.points[v] + +b.dataset.n)); S.points = { ...S.points, [v]: n }; $(`#p-${v}`).textContent = n; clearTimeout(stepT); stepT = setTimeout(savePoints, 600); },
   switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; sheet.close(); render(); sync(true); },
-  other: () => { sheet.close(); adding = true; mode = 'new'; start(''); scrollTo(0, 0); },
+  other: () => { sheet.close(); adding = true; start(''); scrollTo(0, 0); },
+  code: () => { const n = $('#f-name').value; pending = ''; adding = true; start(''); $('#f-name').value = n; $('#f-code').focus(); },
   back: () => { adding = false; pending = ''; history.replaceState(null, '', location.pathname); render(); sync(true); },
-  mode: () => { mode = mode === 'new' ? 'join' : 'new'; start(); },
-  quit: () => {
-    const last = S.players.length < 2, solo = S.admin && !S.players.some(p => p.admin && p.id !== S.me);
-    ask('Dich aus der Runde löschen?', `Deine Fotos und Punkte verschwinden für alle. Das geht nicht rückgängig. ${last ? 'Weil du allein bist, wird auch die Runde gelöscht.' : solo ? 'Die Leitung bekommt, wer nach dir am längsten dabei ist.' : ''}`, 'Mich löschen', async () => {
-      await api('leave', { p_token: token() }); runs.shift(); save(); S = null; tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
-    });
-  },
-  leave: () => ask('Abmelden?', 'Deine Punkte bleiben in der Runde. Ohne deinen kopierten Zugang kommst du hier aber nicht mehr als du selbst hinein.', 'Abmelden', async () => { runs.shift(); save(); S = null; render(); sync(true); }),
+  fresh: () => form('Neue Runde', 'Du bist dort wieder Tom und Admin.', 'Name der Runde', 'maxlength="30"', 'Anlegen', async v => {
+    const r = await api('new', { p_token: token(), p_group: v }); enter(r.token, r.group); tab = 'rang'; render(); await sync(true); group(); return true;
+  }),
+  pin: () => form('PIN für Tom', 'Wer sich als Tom anmeldet, muss dann diese PIN eingeben. Andere Handys, die gerade als Tom angemeldet sind, werden abgemeldet. Leer lassen schaltet die PIN aus.', 'PIN (4 bis 8 Ziffern)', 'maxlength="8" inputmode="numeric" autocomplete="off"', 'Speichern', async v => {
+    await api('pin', { p_token: token(), p_pin: v }); toast(v ? 'PIN gespeichert' : 'PIN ausgeschaltet');
+  }),
+  quit: () => ask('Dich aus der Runde löschen?', `Deine Fotos und Punkte verschwinden für alle. Das geht nicht rückgängig. ${S.players.length < 2 ? 'Weil du allein bist, wird auch die Runde gelöscht.' : 'Tritt danach wieder als Tom bei, dann bist du wieder Admin.'}`, 'Mich löschen', async () => {
+    await api('leave', { p_token: token() }); runs.shift(); save(); S = null; tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
+  }),
+  leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { runs.shift(); save(); S = null; render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
 document.addEventListener('submit', submit);
@@ -328,7 +335,7 @@ function boot() {
     history.replaceState(null, '', location.pathname);
     if (!runs.some(r => r.token === m[2])) enter(m[2], 'Deckel');
   } else if (m) {
-    pending = m[2].toUpperCase(); mode = 'join'; adding = true;
+    pending = m[2].toUpperCase(); adding = true;
   }
   if (adding) start(); else { render(); sync(true); }
 }
