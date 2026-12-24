@@ -127,9 +127,9 @@ function board() {
   const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
   const rank = p => 1 + ps.filter(q => q.points > p.points).length;
   return seg + (any ? mat(ps[0]) : `<div class="empty stack"><h2>Noch ein leerer Deckel</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <svg class="tally" width="${tallyWidth(p.drinks, 5) + 8}" height="20" role="img" aria-label="${p.drinks} Getränke">${tally(p.drinks, 4, 3, 14, 5, 'currentColor', 2)}</svg></span>
-      <span class="num pts">${p.points}</span></li>`).join('')}</ol>` +
+      <span class="num pts">${p.points}</span>${S.admin ? p.id === S.me ? '<span></span>' : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : ''}</li>`).join('')}</ol>` +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };

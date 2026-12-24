@@ -41,6 +41,8 @@ header h1{flex:1;font-size:28px;overflow-wrap:anywhere}
 .lead{position:relative;text-align:center}
 .board{list-style:none;margin:0;padding:0}
 .board li{display:grid;grid-template-columns:26px 48px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.board.boss li{grid-template-columns:26px 48px 1fr auto 40px}
+.board .kick{font-size:26px;line-height:1;color:var(--dim);margin-left:-6px}
 .board .rank{font-size:20px;color:var(--dim);text-align:center}
 .board b{display:block;overflow-wrap:anywhere}
 .board .num.pts{font-size:28px}
