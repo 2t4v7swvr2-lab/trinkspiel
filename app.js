@@ -14,6 +14,7 @@ const ERR = {
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
+  text: 'Eine Nachricht hat 1 bis 500 Zeichen.', chat_schnell: 'Langsam! Höchstens 30 Nachrichten pro Minute.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
@@ -70,7 +71,7 @@ async function sync(force) {
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     if (d || back) render();
-    if (d) { tidy(); faces(); }
+    if (d) { tidy(); faces(); if (chat.t !== t) hear(); }
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -114,20 +115,23 @@ const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L1
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
 const PICS = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><circle cx="10.500" cy="10.500" r="2"/><path d="M4.500 20l6-5 4 3.500 4-4.500 5 5"/>');
 const FACE = line('<circle cx="14" cy="9.500" r="5"/><path d="M4.500 24c.8-5 4.700-7.500 9.500-7.500s8.700 2.500 9.500 7.500"/>');
+const BUBBLE = line('<path d="M14 5c5.800 0 10 3.700 10 8.500S19.800 22 14 22c-1.200 0-2.400-.2-3.500-.5L5.500 24l1.200-4.300C5 18.100 4 16 4 13.500 4 8.700 8.200 5 14 5z"/>');
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
 function render() {
+  bar.hidden = !(S && token() && !adding && tab === 'chat' && !who); document.body.classList.toggle('chatting', !bar.hidden);
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
-  const y = scrollY;
+  const y = scrollY, end = !bar.hidden && (fresh || y + innerHeight > document.documentElement.scrollHeight - 160);
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
-    <nav><div>${[['rang', RANK, 'Rangliste'], ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(([v, i, t]) => `<button data-do="tab" data-v="${v}" ${tab === v ? 'aria-current="page"' : ''}>${i}${t}</button>`).join('')}</div>
-    <button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button></nav>`;
-  scrollTo(0, y); fresh = false;
+    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'chat' ? talk() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    <nav><div>${[['rang', RANK, 'Rangliste'], ['chat', BUBBLE, 'Chat'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'chat' ? badge() : ''}</button>`
+      : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
+  scrollTo(0, end ? 1e9 : y); fresh = false; if (!bar.hidden) seen();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
@@ -154,7 +158,7 @@ function counts(p) {
 }
 function profile(id) {
   const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
-  const back = who ? '<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>' : '';
+  const back = who ? `<button class="pill back" data-do="tab" data-v="${tab === 'chat' ? 'chat' : 'rang'}">‹ ${tab === 'chat' ? 'Chat' : 'Rangliste'}</button>` : '';
   if (!p) return gone(back);
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
@@ -224,6 +228,7 @@ async function photo(img) {
 }
 
 function start(code = pending || lastCode()) {
+  bar.hidden = true; document.body.classList.remove('chatting');
   const demo = ring(COLORS[0], `<g transform="translate(66 64) scale(1.7)">${I.cocktail}</g>`);
   app.innerHTML = `<div class="hero">${demo}</div><div id="start" class="stack">
     <div><h1>Wer führt heute Abend?</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
@@ -257,6 +262,73 @@ async function submit(ev) {
     if (r.back) toast(`Willkommen zurück, ${r.name}!`);
   } catch (e) { err.textContent = say(e); btn.disabled = false; }
 }
+
+// ---------- Chat ----------
+const bar = $('#say'), field = $('#say-text');
+let chat = { t: '', last: 0, msgs: [], state: '' }, sending = [], chatBusy = false, chatWait = 0;
+const readKey = () => `gelesen-${S.code}`;
+const readN = () => { try { return +localStorage[readKey()] || 0; } catch { return 0; } };
+const shown = () => chat.t === token() ? chat.msgs.filter(m => S.players.some(p => p.id === m.player)) : [];
+const badge = () => { const r = readN(), n = tab === 'chat' && !who ? 0 : shown().filter(m => m.text && m.n > r && m.player !== S.me).length; return n ? `<i aria-label="${n} neu">${n > 99 ? '99+' : n}</i>` : ''; };
+function seen() { if (document.hidden || chat.t !== token() || chat.last <= readN()) return; try { localStorage[readKey()] = chat.last; } catch {} }
+async function hear(force) {
+  const t = token();
+  if (!t || !S || (chatBusy && !force) || (!force && Date.now() < chatWait)) return;
+  if (chat.t !== t) { chat = { t, last: 0, msgs: [], state: '' }; sending = []; }
+  chatBusy = true;
+  try {
+    const list = await api('chat', { p_token: t, p_after: chat.last });
+    if (t !== token() || chat.t !== t || !S) return;
+    const first = chat.state !== 'da'; chat.state = 'da';
+    if (list.length) {
+      const all = new Map(chat.msgs.map(m => [m.id, m]));
+      for (const m of list) all.set(m.id, m);
+      chat.msgs = [...all.values()].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n);
+      chat.last = Math.max(chat.last, ...list.map(m => m.n));
+      sending = sending.filter(m => !all.has(m.id));
+    }
+    if (list.length || (first && tab === 'chat')) render();
+    chatWait = Date.now() + (tab === 'chat' ? 0 : 12000);
+  } catch (e) {
+    if (e.message === 'fehlt') chatWait = Date.now() + 60000;
+    if (chat.t === t && chat.state !== 'da') { chat.state = e.message; if (S && tab === 'chat') render(); }
+  } finally { chatBusy = false; }
+}
+setInterval(() => document.hidden || hear(), 2500);
+document.addEventListener('visibilitychange', () => document.hidden || hear(true));
+const day = iso => { const d = new Date(iso), n = new Date(), g = new Date(); g.setDate(g.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Heute' : d.toDateString() === g.toDateString() ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+function talk() {
+  if (chat.t !== token() || (chat.state !== 'da' && !chat.msgs.length)) return `<div class="empty"><p class="dim">${chat.state && chat.t === token() ? esc(ERR[chat.state] || ERR.netz) : 'Chat wird geladen …'}</p></div>`;
+  const list = [...shown(), ...sending]; let lastDay = '', prev = null;
+  if (!list.length) return '<div class="empty stack"><h2>Noch ganz still hier</h2><p class="dim">Schreib die erste Nachricht an die Runde.</p></div>';
+  return `<div class="talk">${list.map(m => {
+    const d = day(m.at), split = d !== lastDay, p = S.players.find(p => p.id === m.player), own = m.player === S.me;
+    const head = split || prev?.player !== m.player || new Date(m.at) - new Date(prev.at) > 6e5; lastDay = d; prev = m;
+    const time = new Date(m.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return `${split ? `<p class="day">${d}</p>` : ''}<div class="msg ${own ? 'own' : ''} ${head ? 'head' : ''} ${m.n ? '' : 'wait'}">${own ? '' : head ? `<button class="who" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen">${disc(p)}</button>` : '<span></span>'}
+      <div class="bubble" ${S.admin && m.n && m.text ? `data-do="unsay" data-v="${esc(m.id)}" role="button" tabindex="0" aria-label="Nachricht löschen"` : ''}>${head && !own ? `<b class="c${COLORS.indexOf(color(p.id))}">${esc(p.name)}</b>` : ''}<span class="${m.text ? '' : 'dim'}">${m.text ? esc(m.text) : 'Nachricht gelöscht'}</span><time>${time}</time></div></div>`;
+  }).join('')}</div>`;
+}
+async function post(ev) {
+  ev.preventDefault();
+  const text = field.value.trim(); if (!text || !S) return;
+  const m = { id: uuid(), player: S.me, text, at: new Date().toISOString() }, t = token();
+  sending.push(m); field.value = ''; grow(); fresh = true; render();
+  try { await api('say', { p_token: t, p_id: m.id, p_text: text }); await hear(true); }
+  catch (e) { sending = sending.filter(x => x !== m); if (!field.value) { field.value = text; grow(); } toast(say(e)); if (S) render(); }
+}
+const grow = () => { field.style.height = 'auto'; field.style.height = `${Math.min(field.scrollHeight, 130)}px`; };
+field.addEventListener('input', grow);
+field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); bar.requestSubmit(); } });
+$('#say button').addEventListener('pointerdown', e => e.preventDefault());        // Tastatur bleibt offen
+// Bei offener Tastatur sitzt das Schreibfeld direkt darüber
+function keyboard() {
+  const v = visualViewport, k = Math.round(innerHeight - v.height - v.offsetTop), up = document.activeElement === field && innerHeight - v.height > 120;
+  document.body.classList.toggle('typing', up); bar.style.bottom = up ? `${Math.max(k, 0) + 8}px` : '';
+}
+if (self.visualViewport) for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, keyboard);
+field.addEventListener('focus', () => setTimeout(() => { keyboard(); scrollTo(0, 1e9); }, 350));
+field.addEventListener('blur', () => setTimeout(keyboard, 50));
 
 // ---------- Getränk eintragen ----------
 let draft = null;
@@ -375,12 +447,13 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); },
+  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; album = false; fresh = true; render(); if (v !== 'chat') scrollTo(0, y); else hear(true); },
   person: v => { boardY = scrollY; who = v; album = false; render(); scrollTo(0, 0); },
   span: v => { span = v; fresh = true; sync(true); render(); },
   face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
+  unsay: v => { const m = chat.msgs.find(m => m.id === v); if (m) ask('Nachricht löschen?', `„${m.text.length > 120 ? `${m.text.slice(0, 120)}…` : m.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('unsay', { p_token: token(), p_id: v }); hear(true); }); },
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
   shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
@@ -427,7 +500,7 @@ const DO = {
   leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { drop(); render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
-document.addEventListener('submit', submit);
+document.addEventListener('submit', e => e.target === bar ? post(e) : submit(e));
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 
 // Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier
