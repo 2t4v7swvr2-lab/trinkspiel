@@ -66,6 +66,7 @@ async function sync(force) {
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name) { runs[0].name = d.name; save(); } }
     if (d || back) render();
+    if (d) tidy();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { runs.shift(); save(); S = null; toast(say(e)); render(); }
@@ -135,13 +136,14 @@ function board() {
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
+const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
 function feed() {
   if (!S.feed.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
   return S.feed.map(d => {
     const p = S.players.find(p => p.id === d.player); if (!p) return '';
     const mine = d.cheers.includes(S.me), what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
     return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
-      <img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>
+      ${expired(d) ? `<div class="gone">${icon(d.kind)}<span>Foto nach 30 Tagen gelöscht</span></div>` : `<img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}
       <div class="acts"><button data-do="cheer" data-v="${esc(d.id)}" aria-pressed="${mine}">Prost${d.cheers.length ? ` ${d.cheers.length}` : ''}</button>
       ${S.admin ? `<button data-do="points" data-v="${esc(d.id)}">Punkte</button><button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
   }).join('');
@@ -149,6 +151,12 @@ function feed() {
 
 // Fotos erst laden, wenn man hinscrollt, und auf dem Handy behalten
 const pics = {}, loading = new Set();
+async function tidy() {                  // abgelaufene und gelöschte Fotos auch vom Handy entfernen
+  try {
+    const box = await caches.open('fotos'), keep = new Set(S.feed.filter(d => !expired(d)).map(d => `foto-${d.id}`));
+    for (const q of await box.keys()) if (!keep.has(q.url.split('/').pop())) await box.delete(q);
+  } catch {}
+}
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { eye.unobserve(e.target); photo(e.target); } }), { rootMargin: '400px' });
 async function photo(img) {
@@ -316,7 +324,7 @@ const DO = {
     d.cheers = d.cheers.includes(S.me) ? d.cheers.filter(x => x !== S.me) : [...d.cheers, S.me]; render();
     try { await api('cheer', { p_token: token(), p_drink: v }); } catch (e) { toast(say(e)); } sync(true);
   },
-  del: v => ask('Getränk löschen?', 'Foto und Punkte verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
+  del: v => ask('Getränk löschen?', 'Das Foto und die Punkte dafür verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
   addkind: () => {
