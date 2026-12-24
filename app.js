@@ -47,13 +47,14 @@ async function api(fn, args) {
 const say = e => ERR[e.message] || ERR.netz;
 const token = () => runs[0]?.token;
 
-let S = null, who = null, boardY = 0, tab = 'rang', span = 'heute', busy = false, offline = false;
+let S = null, who = null, album = false, boardY = 0, tab = 'rang', span = 'heute', busy = false, offline = false;
 
 // Ein Tag geht bis 6 Uhr morgens, damit eine Nacht zusammenbleibt.
 function since() {
   if (span === 'alles') return null;
   const d = new Date(); d.setHours(d.getHours() - 6);
-  if (span === 'woche') d.setDate(d.getDate() - 6);
+  if (span === 'woche') d.setDate(d.getDate() - (d.getDay() + 6) % 7);   // ab Montag
+  if (span === 'monat') d.setDate(1);
   d.setHours(6, 0, 0, 0);
   return d.toISOString();
 }
@@ -69,7 +70,7 @@ async function sync(force) {
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     if (d || back) render();
-    if (d) tidy();
+    if (d) { tidy(); faces(); }
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -92,10 +93,11 @@ const I = {
   wasser: '<path d="M11 7h18l-2 29H13z" fill="#dff4fb"/><path d="M11.6 15h16.8L27 36H13z" fill="#57b7e0"/>',
 };
 const icon = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${I[k] || I[extra(k)?.icon] || I.anderes}</svg>`;
+const av = {};                           // geladene Profilbilder: Spieler -> { v: Version, src }
 let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
-const disc = p => { const [id, g] = grad(color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
+const disc = p => { if (p.pic && av[p.id]?.v === p.pic) return `<img class="disc" alt="" src="${av[p.id].src}">`; const [id, g] = grad(color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
 function ring(c, middle, label) {
   const [id, g] = grad(c), glow = `g${++gid}`;
   return `<svg class="ring ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><defs>${g}<radialGradient id="${glow}"><stop offset=".55" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".2"/></radialGradient></defs>
@@ -111,6 +113,7 @@ const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" st
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
 const PICS = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><circle cx="10.500" cy="10.500" r="2"/><path d="M4.500 20l6-5 4 3.500 4-4.500 5 5"/>');
+const FACE = line('<circle cx="14" cy="9.500" r="5"/><path d="M4.500 24c.8-5 4.700-7.500 9.500-7.500s8.700 2.500 9.500 7.500"/>');
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
@@ -121,32 +124,52 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${tab === 'rang' ? board() : who ? person() : feed(S.feed)}
-    <nav><div><button data-do="tab" data-v="rang" ${tab === 'rang' || who ? 'aria-current="page"' : ''}>${RANK}Rangliste</button>
-    <button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>
-    <button data-do="tab" data-v="fotos" ${tab === 'fotos' && !who ? 'aria-current="page"' : ''}>${PICS}Fotos</button></div></nav>`;
+    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    <nav><div>${[['rang', RANK, 'Rangliste'], ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(([v, i, t]) => `<button data-do="tab" data-v="${v}" ${tab === v ? 'aria-current="page"' : ''}>${i}${t}</button>`).join('')}</div>
+    <button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button></nav>`;
   scrollTo(0, y); fresh = false;
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
+const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
+const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
+const rank = p => p.points > 0 ? 1 + S.players.filter(q => q.points > p.points).length : '–';
+const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewechselt, neue Zahlen kommen gleich
 function board() {
-  const seg = `<div class="seg">${[['heute', 'Heute'], ['woche', '7 Tage'], ['alles', 'Gesamt']].map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
-  const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
-  const rank = p => 1 + ps.filter(q => q.points > p.points).length;
-  return seg + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Bilder von ${esc(p.name)} ansehen"></button><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+  const ps = S.players;
+  return seg() + `<div class="${stale()}">` + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
       <span class="num pts">${p.points}</span>${!S.admin ? '' : p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>`}</li>`).join('')}</ol>` +
-    (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
+    (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
 const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
+const gone = back => `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
+// Anzahl je Getränk im gewählten Zeitraum
+function counts(p) {
+  if (p.kinds) return p.kinds;
+  const from = since(), n = {};
+  for (const d of S.feed) if (d.player === p.id && (!from || new Date(d.at) >= new Date(from))) n[d.kind] = (n[d.kind] || 0) + 1;
+  return n;
+}
+function profile(id) {
+  const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
+  const back = who ? '<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>' : '';
+  if (!p) return gone(back);
+  const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
+  const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
+  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
+      ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
+    ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+    ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
+      : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
+    ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}`;
+}
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
-  const back = '<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>';
-  if (!p) return `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
-  return `${back}<div class="person">${disc(p)}<div><h2>${esc(p.name)}</h2><p class="dim">${list.length === 1 ? '1 Eintrag' : `${list.length} Einträge`}</p></div></div>` +
-    (list.length ? feed(list) : `<div class="empty"><p class="dim">${esc(p.name)} hat noch kein Getränk eingetragen.</p></div>`) +
-    (S.feed.length >= 200 ? '<p class="small dim">Hier zählen nur die letzten 200 Einträge der Runde.</p>' : '');
+  const back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
+  if (!p) return gone(back);
+  return back + feed(list) + (S.feed.length >= 200 ? '<p class="small dim">Hier zählen nur die letzten 200 Einträge der Runde.</p>' : '');
 }
 function feed(list) {
   if (!list.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
@@ -164,9 +187,24 @@ function feed(list) {
 const pics = {}, loading = new Set();
 async function tidy() {                  // abgelaufene und gelöschte Fotos auch vom Handy entfernen
   try {
-    const box = await caches.open('fotos'), keep = new Set(S.feed.filter(d => !expired(d)).map(d => `foto-${d.id}`));
+    const box = await caches.open('fotos'), keep = new Set(S.feed.filter(d => !expired(d)).map(d => `foto-${d.id}`).concat(S.players.filter(p => p.pic).map(p => `av-${p.id}-${p.pic}`)));
     for (const q of await box.keys()) if (!keep.has(q.url.split('/').pop())) await box.delete(q);
   } catch {}
+}
+let facing = false;
+async function faces() {
+  if (facing) return;
+  facing = true; let neu = false;
+  try {
+    const box = await self.caches?.open('fotos').catch(() => null);
+    for (const p of S.players) if (p.pic && av[p.id]?.v !== p.pic) {
+      const key = `av-${p.id}-${p.pic}`;
+      let data = await (await box?.match(key))?.text();
+      if (!data) { data = await api('avatar', { p_token: token(), p_player: p.id }); if (data) box?.put(key, new Response(data)).catch(() => {}); }
+      if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) { av[p.id] = { v: p.pic, src: data }; neu = true; }
+    }
+  } catch {} finally { facing = false; }
+  if (neu && S) render();
 }
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { eye.unobserve(e.target); photo(e.target); } }), { rootMargin: '400px' });
@@ -236,8 +274,24 @@ async function shrink(file) {
   } finally { URL.revokeObjectURL(url); }
   throw new Error('foto');
 }
+let forFace = false;
+async function square(file) {            // mittig quadratisch zuschneiden
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = url; await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 320;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 320, 320);
+    for (const q of [.82, .65, .45]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 90000) return d; }
+  } catch {} finally { URL.revokeObjectURL(url); }
+  throw new Error('foto');
+}
 async function picked(ev) {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f || !S) return;
+  if (forFace) {
+    try { const d = await square(f); toast('Profilbild wird gespeichert …'); await api('avatar_set', { p_token: token(), p_photo: d }); sheet.close(); await sync(true); toast('Profilbild gespeichert'); }
+    catch (e) { toast(say(e)); }
+    return;
+  }
   try { const photo = await shrink(f); draft = { id: draft?.id || uuid(), photo, kind: draft?.kind || '', label: draft?.label || '' }; drink(); }
   catch { toast(ERR.foto); }
 }
@@ -321,10 +375,15 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; fresh = true; render(); scrollTo(0, y); },
-  person: v => { boardY = scrollY; who = v; tab = 'fotos'; render(); scrollTo(0, 0); },
+  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); },
+  person: v => { boardY = scrollY; who = v; album = false; render(); scrollTo(0, 0); },
   span: v => { span = v; fresh = true; sync(true); render(); },
-  shoot: () => { draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
+  face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
+    open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
+  unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
+  album: v => { who = v; album = true; render(); scrollTo(0, 0); },
+  unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
+  shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
