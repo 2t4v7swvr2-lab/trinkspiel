@@ -9,3 +9,5 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `lilita.woff2`: Schrift Lilita One, SIL Open Font License 1.1
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.
+
+Bei jeder Änderung an `app.js` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.

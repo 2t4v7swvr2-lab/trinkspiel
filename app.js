@@ -322,6 +322,16 @@ function boot() {
   }
   if (adding) start(); else { render(); sync(true); }
 }
+// Neue Version sofort holen, sonst zeigt das Handy bis zu 10 Minuten die alte
+async function update() {
+  try {
+    const find = t => t.match(/app\.js\?v=(\d+)/)?.[1], now = find($('script[src*="app.js"]').src);
+    const next = find(await (await fetch(location.pathname, { cache: 'reload' })).text());
+    if (!next || next === now || sheet.open || adding || !token() || sessionStorage.neu === next) return;
+    sessionStorage.neu = next; location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => document.hidden || update());
 addEventListener('hashchange', () => { if (LINK.test(location.hash) && !onHome) boot(); });
-boot();
+boot(); update();
 }
