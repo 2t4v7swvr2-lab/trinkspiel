@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), cam = $('#cam'), gal = $('#gal');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Longdrink', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Wasser' };
-const COLORS = ['#a3142f', '#1d5fa8', '#1f7a4d', '#b34a00', '#6a3aa5', '#0d7680', '#b0246e', '#5a4a1e'];
+const COLORS = [['#ff9f0a', '#ff375f'], ['#64d2ff', '#0a84ff'], ['#b4f34d', '#30c04f'], ['#ffd60a', '#ff9500'], ['#f59bff', '#bf5af2'], ['#7df5e6', '#1fb5b0'], ['#ff9ac1', '#ff2d78'], ['#c3c8ff', '#5e5ce6']];
 const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
@@ -74,40 +74,41 @@ document.addEventListener('visibilitychange', () => document.hidden || sync());
 
 // ---------- Zeichnungen ----------
 const I = {
-  bier: '<path d="M10 14h20v22H10z" fill="#f2a71b"/><path d="M30 18h5v12h-5" fill="none" stroke="#f6ead2" stroke-width="3"/><path d="M8 14c0-5 4-7 7-5 2-4 9-4 11 0 4-1 7 2 6 6H8z" fill="#fff"/><path d="M16 20v11M23 20v11" stroke="#d98a08" stroke-width="2.5"/>',
+  bier: '<path d="M10 14h20v22H10z" fill="#f2a71b"/><path d="M30 18h5v12h-5" fill="none" stroke="#eef1f6" stroke-width="3"/><path d="M8 14c0-5 4-7 7-5 2-4 9-4 11 0 4-1 7 2 6 6H8z" fill="#fff"/><path d="M16 20v11M23 20v11" stroke="#d98a08" stroke-width="2.5"/>',
   radler: '<path d="M12 6h16l-2 30H14z" fill="#ffe27a"/><path d="M12 6h16l-.4 6H12.4z" fill="#fff"/><circle cx="29" cy="12" r="7" fill="#d9e021"/><circle cx="29" cy="12" r="4.5" fill="#f7fbb0"/>',
-  wein: '<path d="M11 5h18c2 12-3 17-9 17S9 17 11 5z" fill="#f6ead2"/><path d="M11 12h18c0 7-4 10-9 10s-9-3-9-10z" fill="#c2183c"/><path d="M20 22v12M13 35h14" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/>',
-  sekt: '<path d="M15 4h10l-1 17c0 3-8 3-8 0z" fill="#fff3c4"/><path d="M15.3 9h9.4l-.7 12c0 3-8 3-8 0z" fill="#f5cf5b"/><path d="M20 23v11M14 35h12" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="13" r="1.2" fill="#fff"/><circle cx="21.5" cy="17" r="1.2" fill="#fff"/>',
-  shot: '<path d="M10 10h20l-3 24H13z" fill="#f6ead2"/><path d="M11.2 17h17.6l-2 13H13.2z" fill="#3fae6a"/>',
+  wein: '<path d="M11 5h18c2 12-3 17-9 17S9 17 11 5z" fill="#eef1f6"/><path d="M11 12h18c0 7-4 10-9 10s-9-3-9-10z" fill="#c2183c"/><path d="M20 22v12M13 35h14" stroke="#eef1f6" stroke-width="3" stroke-linecap="round"/>',
+  sekt: '<path d="M15 4h10l-1 17c0 3-8 3-8 0z" fill="#fff3c4"/><path d="M15.3 9h9.4l-.7 12c0 3-8 3-8 0z" fill="#f5cf5b"/><path d="M20 23v11M14 35h12" stroke="#eef1f6" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="13" r="1.2" fill="#fff"/><circle cx="21.5" cy="17" r="1.2" fill="#fff"/>',
+  shot: '<path d="M10 10h20l-3 24H13z" fill="#eef1f6"/><path d="M11.2 17h17.6l-2 13H13.2z" fill="#3fae6a"/>',
   longdrink: '<path d="M11 8h17l-1 28H12z" fill="#cfeaf2"/><path d="M11.4 14h16.2L27 36H12z" fill="#e8743b"/><path d="M15 18h6v6h-6zM19 26h6v6h-6z" fill="#ffd9c2"/><path d="M23 24 28 2" stroke="#ff5c7a" stroke-width="3"/>',
-  cocktail: '<path d="M5 9h30L20 24z" fill="#f6ead2"/><path d="M9 13h22L20 24z" fill="#ff6f91"/><path d="M20 24v10M13 35h14" stroke="#f6ead2" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="9" r="4" fill="#d3172e"/>',
-  anderes: '<path d="M16 3h8v9l4 5v19H12V17l4-5z" fill="#4f9d76"/><path d="M12 21h16v9H12z" fill="#f6ead2"/><path d="M16 3h8v4h-8z" fill="#ffd93b"/>',
+  cocktail: '<path d="M5 9h30L20 24z" fill="#eef1f6"/><path d="M9 13h22L20 24z" fill="#ff6f91"/><path d="M20 24v10M13 35h14" stroke="#eef1f6" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="9" r="4" fill="#d3172e"/>',
+  anderes: '<path d="M16 3h8v9l4 5v19H12V17l4-5z" fill="#4f9d76"/><path d="M12 21h16v9H12z" fill="#eef1f6"/><path d="M16 3h8v4h-8z" fill="#ffd93b"/>',
   wasser: '<path d="M11 7h18l-2 29H13z" fill="#dff4fb"/><path d="M11.6 15h16.8L27 36H13z" fill="#57b7e0"/>',
 };
 const icon = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${I[k] || I.anderes}</svg>`;
-const EDGE = Array.from({ length: 145 }, (_, i) => { const a = i / 144 * 2 * Math.PI, r = 97 + 2.6 * Math.cos(a * 24); return `${(100 + r * Math.cos(a)).toFixed(1)},${(100 + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
-function tally(n, x, y, h, gap, color, w) {          // Striche wie auf dem Bierdeckel, jeder fünfte quer
-  const max = Math.min(n, 25); let out = '';
-  for (let i = 0; i < max; i++) {
-    const g = Math.floor(i / 5), k = i % 5, gx = x + g * gap * 5.4;
-    out += k < 4 ? `<path d="M${gx + k * gap} ${y}l${i % 2 ? .6 : -.6} ${h}"/>` : `<path d="M${gx - gap * .6} ${y + h * .8}L${gx + gap * 3.6} ${y + h * .2}"/>`;
-  }
-  return `<g stroke="${color}" stroke-width="${w}" stroke-linecap="round" fill="none">${out}</g>`;
-}
-const tallyWidth = (n, gap) => { n = Math.min(n, 25); if (!n) return 0; const g = Math.floor((n - 1) / 5), k = Math.min((n - 1) % 5, 3); return g * gap * 5.4 + k * gap; };
+let gid = 0;
+const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
-const disc = p => `<svg class="disc" viewBox="0 0 200 200" aria-hidden="true"><polygon points="${EDGE}" fill="#f6ead2"/><circle cx="100" cy="100" r="80" fill="${color(p.id)}"/><text x="100" y="132" text-anchor="middle" font-size="92" font-family="Lilita,Arial Black" fill="#f6ead2">${esc([...p.name][0]?.toUpperCase())}</text></svg>`;
-function mat(p) {
-  const c = color(p.id), n = p.drinks, size = Math.min(34, 230 / Math.max([...p.name].length, 1));
-  return `<svg class="mat" viewBox="0 0 200 200" role="img" aria-label="Platz 1: ${esc(p.name)} mit ${p.points} Punkten">
-    <ellipse cx="103" cy="107" rx="97" ry="96" fill="#16040b"/><polygon points="${EDGE}" fill="#f6ead2"/>
-    <circle cx="100" cy="100" r="86" fill="none" stroke="${c}" stroke-width="5"/>
-    <path d="M78 42l4-18 10 9 8-14 8 14 10-9 4 18z" fill="${c}"/>
-    <g text-anchor="middle" font-family="Lilita,Arial Black" fill="${c}"><text x="100" y="74" font-size="${size}">${esc(p.name)}</text>
-    <text x="100" y="131" font-size="60">${p.points}</text><text x="100" y="147" font-size="14">${p.points === 1 ? 'Punkt' : 'Punkte'}</text></g>
-    ${tally(n, 100 - tallyWidth(n, 4.4) / 2, 154, 16, 4.4, '#2a0a16', 1.8)}</svg>`;
+const disc = p => { const [id, g] = grad(color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
+// Ringe: der äußere gehört Platz 1, die anderen zeigen ihren Anteil an dessen Punkten
+function rings(list, middle, label) {
+  const out = list.map(({ c, part }, i) => {
+    const [id, g] = grad(c), R = 90 - i * 19;
+    return `<defs>${g}</defs><g fill="none" stroke-width="16" transform="rotate(-90 100 100)"><circle cx="100" cy="100" r="${R}" stroke="${c[1]}" opacity=".2"/>
+      <circle class="arc" cx="100" cy="100" r="${R}" stroke="url(#${id})" stroke-linecap="round" pathLength="100" stroke-dasharray="${part >= 1 ? '100 0' : `${Math.max(part * 100, 1)} 200`}"/></g>`;
+  }).join('');
+  return `<svg class="rings ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${out}${middle}</svg>`;
 }
-const CAMERA = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 8h5l2-3h8l2 3h5v15H3z" fill="currentColor"/><circle cx="14" cy="15" r="5.5" fill="#ffd93b"/><circle cx="14" cy="15" r="3" fill="currentColor"/></svg>';
+let fresh = true;
+function lead(ps) {
+  const [p] = ps, tie = ps.filter(q => q.points === p.points).length > 1, three = ps.slice(0, 3).filter(q => q.points > 0);
+  const n = String(p.points), mid = `<text x="100" y="${three.length > 2 ? 114 : 118}" text-anchor="middle" font-size="${three.length > 2 ? 42 : 54}" font-weight="700" letter-spacing="-2" fill="#fff">${n}</text>`;
+  return rings(three.map(q => ({ c: color(q.id), part: q.points / p.points })), mid, `${p.name}: ${pt(p.points)}`) + `<h2 class="top1">${tie ? 'Gleichstand an der Spitze' : `${esc(p.name)} führt`}</h2>`;
+}
+const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
+const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
+const PICS = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><circle cx="10.500" cy="10.500" r="2"/><path d="M4.500 20l6-5 4 3.500 4-4.500 5 5"/>');
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
 function render() {
@@ -118,20 +119,20 @@ function render() {
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${tab === 'rang' ? board() : feed()}
-    <nav><div><button data-do="tab" data-v="rang" ${tab === 'rang' ? 'aria-current="page"' : ''}>Rangliste</button>
-    <button class="shoot" data-do="shoot">${CAMERA}Getränk</button>
-    <button data-do="tab" data-v="fotos" ${tab === 'fotos' ? 'aria-current="page"' : ''}>Fotos</button></div></nav>`;
-  scrollTo(0, y);
+    <nav><div><button data-do="tab" data-v="rang" ${tab === 'rang' ? 'aria-current="page"' : ''}>${RANK}Rangliste</button>
+    <button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>
+    <button data-do="tab" data-v="fotos" ${tab === 'fotos' ? 'aria-current="page"' : ''}>${PICS}Fotos</button></div></nav>`;
+  scrollTo(0, y); fresh = false;
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
 function board() {
   const seg = `<div class="seg">${[['heute', 'Heute'], ['woche', '7 Tage'], ['alles', 'Gesamt']].map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
   const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
   const rank = p => 1 + ps.filter(q => q.points > p.points).length;
-  return seg + (any ? mat(ps[0]) : `<div class="empty stack"><h2>Noch ein leerer Deckel</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return seg + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     `<ol class="board">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
-      <svg class="tally" width="${tallyWidth(p.drinks, 5) + 8}" height="20" role="img" aria-label="${p.drinks} Getränke">${tally(p.drinks, 4, 3, 14, 5, 'currentColor', 2)}</svg></span>
-      <span class="num pts">${p.points}</span>${p.id === S.me ? '<button class="kick" data-do="quit" aria-label="Mich löschen">×</button>' : S.admin ? `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : '<span></span>'}</li>`).join('')}</ol>` +
+      <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
+      <span class="num pts">${p.points}</span>${p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : S.admin ? `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>` : '<span></span>'}</li>`).join('')}</ol>` +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
@@ -167,9 +168,9 @@ async function photo(img) {
 }
 
 function start(code = pending) {
-  const demo = `<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="104" cy="108" rx="97" ry="96" fill="#6d0a1d"/><polygon points="${EDGE}" fill="#f6ead2"/><circle cx="100" cy="100" r="86" fill="none" stroke="#a3142f" stroke-width="4"/><text x="100" y="82" text-anchor="middle" font-size="44" font-family="Lilita,Arial Black" fill="#a3142f">Deckel</text>${tally(17, 57, 98, 34, 5.6, '#2a0a16', 2.6)}</svg>`;
+  const demo = rings([{ c: COLORS[0], part: .82 }, { c: COLORS[1], part: .64 }, { c: COLORS[2], part: .46 }], `<g transform="translate(72 72) scale(1.4)">${I.cocktail}</g>`);
   app.innerHTML = `<div class="hero">${demo}</div><div id="start" class="stack">
-    <div><h1>${code ? 'Komm in die Runde' : 'Wer hat die meisten Striche?'}</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
+    <div><h1>${code ? 'Komm in die Runde' : 'Wer führt heute Abend?'}</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
     <form id="f" class="stack" autocomplete="off">
       ${mode === 'new' ? '<label>Name der Runde<input type="text" id="f-group" maxlength="30" placeholder="Silvester bei Mia" required></label>'
         : `<label>Code oder Einladungslink<input type="text" id="f-code" value="${esc(code)}" autocapitalize="characters" autocorrect="off" spellcheck="false" required></label>`}
@@ -244,9 +245,9 @@ function group() {
   open(`<div class="top"><h2>Freunde einladen</h2><button data-do="close">Fertig</button></div>
     <p class="dim">Schick den Link herum. Jeder öffnet ihn auf dem eigenen Handy und tippt nur seinen Namen ein.</p>
     <p class="num code">${esc(S.code)}</p><button class="go" data-do="share">Einladungslink schicken</button>
-    <h3>Mitspieler</h3><div>${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Leitung)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
+    <h3>Mitspieler</h3><div class="list">${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Leitung)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
     <h3>Punkte pro Getränk</h3>
-    <div>${Object.entries(KINDS).map(([k, t]) => `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${k}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${k}">${S.points[k]}</b><button data-do="step" data-v="${k}" data-n="1" aria-label="${t}: mehr">+</button></span>` : `<b>${S.points[k]}</b>`}</div>`).join('')}</div>
+    <div class="list">${Object.entries(KINDS).map(([k, t]) => `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${k}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${k}">${S.points[k]}</b><button data-do="step" data-v="${k}" data-n="1" aria-label="${t}: mehr">+</button></span>` : `<b>${S.points[k]}</b>`}</div>`).join('')}</div>
     ${S.admin ? '<p class="small dim">Neue Werte gelten ab dem nächsten Getränk.</p>' : ''}
     <h3>Dieses Handy</h3>
     <button class="alt" data-do="home">Auf den Home-Bildschirm</button>
@@ -287,8 +288,8 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 let stepT, saving;
 const savePoints = () => { const p = { ...S.points }; saving = api('points', { p_token: token(), p_points: p }).then(() => sync(true)).catch(e => { toast(say(e)); sync(true); }); };
 const DO = {
-  tab: v => { tab = v; render(); scrollTo(0, 0); },
-  span: v => { span = v; sync(true); render(); },
+  tab: v => { tab = v; fresh = true; render(); scrollTo(0, 0); },
+  span: v => { span = v; fresh = true; sync(true); render(); },
   shoot: () => { draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
