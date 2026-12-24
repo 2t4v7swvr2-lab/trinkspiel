@@ -22,7 +22,7 @@ const ERR = {
 const load = () => { try { return JSON.parse(localStorage.deckel) || []; } catch { return []; } };
 let runs = load();                       // [{token, name}], die erste ist die aktive Runde
 const save = () => { try { localStorage.deckel = JSON.stringify(runs); } catch {} };
-const enter = (token, name, code) => { runs = [{ token, name, code }, ...runs.filter(r => r.token !== token && !(code && r.code === code))]; save(); S = null; };
+const enter = (token, name, code) => { runs = [{ token, name, code }, ...runs.filter(r => r.token !== token && !(code && r.code === code))]; save(); S = null; who = null; };
 // Abgelaufene Zugänge merken, damit ein altes Symbol auf dem Home-Bildschirm sie nicht wieder hervorholt
 const dead = () => { try { return JSON.parse(localStorage.deckelAlt) || []; } catch { return []; } };
 const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; if (r) try { localStorage.deckelAlt = JSON.stringify([r.token, ...dead()].slice(0, 20)); } catch {} };
@@ -47,7 +47,7 @@ async function api(fn, args) {
 const say = e => ERR[e.message] || ERR.netz;
 const token = () => runs[0]?.token;
 
-let S = null, tab = 'rang', span = 'heute', busy = false, offline = false;
+let S = null, who = null, boardY = 0, tab = 'rang', span = 'heute', busy = false, offline = false;
 
 // Ein Tag geht bis 6 Uhr morgens, damit eine Nacht zusammenbleibt.
 function since() {
@@ -121,10 +121,10 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${tab === 'rang' ? board() : feed()}
-    <nav><div><button data-do="tab" data-v="rang" ${tab === 'rang' ? 'aria-current="page"' : ''}>${RANK}Rangliste</button>
+    ${tab === 'rang' ? board() : who ? person() : feed(S.feed)}
+    <nav><div><button data-do="tab" data-v="rang" ${tab === 'rang' || who ? 'aria-current="page"' : ''}>${RANK}Rangliste</button>
     <button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>
-    <button data-do="tab" data-v="fotos" ${tab === 'fotos' ? 'aria-current="page"' : ''}>${PICS}Fotos</button></div></nav>`;
+    <button data-do="tab" data-v="fotos" ${tab === 'fotos' && !who ? 'aria-current="page"' : ''}>${PICS}Fotos</button></div></nav>`;
   scrollTo(0, y); fresh = false;
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
@@ -133,16 +133,24 @@ function board() {
   const ps = S.players, any = ps.some(p => p.points > 0 || p.drinks > 0);
   const rank = p => 1 + ps.filter(q => q.points > p.points).length;
   return seg + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Bilder von ${esc(p.name)} ansehen"></button><span class="num rank">${any ? rank(p) : '–'}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
       <span class="num pts">${p.points}</span>${!S.admin ? '' : p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>`}</li>`).join('')}</ol>` +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '');
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
 const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
-function feed() {
-  if (!S.feed.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
-  return S.feed.map(d => {
+function person() {
+  const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
+  const back = '<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>';
+  if (!p) return `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
+  return `${back}<div class="person">${disc(p)}<div><h2>${esc(p.name)}</h2><p class="dim">${list.length === 1 ? '1 Eintrag' : `${list.length} Einträge`}</p></div></div>` +
+    (list.length ? feed(list) : `<div class="empty"><p class="dim">${esc(p.name)} hat noch kein Getränk eingetragen.</p></div>`) +
+    (S.feed.length >= 200 ? '<p class="small dim">Hier zählen nur die letzten 200 Einträge der Runde.</p>' : '');
+}
+function feed(list) {
+  if (!list.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
+  return list.map(d => {
     const p = S.players.find(p => p.id === d.player); if (!p) return '';
     const mine = d.cheers.includes(S.me), what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
     return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
@@ -313,7 +321,8 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { tab = v; fresh = true; render(); scrollTo(0, 0); },
+  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; fresh = true; render(); scrollTo(0, y); },
+  person: v => { boardY = scrollY; who = v; tab = 'fotos'; render(); scrollTo(0, 0); },
   span: v => { span = v; fresh = true; sync(true); render(); },
   shoot: () => { draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
@@ -343,7 +352,7 @@ const DO = {
     const d = S.feed.find(d => d.id === v), p = S.players.find(p => p.id === d?.player); if (!p) return;
     form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="2" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: number(n) }); sync(true); toast('Punkte geändert'); });
   },
-  switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; sheet.close(); render(); sync(true); },
+  switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; who = null; sheet.close(); render(); sync(true); },
   other: () => { sheet.close(); adding = true; start(''); scrollTo(0, 0); },
   code: () => { const n = $('#f-name').value; pending = ''; adding = true; start(''); $('#f-name').value = n; $('#f-code').focus(); },
   back: () => { adding = false; pending = ''; history.replaceState(null, '', location.pathname); render(); sync(true); },
