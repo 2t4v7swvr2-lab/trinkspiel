@@ -121,5 +121,3 @@ dialog .top button{padding:0 16px;border-radius:22px;background:var(--glass2);fo
 #toast.on{visibility:visible;opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){nav div,dialog{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
-textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
-a.go{display:grid;place-items:center;text-decoration:none}
