@@ -371,6 +371,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-do]'
 document.addEventListener('submit', submit);
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 
+// Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
 // ---------- Los ----------
 async function boot() {
   const m = location.hash.match(LINK);
