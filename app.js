@@ -15,6 +15,7 @@ const ERR = {
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   text: 'Eine Nachricht hat 1 bis 500 Zeichen.', chat_schnell: 'Langsam! Höchstens 30 Nachrichten pro Minute.',
+  kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
@@ -72,7 +73,8 @@ async function sync(force) {
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     if (d || back) render();
-    if (d) { tidy(); faces(); if (chat.t !== t) hear(); }
+    if (d) { tidy(); faces(); if (chat.t !== t) hear(); talkUnder(); }
+    review();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -112,11 +114,10 @@ function ring(c, middle, label) {
     <circle cx="100" cy="100" r="92" fill="url(#${glow})"/><circle class="arc" cx="100" cy="100" r="95" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 100 100)"/>${middle}</svg>`;
 }
 let fresh = true;
-function lead(ps) {
-  const [p] = ps, tie = ps.filter(q => q.points === p.points).length > 1, name = tie ? 'Gleichstand' : p.name;
-  return ring(color(p.id), `<g text-anchor="middle" fill="#fff"><text x="100" y="60" font-size="${Math.min(17, 190 / name.length)}" font-weight="600">${esc(name)}</text>
-    <text x="100" y="127" font-size="${p.points > 999 ? 54 : 72}" font-weight="700" letter-spacing="-3">${p.points}</text><text x="100" y="151" font-size="13" fill="#b4b4be">${p.points === 1 ? 'Punkt' : 'Punkte'}</text></g>`, `${name}: ${pt(p.points)}`);
-}
+const CROWN = '<svg class="crown" viewBox="0 0 48 32" aria-hidden="true"><path d="M5 27 2 8l12 8L24 2l10 14 12-8-3 19z" fill="#ffd60a" stroke="#ffd60a" stroke-width="3" stroke-linejoin="round"/><path d="M6 27h36" stroke="#d99a00" stroke-width="4" stroke-linecap="round"/></svg>';
+// Die ersten drei auf dem Treppchen. Bei Gleichstand teilen sie sich Stufe und Farbe.
+const podium = top => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p)}: ${esc(p.name)}, ${pt(p.points)}. Profil ansehen">
+    ${rank(p) === 1 ? CROWN : ''}${disc(p)}<b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="plinth"><i>${rank(p)}</i><span class="num pts" data-pts="${esc(p.id)}">${p.points}</span><small>${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</small></span></button></li>`).join('')}</ol>`;
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
@@ -138,7 +139,7 @@ function render() {
     <nav><div>${[['rang', RANK, 'Rangliste'], ['chat', BUBBLE, 'Chat'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'chat' ? badge() : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
-  scrollTo(0, end ? 1e9 : y); fresh = false; if (!bar.hidden) seen();
+  scrollTo(0, end ? 1e9 : y); fresh = false; if (!bar.hidden) seen(); measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
@@ -146,12 +147,52 @@ const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<bu
 const rank = p => p.points > 0 ? 1 + S.players.filter(q => q.points > p.points).length : '–';
 const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewechselt, neue Zahlen kommen gleich
 function board() {
-  const ps = S.players;
-  return seg() + `<div class="${stale()}">` + (ps[0].points > 0 ? lead(ps) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    `<ol class="board ${S.admin ? 'boss' : ''}">${ps.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+  const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
+  return weekCard() + seg() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+    (rest.length ? `<ol class="board">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
-      <span class="num pts">${p.points}</span>${!S.admin ? '' : p.id === S.me ? `<button class="kick" data-do="quit" aria-label="Mich löschen">${CROSS}</button>` : `<button class="kick" data-do="kick" data-v="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${CROSS}</button>`}</li>`).join('')}</ol>` +
+      <span class="num pts" data-pts="${esc(p.id)}">${p.points}</span></li>`).join('')}</ol>` : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
+}
+
+// ---------- Feiern nach dem Eintragen ----------
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+async function celebrate(kind, before) {
+  const el = $(`[data-pts="${S.me}"]`), me = S.players.find(p => p.id === S.me); if (!el || !me) return;
+  const from = before?.points ?? me.points, took = me.points > 0 && rank(me) === 1 && before && before.rank !== 1;
+  if (calm()) return;
+  el.scrollIntoView({ block: 'center' });
+  const goal = el.getBoundingClientRect(), fly = document.createElement('div'), x = goal.left + goal.width / 2 - innerWidth / 2, y = goal.top + goal.height / 2 - innerHeight * .45;
+  fly.className = 'fly'; fly.innerHTML = icon(kind); document.body.append(fly); el.textContent = from;
+  const a = fly.animate([
+    { transform: 'translate(-50%,-50%) scale(0) rotate(-25deg)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1.15) rotate(8deg)', opacity: 1, offset: .28, easing: 'ease-in-out' },
+    { transform: 'translate(-50%,-50%) scale(1) rotate(0)', opacity: 1, offset: .5, easing: 'cubic-bezier(.5,0,.8,.5)' },
+    { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(.16) rotate(200deg)`, opacity: .9 }], { duration: 1250, easing: 'ease-out' });
+  await a.finished.catch(() => {}); fly.remove();
+  const live = () => $(`[data-pts="${S?.me}"]`), t0 = performance.now(), to = me.points;
+  live()?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 650, easing: 'ease-out' });
+  if (took) confetti();
+  (function count() {
+    const e = live(), k = Math.min(1, (performance.now() - t0) / 700); if (!e) return;
+    e.textContent = k < 1 ? Math.round(from + (to - from) * k) : S.players.find(p => p.id === S.me).points;
+    if (k < 1) requestAnimationFrame(count);
+  })();
+}
+function confetti() {
+  const c = document.createElement('canvas'), w = c.width = innerWidth, h = c.height = innerHeight, x = c.getContext('2d'), t0 = performance.now();
+  c.className = 'confetti'; document.body.append(c);
+  const bits = Array.from({ length: 130 }, (_, i) => ({ x: i % 2 ? 0 : w, y: h * .55, vx: (i % 2 ? 1 : -1) * (.1 + Math.random() * .75) * w, vy: -(.5 + Math.random() * .9) * h, r: Math.random() * 6, s: 5 + Math.random() * 6, c: COLORS[i % COLORS.length][i % 3 ? 0 : 1] }));
+  (function draw() {
+    const t = (performance.now() - t0) / 1000; x.clearRect(0, 0, w, h);
+    if (t > 3) return c.remove();
+    x.globalAlpha = Math.min(1, (3 - t) * 2);
+    for (const b of bits) {
+      x.save(); x.translate(b.x + b.vx * (1 - Math.exp(-1.6 * t)) / 1.6 * 1.3, b.y + b.vy * t + .75 * h * t * t); x.rotate(b.r + t * 5); x.scale(1, Math.cos(b.r + t * 7));
+      x.fillStyle = b.c; x.fillRect(-b.s / 2, -b.s, b.s, b.s * 1.6); x.restore();
+    }
+    requestAnimationFrame(draw);
+  })();
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
 const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
@@ -163,28 +204,33 @@ function counts(p) {
   for (const d of S.feed) if (d.player === p.id && (!from || new Date(d.at) >= new Date(from))) n[d.kind] = (n[d.kind] || 0) + 1;
   return n;
 }
-// Grobe Schätzung nach Widmark mit Durchschnittswerten: Gramm Alkohol je Getränk, 75 kg, Abbau 0,15 ‰ je Stunde
-const GRAMS = { bier: 20, radler: 10, wein: 19, sekt: 9, shot: 6, longdrink: 13, cocktail: 16, anderes: 12, wasser: 0 };
-function grams(d) {
-  const x = extra(d.kind), base = KINDS[d.kind] ? d.kind : x?.icon || 'anderes', t = `${x?.name || ''} ${d.label || ''}`.toLowerCase();
-  if (/alkoholfrei|0[,.]0/.test(t)) return 0;
-  if (/glühwein/.test(t)) return /mit sch/.test(t) ? 21 : 15;
-  if (base === 'bier' || base === 'radler') {
-    const l = /maß/.test(t) ? 1 : +(t.match(/\b[01][,.]\d+/)?.[0].replace(',', '.') || 0);
-    if (l) return GRAMS[base] * l / .5;
-  }
-  return GRAMS[base] ?? 12;
+// Der Server schätzt den Wert. Gewicht und Geschlecht kommen so nie auf ein anderes Handy.
+let level = { key: '', id: '', v: null, at: 0 };
+const permil = v => v === null ? '…' : `ca. ${v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`;
+async function measure() {
+  const id = $('#permil')?.dataset.id, key = `${id}|${S?.version}`;
+  if (!id || document.hidden || (level.key === key && Date.now() - level.at < 25000)) return;
+  level = { key, id, v: level.id === id ? level.v : null, at: Date.now() };
+  try {
+    const v = await api('promille', { p_token: token(), p_player: id });
+    if (level.key !== key) return;
+    level.v = v; const e = $('#permil'); if (e?.dataset.id === id) { e.textContent = permil(v); $('#pause')?.toggleAttribute('hidden', !(v >= 1)); }
+  } catch { if (level.key === key) level.key = ''; }
 }
-function promille(id, now = Date.now()) {       // zählt auch Restalkohol vom Vortag mit
-  let c = 0, last = 0;
-  for (const d of S.feed.filter(d => d.player === id).sort((a, b) => new Date(a.at) - new Date(b.at))) {
-    const at = Math.min(new Date(d.at).getTime(), now);
-    c = Math.max(0, c - .15 * (at - last) / 36e5) + grams(d) * .9 / 49; last = at;
-  }
-  return Math.max(0, c - .15 * (now - last) / 36e5);
+setInterval(measure, 30000);
+async function body() {
+  let b; try { b = await api('body', { p_token: token() }); } catch (e) { return toast(say(e)); }
+  open(`<div class="top"><h2>Promille genauer</h2><button data-do="close">Abbrechen</button></div>
+    <p class="dim">Beides ist freiwillig. In der App sieht deine Angaben niemand außer dir, auch Tom nicht. Die anderen sehen nur den geschätzten Promillewert.</p>
+    ${b.hidden ? '<p>Du hast schon etwas angegeben. Zu deinem Schutz steht es nur auf dem Handy, auf dem du es eingetragen hast. Du kannst es hier neu eintragen oder löschen.</p>' : ''}
+    <label>Gewicht in kg<input type="text" id="b-kg" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Keine Angabe" value="${b.kg || ''}"></label>
+    <div class="stack tight"><span id="b-l">Geschlecht</span><div class="seg three" role="group" aria-labelledby="b-l">${[['', 'Keine Angabe'], ['w', 'Frau'], ['m', 'Mann']].map(([v, t]) => `<button data-do="sex" data-v="${v}" aria-pressed="${(b.sex || '') === v}">${t}</button>`).join('')}</div></div>
+    <p class="err" id="b-err" role="alert"></p><button class="go" data-do="bodysave">Speichern</button>${b.set ? '<button class="link" data-do="bodydel">Meine Angaben löschen</button>' : ''}`);
 }
-const permil = id => `ca. ${promille(id).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`;
-setInterval(() => { const e = $('#permil'); if (e && S) e.textContent = permil(e.dataset.id); }, 30000);
+async function bodysave(kg, sex, msg) {
+  try { await api('body_set', { p_token: token(), p_kg: kg, p_sex: sex }); level.key = ''; sheet.close(); measure(); toast(msg); }
+  catch (e) { $('#b-err').textContent = say(e); }
+}
 
 function profile(id) {
   const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
@@ -195,10 +241,12 @@ function profile(id) {
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
-    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(id)}</b><small>Grob geschätzt für 75 kg, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
+    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
-    ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}`;
+    ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
+    ${own ? '<button class="alt" data-do="body">Promille genauer machen (freiwillig)</button>' : ''}
+    ${!S.admin ? '' : own ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : `<button class="link remove" data-do="kick" data-v="${esc(id)}">${esc(p.name)} aus der Runde löschen</button>`}`;
 }
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
@@ -210,12 +258,76 @@ function feed(list) {
   if (!list.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
   return list.map(d => {
     const p = S.players.find(p => p.id === d.player); if (!p) return '';
-    const mine = d.cheers.includes(S.me), what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
+    const what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
     return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
       ${expired(d) ? `<div class="gone">${icon(d.kind)}<span>Foto nach 30 Tagen gelöscht</span></div>` : `<img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}
-      <div class="acts"><button data-do="cheer" data-v="${esc(d.id)}" aria-pressed="${mine}">Prost${d.cheers.length ? ` ${d.cheers.length}` : ''}</button>
+      <div class="react" role="group" aria-label="Reaktionen">${EMOJI.map(e => { const n = Object.values(d.react).filter(x => x === e).length; return `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${d.react[S.me] === e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
+      ${d.last.length ? `<div class="under">${d.last.map(c => `<p><b>${esc(nameOf(c.player))}</b> ${esc(c.text)}</p>`).join('')}</div>` : ''}
+      <div class="acts"><button data-do="comments" data-v="${esc(d.id)}">${d.comments > 2 ? `Alle ${d.comments} Kommentare` : 'Kommentieren'}</button>
       ${S.admin ? `<button data-do="points" data-v="${esc(d.id)}">Punkte</button><button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
   }).join('');
+}
+
+const EMOJI = ['🍻', '🔥', '😂', '😍', '😮'];
+const nameOf = id => S.players.find(p => p.id === id)?.name || 'Jemand';
+
+// ---------- Kommentare ----------
+let under = { id: '', n: -1 };
+function comments(id) {
+  under = { id, n: -1 };
+  open(`<div class="top"><h2>Kommentare</h2><button data-do="close">Fertig</button></div><p class="small dim" id="c-who"></p><div id="c-list" class="notes"><p class="dim">Wird geladen …</p></div>
+    <form id="c-form" autocomplete="off"><input type="text" id="c-text" maxlength="300" placeholder="Kommentar" aria-label="Kommentar" enterkeyhint="send"><button aria-label="Senden">${UP}</button></form>`);
+  talkUnder();
+}
+const UP = line('<path d="M14 22V6M7 13l7-7 7 7" stroke-width="3"/>');
+async function talkUnder(force) {
+  const box = $('#c-list'), id = under.id, d = S?.feed.find(d => d.id === id);
+  if (!box || !sheet.open) return;
+  if (!d) { box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
+  $('#c-who').textContent = Object.entries(d.react).map(([p, e]) => `${e} ${nameOf(p)}`).join('   ');
+  if (under.n === d.comments && !force) return;
+  try {
+    const list = await api('comments', { p_token: token(), p_drink: id });
+    if (under.id !== id || !$('#c-list')) return;
+    under.n = list.length; under.list = list;
+    $('#c-list').innerHTML = list.map(c => `<div class="note"><b>${esc(nameOf(c.player))}</b><span class="small dim">${when(c.at)}</span>${S.admin ? `<button class="kick" data-do="uncomment" data-v="${esc(c.id)}" aria-label="Kommentar löschen">${CROSS}</button>` : ''}<p>${esc(c.text)}</p></div>`).join('') || '<p class="dim">Noch keine Kommentare.</p>';
+    sheet.scrollTop = 1e9;
+  } catch (e) { if ($('#c-list') && under.n < 0) $('#c-list').innerHTML = `<p class="err">${say(e)}</p>`; }
+}
+async function comment() {
+  const f = $('#c-text'), text = f.value.trim(), b = $('#c-form button'); if (!text || b.disabled) return;
+  const id = under.id;
+  if (under.text !== text) { under.text = text; under.key = uuid(); }        // beim Wiederholen nicht doppelt
+  b.disabled = true;
+  try { await api('comment', { p_token: token(), p_id: under.key, p_drink: id, p_text: text }); under.text = ''; f.value = ''; await talkUnder(true); sync(true); }
+  catch (e) { toast(say(e)); } finally { b.disabled = false; }
+}
+
+// ---------- Wochenrückblick ----------
+let week = { key: '', d: null }, weekWait = 0;
+const weekKey = () => { const d = new Date(); d.setHours(d.getHours() - 6); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${token()}|${d.toDateString()}`; };
+async function review(force) {
+  const key = weekKey(); if (!S || (!force && (week.key === key || Date.now() < weekWait))) return;
+  weekWait = Date.now() + 60000;
+  try { const d = await api('week', { p_token: token() }); if (key !== weekKey() || !S) return; week = { key, d }; if (d && !force) render(); } catch {}
+}
+const weekSeen = () => { try { return localStorage[`rueckblick-${S.code}`] === week.d.from; } catch { return true; } };
+const span7 = () => { const f = s => new Date(`${s}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }); return `${f(week.d.from)} bis ${f(week.d.to)}`; };
+function weekCard() {
+  if (week.key !== weekKey() || !week.d) return '';
+  return !weekSeen() ? `<button class="week" data-do="week"><b>Euer Wochenrückblick ist da</b><span>${span7()}</span></button>` : span === 'woche' ? '<button class="alt weekly" data-do="week">Rückblick auf letzte Woche</button>' : '';
+}
+async function showWeek() {
+  await review(true); if (!week.d) return;
+  try { localStorage[`rueckblick-${S.code}`] = week.d.from; } catch {}
+  const w = week.d, top = w.top.filter(t => S.players.some(p => p.id === t.player)), wins = top.filter(t => t.rank === 1), P = id => S.players.find(p => p.id === id);
+  open(`<div class="top"><h2>Wochenrückblick</h2><button data-do="close">Fertig</button></div><p class="dim">${span7()}, zusammen ${w.drinks === 1 ? '1 Getränk' : `${w.drinks} Getränke`}</p>
+    ${wins.length ? `<div class="winner">${wins.slice(0, 3).map(t => disc(P(t.player))).join('')}<p>${wins.length > 1 ? 'Wochensieger, gleichauf' : 'Wochensieger'}</p><h2>${esc(wins.map(t => nameOf(t.player)).join(' und '))}</h2><b class="num">${pt(wins[0].points)}</b></div>` : ''}
+    ${top.length > wins.length ? `<div class="list">${top.filter(t => t.rank > 1).map(t => `<div class="row"><span>${t.rank}. ${esc(nameOf(t.player))}</span><b>${pt(t.points)}</b></div>`).join('')}</div>` : ''}
+    ${w.kinds.length ? `<h3>Beliebtestes Getränk</h3><div class="list">${w.kinds.map(k => `<div class="row fav"><span>${icon(k.kind)}${esc(kindName(k.kind))}</span><b>${k.n}×</b></div>`).join('')}</div>` : ''}
+    <h3>Foto der Woche</h3>${w.photo ? `<img class="pic" data-id="${esc(w.photo.id)}" alt="Foto der Woche von ${esc(nameOf(w.photo.player))}" ${pics[w.photo.id] ? `src="${pics[w.photo.id]}"` : ''}><p class="dim">${esc(nameOf(w.photo.player))} mit ${esc(w.photo.label || kindName(w.photo.kind))}, ${w.photo.n === 1 ? '1 Reaktion' : `${w.photo.n} Reaktionen`}</p>` : '<p class="dim">Diesmal keins, denn kein Foto hat eine Reaktion bekommen.</p>'}`);
+  const i = sheet.querySelector('img[data-id]'); if (i) photo(i);
+  render();
 }
 
 // Fotos erst laden, wenn man hinscrollt, und auf dem Handy behalten
@@ -253,8 +365,8 @@ async function photo(img) {
     if (!data) { data = await api('photo', { p_token: token(), p_drink: id }); if (data) box?.put(key, new Response(data)).catch(() => {}); }
     if (!data?.startsWith('data:image/jpeg;base64,')) return;
     pics[id] = data;
-    app.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) i.src = data; });
-  } catch { setTimeout(() => app.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) eye.observe(i); }), 5000); }
+    document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) i.src = data; });
+  } catch { setTimeout(() => document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) eye.observe(i); }), 5000); }
   finally { loading.delete(id); }
 }
 
@@ -395,7 +507,7 @@ async function picked(ev) {
     catch (e) { toast(say(e)); }
     return;
   }
-  try { const photo = await shrink(f); draft = { id: draft?.id || uuid(), photo, kind: draft?.kind || '', label: draft?.label || '' }; drink(); }
+  try { const photo = await shrink(f); draft = { id: draft?.id || uuid(), photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
   catch { toast(ERR.foto); }
 }
 const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join(''); };
@@ -414,7 +526,11 @@ async function send() {
   d.label = $('#d-label').value;
   try {
     const n = await api('drink', { p_token: token(), p_id: d.id, p_kind: d.kind, p_label: d.label, p_photo: d.photo });
-    pics[d.id] = d.photo; draft = null; sheet.close(); toast(d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`); sync(true);
+    pics[d.id] = d.photo; draft = null; sheet.close(); toast(d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
+    const p = lastSince === null && S?.players.find(p => p.id === S.me), before = p && { points: p.points, rank: rank(p) };
+    tab = 'rang'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
+    sync(true).then(() => S && tab === 'rang' && !who && !sheet.open && celebrate(d.kind, before));
+    if (d.kind !== 'wasser') api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Trink auch mal ein Wasser und mach eine Pause.'); }).catch(() => {});
   } catch (e) { if (draft === d && sheet.open) { $('#d-err').textContent = say(e); ready(); } }
 }
 
@@ -494,13 +610,18 @@ const DO = {
   send, group, share, home,
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
-  cheer: async v => {
-    const d = S.feed.find(d => d.id === v); if (!d) return;
-    d.cheers = d.cheers.includes(S.me) ? d.cheers.filter(x => x !== S.me) : [...d.cheers, S.me]; render();
-    try { await api('cheer', { p_token: token(), p_drink: v }); } catch (e) { toast(say(e)); } sync(true);
+  react: async (v, b) => {
+    const d = S.feed.find(d => d.id === v), e = b.dataset.e; if (!d) return;
+    const on = d.react[S.me] !== e; if (on) d.react[S.me] = e; else delete d.react[S.me]; render();
+    try { await api('react', { p_token: token(), p_drink: v, p_emoji: on ? e : null }); } catch (x) { toast(say(x)); } sync(true);
   },
+  comments, week: showWeek, body,
+  uncomment: v => { const c = under.list?.find(c => c.id === v), id = under.id; if (c) ask('Kommentar löschen?', `„${c.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('uncomment', { p_token: token(), p_id: v }); await sync(true); setTimeout(comments, 0, id); }); },
+  sex: (v, b) => sheet.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)),
+  bodysave: () => { const t = $('#b-kg').value.trim(); if (t && !/^\d{2,3}$/.test(t)) { $('#b-err').textContent = ERR.gewicht; return; } bodysave(t ? +t : null, sheet.querySelector('.seg [aria-pressed=true]').dataset.v || null, 'Gespeichert'); },
+  bodydel: () => bodysave(null, null, 'Deine Angaben sind gelöscht'),
   del: v => ask('Getränk löschen?', 'Das Foto und die Punkte dafür verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
-  kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); sync(true); }),
+  kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
   addkind: () => {
     form('Neues Getränk', 'Es erscheint bei allen in der Auswahl.', 'Name', 'maxlength="16" placeholder="Jägermeister"', 'Hinzufügen', async v => {
@@ -531,7 +652,7 @@ const DO = {
   leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { drop(); render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
-document.addEventListener('submit', e => e.target === bar ? post(e) : submit(e));
+document.addEventListener('submit', e => { if (e.target === bar) post(e); else if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else submit(e); });
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 
 // Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier
