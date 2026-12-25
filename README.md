@@ -8,10 +8,11 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `woerter.js`: Wörter und Hinweise für das Spiel „Finde den Lügner“ (Tab „Spiele“), dieselbe Liste steht in `update-luegner.sql`
 - Spiel „Finde den Lügner“: an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-luegner.sql`, auch in `schema.sql`)
 - Spiel „Busfahrer“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bus.sql`, auch in `schema.sql`)
+- Spiel „Prost oder Pflicht“ (Tab „Spiele“): Karten in `karten.js`, eine Person liest vor (ohne Server) oder jeder am eigenen Handy über die Datenbank (`update-karten.sql`, auch in `schema.sql`). Neue Karten brauchen keine Änderung an der Datenbank.
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
 - `schrift-caveat.woff2`: Handschrift auf den Polaroids (Caveat, freie Lizenz in `schrift-caveat-LIZENZ.txt`)
 - `schema.sql`: Datenbank, einmal in Supabase ausführen
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.
 
-Bei jeder Änderung an `app.js`, `woerter.js` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.
+Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.
