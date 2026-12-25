@@ -1,0 +1,47 @@
+'use strict';
+// Meilensteine und Abzeichen im Profil, gezeichnet als Kronkorken. Gezählt wird in der Datenbank (update-meilensteine.sql).
+const LEVELS = [
+  ['Noch offen', ['#5c5866', '#3b3843', '#24222a'], '#7d7888'],
+  ['Bronze', ['#ffc79c', '#c9753f', '#74380f'], '#3d1a05'],
+  ['Silber', ['#ffffff', '#c3cad6', '#737d90'], '#262c38'],
+  ['Gold', ['#fff2b0', '#f7bb22', '#9c6400'], '#4a2b00'],
+  ['Platin', ['#eafffb', '#7fd0cb', '#2c737b'], '#08312f'],
+  ['Diamant', ['#fbeaff', '#a98bff', '#4a35c9'], '#1b0f66'],
+];
+const SIGNS = {      // i: Farbe des Zeichens, h: Farbe der Aussparungen
+  kamera: (i, h) => `<path d="M31 38h8l4-6h14l4 6h8q5 0 5 5v20q0 5-5 5H31q-5 0-5-5V43q0-5 5-5z" fill="${i}"/><circle cx="50" cy="52" r="10.500" fill="${h}"/><circle cx="50" cy="52" r="6" fill="${i}"/>`,
+  krug: (i, h) => `<path d="M58 46h7q5 0 5 5v9q0 5-5 5h-7" fill="none" stroke="${i}" stroke-width="5"/><path d="M31 40h28v27q0 4-4 4H35q-4 0-4-4z" fill="${i}"/><g fill="${i}"><circle cx="33" cy="37" r="6.500"/><circle cx="44" cy="33" r="8"/><circle cx="55" cy="36" r="7"/></g><path d="M38 49v14M45 49v14M52 49v14" stroke="${h}" stroke-width="3.200" stroke-linecap="round"/>`,
+  maske: (i, h) => `<path d="M25 39q13-6 25 0 12-6 25 0 2 15-5 23-8 8-15 1-3-4-5-4t-5 4q-7 7-15-1-7-8-5-23z" fill="${i}"/><path d="M31 49q7-8 14 1-7 6-14-1zM69 49q-7-8-14 1 7 6 14-1z" fill="${h}"/>`,
+  lenkrad: i => `<circle cx="50" cy="51" r="20" fill="none" stroke="${i}" stroke-width="6"/><path d="M32 47q18-6 36 0M50 54v15" fill="none" stroke="${i}" stroke-width="6"/><circle cx="50" cy="51" r="7.500" fill="${i}"/>`,
+  karten: (i, h) => `<rect x="33" y="33" width="24" height="34" rx="4" fill="${i}" transform="rotate(-16 45 50)"/><rect x="43" y="33" width="25" height="36" rx="4" fill="${i}" stroke="${h}" stroke-width="3" transform="rotate(11 55 51)"/><path d="M51 46q1-5 6-4 5 2 3 6-1 2-3.500 3.500-1.500 1-1.500 3" fill="none" stroke="${h}" stroke-width="3.200" stroke-linecap="round"/><circle cx="54" cy="60" r="2.200" fill="${h}"/>`,
+  detektiv: i => `<path d="M35 44q1-16 8-16 7 4 14 0 7 0 8 16z" fill="${i}"/><ellipse cx="50" cy="45" rx="25" ry="4.500" fill="${i}"/><g fill="${i}"><circle cx="40" cy="59" r="8"/><circle cx="60" cy="59" r="8"/></g><path d="M44 57q6-4 12 0" fill="none" stroke="${i}" stroke-width="3.500"/>`,
+  lupe: i => `<circle cx="46" cy="46" r="14" fill="none" stroke="${i}" stroke-width="6"/><path d="M58 58l11 11" stroke="${i}" stroke-width="9" stroke-linecap="round"/><path d="M39 45q1-6 7-7" fill="none" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
+  bus: (i, h) => `<path d="M33 64h9v5q0 3-3 3h-3q-3 0-3-3zM58 64h9v5q0 3-3 3h-3q-3 0-3-3zM25 41h4v10h-4zM71 41h4v10h-4z" fill="${i}"/><rect x="30" y="29" width="40" height="38" rx="7" fill="${i}"/><rect x="35" y="37" width="30" height="14" rx="3" fill="${h}"/><circle cx="38" cy="59" r="3.200" fill="${h}"/><circle cx="62" cy="59" r="3.200" fill="${h}"/>`,
+  klee: (i, h) => `<g fill="${i}">${[0, 90, 180, 270].map(a => `<path d="M49 48C38 42 33 34 39 29q6-4 10 2 4-6 10-2c6 5 1 13-10 19z" transform="rotate(${a} 49 48)"/>`).join('')}</g><path d="M36 35l26 26M62 35L36 61" stroke="${h}" stroke-width="2.400"/><path d="M50 50q4 14 14 21" fill="none" stroke="${i}" stroke-width="4.500" stroke-linecap="round"/>`,
+};
+// Rand mit 21 Zacken wie beim echten Kronkorken
+const EDGE = (() => { const n = 21, p = (r, a) => `${(50 + r * Math.sin(a)).toFixed(1)} ${(50 - r * Math.cos(a)).toFixed(1)}`, s = Math.PI / n; let d = `M${p(45, -s)}`; for (let i = 0; i < n; i++) d += `Q${p(52.500, 2 * i * s)} ${p(45, (2 * i + 1) * s)}`; return `${d}z`; })();
+const RIBS = Array.from({ length: 21 }, (_, i) => `<path d="M50 5.500v6.500" transform="rotate(${((i + .5) * 360 / 21).toFixed(1)} 50 50)"/>`).join('');
+let capId = 0;
+function cap(sign, [hell, mitte, dunkel], ink, face) {      // face: Lackfarbe der Abzeichen, sonst blankes Metall
+  const a = `kk${++capId}`, b = `${a}b`, [f1, f2] = face || [hell, mitte];
+  return `<svg class="kork" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${a}" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="${hell}"/><stop offset=".5" stop-color="${mitte}"/><stop offset="1" stop-color="${dunkel}"/></linearGradient><radialGradient id="${b}" cx=".35" cy=".25" r=".95"><stop stop-color="${f1}"/><stop offset=".65" stop-color="${f2}"/><stop offset="1" stop-color="${face ? f2 : dunkel}"/></radialGradient></defs>
+    <path d="${EDGE}" fill="url(#${a})"/><g stroke="${dunkel}" stroke-width="2.200" stroke-linecap="round" opacity=".75">${RIBS}</g><circle cx="50" cy="50" r="37.500" fill="${dunkel}" opacity=".55"/><circle cx="50" cy="50" r="36" fill="url(#${b})"/><circle cx="50" cy="50" r="33" fill="none" stroke="${hell}" stroke-opacity=".5" stroke-width="1.200"/>
+    <g opacity=".5" transform="translate(0 1.400)">${SIGNS[sign](face ? '#000' : hell, f2)}</g>${SIGNS[sign](ink, f2)}<path d="M21 42q5-17 22-22" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3.500" stroke-linecap="round"/></svg>`;
+}
+const STONES = [      // Zähler vom Server, Name, Zeichen, Stufen von Bronze bis Diamant
+  ['bilder', 'Bilder', 'kamera', [10, 50, 100, 250, 500]],
+  ['drinks', 'Getränke gesamt', 'krug', [10, 50, 100, 250, 500]],
+  ['luegner', 'Finde den Lügner', 'maske', [5, 25, 50, 100, 200]],
+  ['bus', 'Busfahrer', 'lenkrad', [5, 25, 50, 100, 200]],
+  ['picolo', 'Picolo', 'karten', [5, 25, 50, 100, 200]],
+];
+const BADGES = [      // Zähler, Name, wofür, Zeichen, nötige Anzahl, Lackfarbe
+  ['luege', 'Meisterlügner', 'Dreimal als Lügner davongekommen', 'detektiv', 3, ['#ff6a5c', '#c3142c']],
+  ['spuer', 'Kommissar', 'Fünfmal den Lügner erkannt', 'lupe', 5, ['#5cb4ff', '#1457c4']],
+  ['fahrer', 'Stammfahrer', 'Fünfmal Busfahrer gewesen', 'bus', 5, ['#ff9d4a', '#d0510a']],
+  ['glueck', 'Glückspilz', 'Die Busfahrt beim ersten Versuch geschafft', 'klee', 1, ['#5fdc7e', '#118040']],
+];
+const levelOf = (n, steps) => steps.filter(s => n >= s).length;
+const stoneCap = (sign, l) => cap(sign, LEVELS[l][1], LEVELS[l][2]);
+const badgeCap = (sign, face, got) => got ? cap(sign, LEVELS[2][1], '#fff', face) : stoneCap(sign, 0);

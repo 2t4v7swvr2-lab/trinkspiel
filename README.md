@@ -10,6 +10,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Spiel „Busfahrer“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bus.sql`, auch in `schema.sql`)
 - Spiel „Picolo“ (Tab „Spiele“): Karten in `karten.js`, eine Person liest vor (ohne Server) oder jeder am eigenen Handy über die Datenbank (`update-karten.sql`, auch in `schema.sql`). Neue Karten brauchen keine Änderung an der Datenbank.
 - Spiele-Rangliste (Tab „Rangliste“, Umschalter „Spiele“): Siege und Titel zählt die Datenbank mit Triggern (`update-siege.sql`, auch in `schema.sql`), Partien an einem Handy meldet die App nach dem Auflösen
+- Meilensteine und Abzeichen (Profil): Stufen und Zeichnungen in `abzeichen.js`, gezählt in der Datenbank (`update-meilensteine.sql`, auch in `schema.sql`)
 - `toene.js`: Geräusche der Spiele, auf dem Handy erzeugt (Web Audio), ohne Dateien. Ausschalten mit dem Lautsprecher im Spiel
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
 - `spiele.css`, `spielbilder.js`, `bild-*.svg`: Aussehen, Zeichnungen und Hintergründe der drei Spiele. Welche Kulisse gilt, steht in `data-scene` am Blatt.
@@ -19,4 +20,4 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.
 
-Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `toene.js`, `spiele.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.
+Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `abzeichen.js`, `toene.js`, `spiele.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.

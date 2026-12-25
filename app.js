@@ -87,7 +87,7 @@ async function sync(force) {
     if (d || back) render();
     if (d) { tidy(); faces(); talkUnder(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll();
-    review(); reports(); if (tab === 'rang' && !who) resLoad();
+    review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -152,7 +152,7 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
@@ -308,13 +308,52 @@ function profile(id) {
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
-    ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+    ${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
     ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
     ${own ? '<button class="alt" data-do="body">Promille genauer machen (freiwillig)</button>' : ''}
     ${!S.admin ? '' : own ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : `<button class="link remove" data-do="kick" data-v="${esc(id)}">${esc(p.name)} aus der Runde löschen</button>`}`;
+}
+// ---------- Meilensteine und Abzeichen ----------
+// Zählt der Server (update-meilensteine.sql) über die ganze Zeit. Stufen und Zeichnungen stehen in abzeichen.js.
+let ms = null, msFor = '', msAt = 0, msBusy = false, msOff = true;
+try { msOff = localStorage['deckel-stufen'] !== 'da'; } catch {}      // erst zeigen, wenn die Datenbank es kennt
+const msShown = () => !!who || tab === 'profil';
+async function msLoad() {
+  const t = token();
+  if (!t || !S || document.hidden || msBusy || (msFor === t && Date.now() - msAt < 15000)) return;
+  msBusy = true;
+  try {
+    const d = await api('milestones', { p_token: t });
+    if (t !== token() || !S) return;
+    const news = msOff || msFor !== t || JSON.stringify(d) !== JSON.stringify(ms);
+    ms = d; msFor = t; msAt = Date.now(); msOff = false; try { localStorage['deckel-stufen'] = 'da'; } catch {}
+    if (news && msShown()) render();
+  } catch (e) { if (e.message === 'fehlt') { msOff = true; msFor = t; msAt = Date.now() + 45000; } }
+  finally { msBusy = false; }
+}
+const msOf = id => msFor === token() && ms ? ms[id] || {} : null;
+function stageLink(p) {
+  if (msOff) return '';
+  const n = msOf(p.id), got = n ? [...STONES.map(([k, , sign, steps]) => [levelOf(n[k] || 0, steps), sign]).filter(x => x[0]).map(([l, sign]) => stoneCap(sign, l)),
+    ...BADGES.filter(b => n[b[0]] >= b[4]).map(b => badgeCap(b[3], b[5], true))] : [];
+  return `<button class="korken" data-do="stufen" data-v="${esc(p.id)}"><span class="reihe">${got.length ? got.slice(-3).join('') : stoneCap('krug', 0)}</span><span><b>Meilensteine und Abzeichen</b><small>${n ? `${got.length} von ${STONES.length + BADGES.length} gesammelt` : 'Wird geladen …'}</small></span><i aria-hidden="true">›</i></button>`;
+}
+function stages() {
+  const p = S.players.find(p => p.id === who), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
+  if (!p) return gone(back);
+  const n = msOf(who), head = `${back}<div class="person klein">${disc(p)}<h2>${who === S.me ? 'Deine Sammlung' : `Sammlung von ${esc(p.name)}`}</h2></div>`;
+  if (!n) return `${head}<div class="empty"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
+  return `${head}<h3 class="titel-kopf">Meilensteine</h3><ul class="steine">${STONES.map(([k, name, sign, steps]) => {
+    const v = n[k] || 0, l = levelOf(v, steps), next = steps[l];
+    return `<li>${stoneCap(sign, l)}<div><b>${name}</b><small>${next ? `${l ? `${LEVELS[l][0]}, noch` : 'Noch'} ${next - v} bis ${LEVELS[l + 1][0]}` : 'Diamant, höchste Stufe'}</small></div><span class="num">${v}</span>
+      <ol class="stufen" aria-hidden="true">${steps.map((s, i) => { const from = steps[i - 1] || 0; return `<li class="s${i + 1} ${v >= s ? 'da' : ''}"><progress max="${s - from}" value="${Math.min(s - from, Math.max(0, v - from))}"></progress>${s}</li>`; }).join('')}</ol></li>`;
+  }).join('')}</ul>
+    <h3 class="titel-kopf">Abzeichen</h3><ul class="marken">${BADGES.map(([k, name, why, sign, goal, face]) => { const v = n[k] || 0, got = v >= goal;
+    return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${v} von ${goal}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt, auch Wasser. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge ohne Wasser.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide und Picolo ab der zehnten Karte.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p></details>`;
 }
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
@@ -1002,7 +1041,8 @@ function soloStart(names) {
   if (!setup?.keep && solo.deck[solo.pos]) soloFresh(); setup = null; cdAnswer = false; cdClock = 0; soloKeep(); showSolo();
 }
 // Neue Karte: Ton, und eine Höchststrafe mit Namen zählt für den Titel Pechvogel
-function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; TON.play(c.m ? 'leeren' : 'zischen'); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]); }
+function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; TON.play(c.m ? 'leeren' : 'zischen'); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]);
+  if (solo.pos === 9 && !msOff) report('picolo', solo.names.map(name => ({ name, mark: 'spiel' }))); }      // ab der zehnten Karte gilt die Partie als gespielt
 function showSolo(still = false) {
   const c = solo.deck[solo.pos], shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
   open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true)}</div>
@@ -1269,8 +1309,8 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); } },
-  person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); } },
+  person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
@@ -1278,6 +1318,7 @@ const DO = {
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
+  stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
   shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
