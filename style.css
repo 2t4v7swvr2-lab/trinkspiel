@@ -392,8 +392,6 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .regeln{margin:14px 0 0;padding:14px 18px;border-radius:24px;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
 .regeln summary{font-weight:600}
 .regeln p{margin:10px 0 0;font-size:15px;color:var(--dim)}
-textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
-a.go{display:grid;place-items:center;text-decoration:none}
 
 /* Meilensteine und Abzeichen */
 .kork{display:block;flex:none;filter:drop-shadow(0 3px 5px #0008)}
