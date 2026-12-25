@@ -6,6 +6,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `index.html`, `style.css`, `app.js`: die App, ohne Build-Schritt, läuft auf GitHub Pages
 - `config.js`: Adresse und öffentlicher Schlüssel des Supabase-Projekts
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
+- `schrift-caveat.woff2`: Handschrift auf den Polaroids (Caveat, freie Lizenz in `schrift-caveat-LIZENZ.txt`)
 - `schema.sql`: Datenbank, einmal in Supabase ausführen
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.

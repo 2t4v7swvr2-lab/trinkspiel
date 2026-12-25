@@ -205,6 +205,7 @@ function confetti() {
   })();
 }
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
+const shortWhen = iso => { const d = new Date(iso); return Date.now() - d < 864e5 ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }); };
 const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
 const gone = back => `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
 // Anzahl je Getränk im gewählten Zeitraum
@@ -266,34 +267,41 @@ function person() {
 }
 function feed(list) {
   if (!list.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
-  return list.map(d => {
-    const p = S.players.find(p => p.id === d.player); if (!p) return '';
-    const what = d.label ? `${d.label} (${kindName(d.kind)})` : kindName(d.kind);
-    return `<article class="post"><div class="who">${disc(p)}<div><b>${esc(p.name)}</b><div class="small dim">${esc(what)}, ${when(d.at)}</div></div><span class="num">+${d.points}</span></div>
-      ${expired(d) ? `<div class="gone">${icon(d.kind)}<span>Foto nach 30 Tagen gelöscht</span></div>` : `<img class="pic" data-id="${esc(d.id)}" alt="Foto: ${esc(what)} von ${esc(p.name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}
-      <div class="react" role="group" aria-label="Reaktionen">${EMOJI.map(e => { const n = Object.values(d.react).filter(x => x === e).length; return `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${d.react[S.me] === e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
-      ${d.last.length ? `<div class="under">${d.last.map(c => `<p><b>${esc(nameOf(c.player))}</b> ${esc(c.text)}</p>`).join('')}</div>` : ''}
-      <div class="acts"><button data-do="comments" data-v="${esc(d.id)}">${d.comments > 2 ? `Alle ${d.comments} Kommentare` : 'Kommentieren'}</button>
-      ${S.admin ? `<button data-do="points" data-v="${esc(d.id)}">Punkte</button><button class="del" data-do="del" data-v="${esc(d.id)}">Löschen</button>` : ''}</div></article>`;
-  }).join('');
+  const known = list.filter(d => S.players.some(p => p.id === d.player)), rows = [];
+  for (let i = 0; i < known.length; i += 2) rows.push(known.slice(i, i + 2));
+  return `<div class="wall">${rows.map(r => `<div class="line">${r.map(d => polaroid(d)).join('')}</div>`).join('')}</div>`;
 }
+// Ein Polaroid: klein an der Fotowand (antippen macht es groß) oder groß in der Einzelansicht
+function polaroid(d, big) {
+  const name = nameOf(d.player), kind = kindName(d.kind), what = d.label || kind, all = d.label ? `${d.label} (${kind})` : kind;
+  const n = Object.keys(d.react).length, top = EMOJI.map(e => [e, Object.values(d.react).filter(x => x === e).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join('');
+  const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
+    <span class="cap"><b>${esc(name)}</b><em>+${d.points}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
+  if (big) return `<div class="pol big">${inner}</div>`;
+  return `<button class="pol" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
+}
+const reactions = d => EMOJI.map(e => { const n = Object.values(d.react).filter(x => x === e).length; return `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${d.react[S.me] === e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
 
 const EMOJI = ['🍻', '🔥', '😂', '😍', '😮'];
 const nameOf = id => S.players.find(p => p.id === id)?.name || 'Jemand';
 
-// ---------- Kommentare ----------
+// ---------- Foto groß mit Reaktionen und Kommentaren ----------
 let under = { id: '', n: -1 };
 function comments(id) {
+  const d = S.feed.find(d => d.id === id); if (!d) return toast(ERR.weg);
   under = { id, n: -1 };
-  open(`<div class="top"><h2>Kommentare</h2><button data-do="close">Fertig</button></div><p class="small dim" id="c-who"></p><div id="c-list" class="notes"><p class="dim">Wird geladen …</p></div>
-    <form id="c-form" autocomplete="off"><input type="text" id="c-text" maxlength="300" placeholder="Kommentar" aria-label="Kommentar" enterkeyhint="send"><button aria-label="Senden">${UP}</button></form>`);
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${polaroid(d, true)}<div class="react" id="c-react" role="group" aria-label="Reaktionen">${reactions(d)}</div><p class="small dim" id="c-who"></p><div id="c-list" class="notes" aria-live="polite"><p class="dim">Wird geladen …</p></div>
+    ${S.admin ? `<div class="acts"><button data-do="points" data-v="${esc(id)}">Punkte ändern</button><button class="del" data-do="del" data-v="${esc(id)}">Löschen</button></div>` : ''}
+    <form id="c-form" autocomplete="off"><input type="text" id="c-text" maxlength="300" placeholder="Kommentar" aria-label="Kommentar" enterkeyhint="send"><button aria-label="Senden">${UP}</button></form>`, 'single');
+  const i = sheet.querySelector('img[data-id]'); if (i) photo(i);
   talkUnder();
 }
 const UP = line('<path d="M14 22V6M7 13l7-7 7 7" stroke-width="3"/>');
 async function talkUnder(force) {
   const box = $('#c-list'), id = under.id, d = S?.feed.find(d => d.id === id);
   if (!box || !sheet.open) return;
-  if (!d) { box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
+  if (!d) { sheet.querySelectorAll('.pol,.react,.acts,#c-form').forEach(x => x.remove()); $('#c-who').textContent = ''; box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
+  $('#c-react').innerHTML = reactions(d); sheet.querySelector('.cap em').textContent = `+${d.points}`;
   $('#c-who').textContent = Object.entries(d.react).map(([p, e]) => `${e} ${nameOf(p)}`).join('   ');
   if (under.n === d.comments && !force) return;
   try {
@@ -301,7 +309,7 @@ async function talkUnder(force) {
     if (under.id !== id || !$('#c-list')) return;
     under.n = list.length; under.list = list;
     $('#c-list').innerHTML = list.map(c => `<div class="note"><b>${esc(nameOf(c.player))}</b><span class="small dim">${when(c.at)}</span>${S.admin ? `<button class="kick" data-do="uncomment" data-v="${esc(c.id)}" aria-label="Kommentar löschen">${CROSS}</button>` : ''}<p>${esc(c.text)}</p></div>`).join('') || '<p class="dim">Noch keine Kommentare.</p>';
-    sheet.scrollTop = 1e9;
+    if (force) sheet.scrollTop = 1e9;
   } catch (e) { if ($('#c-list') && under.n < 0) $('#c-list').innerHTML = `<p class="err">${say(e)}</p>`; }
 }
 async function comment() {
@@ -590,7 +598,7 @@ function form(title, text, label, attrs, yes, run) {
   open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
   $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
 }
-function open(html) { onHome = false; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function open(html, cls = '') { onHome = false; sheet.className = cls; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
@@ -622,7 +630,7 @@ const DO = {
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
   react: async (v, b) => {
     const d = S.feed.find(d => d.id === v), e = b.dataset.e; if (!d) return;
-    const on = d.react[S.me] !== e; if (on) d.react[S.me] = e; else delete d.react[S.me]; render();
+    const on = d.react[S.me] !== e; if (on) d.react[S.me] = e; else delete d.react[S.me]; render(); talkUnder();
     try { await api('react', { p_token: token(), p_drink: v, p_emoji: on ? e : null }); } catch (x) { toast(say(x)); } sync(true);
   },
   comments, week: showWeek, body,
