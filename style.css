@@ -360,5 +360,3 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .hero .ring{border-radius:50%;background:radial-gradient(closest-side,rgba(var(--tint),.8) 94%,transparent 95%)}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt,.gamecard),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
-textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
-a.go{display:grid;place-items:center;text-decoration:none}
