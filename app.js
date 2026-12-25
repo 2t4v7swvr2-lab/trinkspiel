@@ -87,7 +87,7 @@ async function sync(force) {
     if (d || back) render();
     if (d) { tidy(); faces(); talkUnder(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll();
-    review();
+    review(); reports(); if (tab === 'rang' && !who) resLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -99,7 +99,7 @@ setInterval(() => document.hidden || sync(), 5000);
 let left = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { left = Date.now(); return; }
-  if (left && Date.now() - left > 60000 && S && !sheet.open && !adding) { range('alles'); tab = 'rang'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); }
+  if (left && Date.now() - left > 60000 && S && !sheet.open && !adding) { range('alles'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); }
   sync();
 });
 
@@ -133,8 +133,8 @@ const GLASS = {
   3: '<svg class="glass" viewBox="1146 1126 212 400" aria-hidden="true"><path d="M1236 1392h32v82c8 24 60 20 62 52h-156c2-32 54-28 62-52z" fill="#d5ebf6"/><path d="M1255 1392h13v82c8 24 60 20 62 52h-68z" fill="#a9cde2"/><path d="M1164 1215h176c6 90-20 160-88 189-68-29-94-99-88-189z" fill="#f8c630"/><path d="M1288 1215h52c6 90-20 160-88 189 32-60 40-120 36-189z" fill="#dc9e16"/><path d="M1190 1244c-1 52 9 82 31 107" fill="none" stroke="#ffe99c" stroke-width="17"/><path d="M1270 1152c36-14 80 6 77 42l-2 10c0 28-22 38-36 26-14 20-40 18-54 2z" fill="#ecdcb9"/><path d="M1158 1194c-8-28 12-50 48-42 14-32 64-26 74-3 36 32 28 76-18 84-14 16-40 16-54-1-26 10-50-4-50-38z" fill="#fff8e6"/></svg>',
 };
 // Die ersten drei auf dem Treppchen. Bei Gleichstand teilen sie sich Stufe und Glas.
-const podium = top => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p)}: ${esc(p.name)}, ${pt(p.points)}. Profil ansehen">
-    ${GLASS[rank(p)]}<span class="plinth">${disc(p)}<b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts" data-pts="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? 'Punkt' : 'Punkte'}</small></span></button></li>`).join('')}</ol>`;
+const podium = (top, ps = S.players, one = 'Punkt', more = 'Punkte', key = 'data-pts') => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p, ps)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p, ps)}: ${esc(p.name)}, ${p.points} ${p.points === 1 ? one : more}. Profil ansehen">
+    ${GLASS[rank(p, ps)]}<span class="plinth">${disc(p)}<b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts" ${key}="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
@@ -161,15 +161,65 @@ function render() {
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
-const rank = p => p.points > 0 ? 1 + S.players.filter(q => q.points > p.points).length : '–';
+const rank = (p, ps = S.players) => p.points > 0 ? 1 + ps.filter(q => q.points > p.points).length : '–';
 const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewechselt, neue Zahlen kommen gleich
 function board() {
+  if (boardOf === 'spiele' && !resOff) return which() + gameBoard();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
-  return weekCard() + seg() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return which() + weekCard() + seg() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (rest.length ? `<ol class="board">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
       <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
       <span class="num pts" data-pts="${esc(p.id)}">${p.points}</span></li>`).join('')}</ol>` : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
+}
+
+// ---------- Spiele-Rangliste ----------
+// Siege und Titel zählt der Server (update-siege.sql), getrennt von den Punkten für Getränke.
+let boardOf = 'drinks', res = null, resKey = '', resAt = 0, resBusy = false, resOff = true;
+try { resOff = localStorage['deckel-siege'] !== 'da'; } catch {}      // Umschalter erst zeigen, wenn die Datenbank ihn kennt
+const which = () => resOff ? '' : `<div class="seg two">${[['drinks', 'Getränke'], ['spiele', 'Spiele']].map(([v, t]) => `<button data-do="boardof" data-v="${v}" aria-pressed="${boardOf === v}">${t}</button>`).join('')}</div>`;
+async function resLoad(force) {
+  const t = token(), s = since(), key = `${t}|${s}`;
+  if (!t || !S || document.hidden || resBusy || (!force && resKey === key && Date.now() - resAt < 20000)) return;
+  resBusy = true;
+  try {
+    const d = await api('results', { p_token: t, p_since: s }), news = resOff || resKey !== key || JSON.stringify(d) !== JSON.stringify(res);
+    if (t !== token() || !S) return;
+    res = d; resKey = key; resAt = Date.now(); resOff = false; try { localStorage['deckel-siege'] = 'da'; } catch {}
+    if (news && tab === 'rang' && !who) render();
+  } catch (e) { if (e.message === 'fehlt') { resOff = true; resKey = key; resAt = Date.now() + 40000; } }
+  finally { resBusy = false; if (S && token() && `${token()}|${since()}` !== key) setTimeout(resLoad); }
+}
+const TITLES = [
+  ['luege', 'Bester Lügner', 'Am häufigsten gelogen, ohne erwischt zu werden', MASK], ['spuer', 'Spürnase', 'Am häufigsten den Lügner erkannt', '🔍'],
+  ['bus', 'Schwarzfahrer', 'Die meisten Siege bei Busfahrer', '🎫'], ['fahrer', 'Stammfahrer', 'Am häufigsten Bus gefahren', '🚌'], ['strafe', 'Pechvogel', 'Die meisten Höchststrafen bei Picolo', '🌧️']];
+function gameBoard() {
+  const now = resKey === `${token()}|${since()}`, of = p => res?.[p.id] || {};
+  if (!res || resKey.split('|')[0] !== token()) return `${seg()}<div class="empty"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
+  const ps = S.players.map(p => ({ ...p, points: of(p).wins || 0, games: of(p).games || 0 })).sort((a, b) => b.points - a.points || a.games - b.games || a.name.localeCompare(b.name, 'de'));
+  const top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p) && p.games);
+  const best = TITLES.map(([k, ...t]) => { const n = Math.max(0, ...S.players.map(p => of(p)[k] || 0)); return [...t, n, n ? S.players.filter(p => of(p)[k] === n) : []]; });
+  return `${seg()}<div class="${now ? '' : 'stale'}">${top.length ? podium(top, ps, 'Sieg', 'Siege', 'data-wins') : `<div class="empty stack"><h2>Noch keine Siege</h2><p class="dim">Spielt „Finde den Lügner“ oder Busfahrer, dann füllt sich das Treppchen.</p></div>`}
+    ${rest.length ? `<ol class="board">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p, ps)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
+      <span class="small dim">${p.games === 1 ? '1 Partie' : `${p.games} Partien`}</span></span><span class="num pts">${p.points}</span></li>`).join('')}</ol>` : ''}
+    <h3 class="titel-kopf">Titel</h3><ul class="titel">${best.map(([name, why, art, n, who]) => `<li class="${n ? '' : 'frei'}"><i aria-hidden="true">${art}</i><span><b>${name}</b><small>${why}</small><span class="wer">${n ? `${who.slice(0, 3).map(disc).join('')}<em>${names((who.length > 3 ? who.slice(0, 2) : who).map(p => esc(p.name)).concat(who.length > 3 ? [`${who.length - 2} andere`] : []))}</em>` : 'Noch frei'}</span></span>${n ? `<strong class="num">${n}×</strong>` : ''}</li>`).join('')}</ul>
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Finde den Lügner:</b> Ein Lügner gewinnt, wenn er nicht erwischt wird. Werden alle Lügner erwischt, gewinnen alle Ehrlichen.</p><p><b>Busfahrer:</b> Es gewinnt, wer nach der Pyramide die wenigsten Karten hat, bei Gleichstand mehrere. Wer fährt, gewinnt nie.</p><p><b>Picolo:</b> Hier gibt es keine Siege, nur den Titel Pechvogel.</p><p>Leute ohne die App zählen nicht mit. Die Getränke-Punkte bleiben davon unberührt.</p></details></div>`;
+}
+// Ergebnisse vom Spiel an einem Handy. Ohne Netz bleiben sie liegen und gehen beim nächsten Mal raus.
+function report(kind, rows, id = uuid()) {
+  if (resOff) return;
+  memo('deckel-melden', [...(memo('deckel-melden') || []), { code: S.code, p_id: id, p_game: kind, p_rows: rows }].slice(-40)); reports();
+}
+let reporting = false;
+async function reports() {
+  if (reporting || !S || resOff) return;
+  const list = memo('deckel-melden') || [], next = list.find(x => x.code === S.code); if (!next) return;
+  reporting = true; let done = false;
+  const { code, ...x } = next;
+  try { await api('result', { p_token: token(), ...x }); done = true; } catch (e) { done = e.message === 'bus_zug'; }      // Unbrauchbares nicht ewig wiederholen
+  if (done) memo('deckel-melden', (memo('deckel-melden') || []).filter(y => y.p_id !== next.p_id));
+  reporting = false;
+  if (done) { resAt = 0; reports(); }
 }
 
 // ---------- Feiern nach dem Eintragen ----------
@@ -591,7 +641,12 @@ function play(what, b, extras) {
   if (what === 'hide') { if (!game.seen) return; game.seen = false; if (++game.i === game.names.length) game.phase = 'talk'; }
   if (what === 'round') { if (game.round < ROUNDS) game.round++; else { game.phase = 'vote'; game.i = 0; game.pick = []; } }
   if (what === 'cast') { if (game.pick.length !== game.liars.length) return; game.votes.push(game.pick); game.pick = []; if (++game.i === game.names.length) game.phase = 'tally'; }
-  if (what === 'solve') game.phase = 'end';
+  if (what === 'solve') {
+    if (game.phase === 'end') return;
+    game.phase = 'end'; TON.play('stempel');
+    const list = gameList(), k = game.liars.length, all = allCaught(list, k);
+    report('luegner', list.map((x, i) => { const free = x.liar && !isCaught(x, list, k); return { name: x.name, win: x.liar ? free : all, mark: free ? 'luege' : !x.liar && game.votes[i].some(v => game.liars.includes(v)) ? 'spuer' : null }; }));
+  }
   locked = Date.now() + 500; keep(); showGame();
   if (what === 'solve' && allCaught(gameList(), game.liars.length) && !calm()) confetti(sheet);
 }
@@ -620,6 +675,7 @@ function busTake(d) {
   const was = busOn(), old = bus && busFor === token() ? bus : null, at = old ? old.v : -1;
   bus = d; busFor = token(); busAt = Date.now();
   if (at === d.v) return;
+  if (busOpen && old && old.step !== d.step) TON.play(d.crash ? 'quietschen' : d.phase === 'ende' && old.phase === 'bus' && d.line.length === 4 ? 'hupe' : d.phase === 'bus' && d.line.length ? 'gong' : '');
   if (busOpen) { busShow(); const n = l => l.log.filter(x => x.to === S.me && x.k === d.step).length; if (old && n(d) > (old.step === d.step ? n(old) : 0)) navigator.vibrate?.(120); }
   else if (S && !adding && (tab === 'spiele' || was !== busOn())) render();
 }
@@ -640,7 +696,7 @@ const busLost = v => { const e = $('#bus-net'); if (e) e.hidden = !v; };
 setInterval(() => busOpen && busPoll(), 1500); setInterval(() => busOpen || busPoll(), 5000);
 document.addEventListener('visibilitychange', () => document.hidden || busPoll());
 async function busDo(what, arg) {
-  sheet.querySelectorAll('.stack button:not(.shut)').forEach(b => { b.disabled = true; });
+  sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = bus?.v;
   try { const d = await api('bus_do', { p_token: t, p_do: what, p_arg: arg ?? null, p_step: bus?.step ?? null }); if (t === token() && S) busTake(d); }
   catch (e) { const m = say(e); if (busOpen) { showBus(); $('#bus-err').textContent = m; } else toast(m); return false; }
@@ -767,6 +823,7 @@ function lgTake(d) {
   lg = d; lgFor = token(); lgAt = Date.now();
   if (old?.v === d.v) return;
   if (old?.step !== d.step || old.phase !== d.phase) { lgSeen = false; lgPick = []; }
+  if (lgOpen() && old && old.phase !== d.phase && d.phase === 'ende') TON.play('stempel');
   if (lgOpen()) { lgDraw(); if (old && old.phase !== d.phase && d.phase === 'ende' && !d.broken && allCaught(lgList(), d.k) && !calm()) confetti(sheet); }
   else if (S && !adding && (tab === 'spiele' || was !== lgOn())) render();
 }
@@ -784,7 +841,7 @@ const lgLost = v => { const e = $('#lg-net'); if (e) e.hidden = !v; };
 setInterval(() => lgOpen() && lgPoll(), 1500); setInterval(() => lgOpen() || lgPoll(), 5000);
 document.addEventListener('visibilitychange', () => { document.hidden || lgPoll(); });
 async function lgDo(what, arg) {
-  sheet.querySelectorAll('.stack button:not(.shut)').forEach(b => { b.disabled = true; });
+  sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = lg?.v;
   try { const d = await api('liar_do', { p_token: t, p_do: what, p_arg: arg ?? null, p_step: lg?.step ?? null }); if (t === token() && S) lgTake(d); }
   catch (e) { const m = say(e); if (lgOpen()) { showLg(); $('#lg-err').textContent = m; } else if ($('#lg-choose')) { choose(); $('#lg-choose').textContent = m; } else toast(m); return false; }
@@ -900,6 +957,8 @@ function cdDeck(n) {
 }
 const cdText = (c, a, b) => esc(c.t).replace(/\{([ABS])\}/g, (_, x) => x === 'S' ? `<b>${sips(+c.s || 1)}</b>` : `<b>${esc(x === 'A' ? a : b)}</b>`);
 const cdStake = c => c.m ? 'die Höchststrafe' : sips(+c.s || 1);
+// Jede neue Karte zischt. Bei der Höchststrafe läuft das Glas leer, bei einer Abstimmung erst, wenn feststeht, wen es trifft.
+const cdSound = (c, shown) => TON.play(c.m && (shown || c.k !== 'wahl') ? 'leeren' : shown ? '' : 'zischen');
 let cdAnswer = false, cdClock = 0;        // Antwort aufgedeckt, Ende der laufenden Zeit
 const clockText = z => { const s = Math.ceil((cdClock - Date.now()) / 1000); return !cdClock ? `${z} Sekunden starten` : s > 0 ? `Noch ${s}` : 'Zeit ist um!'; };
 setInterval(() => { const e = $('#clock'); if (!e || !cdClock) return; const t = clockText(+e.dataset.v); if (e.textContent !== t) { e.textContent = t; if (Date.now() >= cdClock) navigator.vibrate?.([200, 100, 200]); } }, 200);
@@ -940,8 +999,10 @@ function soloStart(names) {
     for (const o of [solo.turns, solo.hits]) { const low = Math.min(...solo.names.map(n => o[n] || 0)); for (const n of names) if (!solo.names.includes(n)) o[n] = Math.max(low, o[n] || 0); }
     const gone = solo.who.some(n => !names.includes(n)); solo.names = names; if (gone) soloDraw();
   } else { solo = { names, deck: cdDeck(cdLen), pos: 0, turns: {}, hits: {}, who: [] }; soloDraw(); }
-  setup = null; cdAnswer = false; cdClock = 0; soloKeep(); showSolo();
+  if (!setup?.keep && solo.deck[solo.pos]) soloFresh(); setup = null; cdAnswer = false; cdClock = 0; soloKeep(); showSolo();
 }
+// Neue Karte: Ton, und eine Höchststrafe mit Namen zählt für den Titel Pechvogel
+function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; TON.play(c.m ? 'leeren' : 'zischen'); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]); }
 function showSolo(still = false) {
   const c = solo.deck[solo.pos], shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
   open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true)}</div>
@@ -959,7 +1020,7 @@ function soloPlay(what, b) {
   if (Date.now() - soloAt < 500) return;   // Doppeltipp
   soloAt = Date.now(); cdAnswer = false; cdClock = 0;
   if (what === 'again') return soloStart(solo.names);
-  if (what === 'next') { solo.pos++; soloDraw(); soloKeep(); showSolo(); }
+  if (what === 'next') { solo.pos++; soloDraw(); soloFresh(); soloKeep(); showSolo(); }
 }
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('cd')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
@@ -977,6 +1038,7 @@ function cdTake(d) {
   if (old?.v === d.v) return;
   const turn = old?.step !== d.step || old.phase !== d.phase;
   if (turn) { cdAnswer = false; cdClock = 0; }
+  if (cdOpen() && turn && old && d.phase === 'karte') cdSound(d.card, d.shown);
   if (cdOpen()) { cdDraw(); if (turn && old && d.phase === 'karte' && cdMe() && (d.shown ? cdLosers().includes(S.me) : cdHits())) navigator.vibrate?.(120); }
   else if (S && !adding && (tab === 'spiele' || was !== cdOn())) render();
 }
@@ -994,7 +1056,7 @@ const cdLost = v => { const e = $('#cd-net'); if (e) e.hidden = !v; };
 setInterval(() => cdOpen() && cdPoll(), 1500); setInterval(() => cdOpen() || cdPoll(), 5000);
 document.addEventListener('visibilitychange', () => document.hidden || cdPoll());
 async function cdDo(what, arg) {
-  sheet.querySelectorAll('.stack button:not(.shut)').forEach(b => { b.disabled = true; });
+  sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = cd?.v;
   try { const d = await api('cards_do', { p_token: t, p_do: what, p_arg: arg ?? null, p_step: cd?.step ?? null }); if (t === token() && S) cdTake(d); }
   catch (e) { const m = say(e); if (cdOpen()) { showCd(); $('#cd-err').textContent = m; } else if ($('#cd-choose')) { cdChoose(); $('#cd-choose').textContent = m; } else toast(m); return false; }
@@ -1140,8 +1202,8 @@ async function send() {
     const n = await api('drink', { p_token: token(), p_id: d.id, p_kind: d.kind, p_label: d.label, p_photo: d.photo });
     pics[d.id] = d.photo; draft = null; sheet.close(); toast(d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
     const p = lastSince === null && S?.players.find(p => p.id === S.me), before = p && { points: p.points, rank: rank(p) };
-    tab = 'rang'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
-    sync(true).then(() => S && tab === 'rang' && !who && !sheet.open && celebrate(d.kind, before));
+    TON.play('zischen'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
+    sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, before));
     if (d.kind !== 'wasser') api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Trink auch mal ein Wasser und mach eine Pause.'); }).catch(() => {});
   } catch (e) { if (draft === d && sheet.open) { $('#d-err').textContent = say(e); ready(); } }
 }
@@ -1192,7 +1254,8 @@ function form(title, text, label, attrs, yes, run) {
   open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
   $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
 }
-function open(html, cls = '', scene = '') { onHome = false; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+const speaker = on => line(`<path d="M5 11v6h4l6 5V6l-6 5z"/>${on ? '<path d="M19 10.500c1.800 2 1.800 5 0 7M22 7.500c3.600 3.700 3.600 9.300 0 13"/>' : '<path d="M19 11l6 6M25 11l-6 6"/>'}`);
+function open(html, cls = '', scene = '') { onHome = false; if (cls.startsWith('game')) html = `<button class="ton" data-do="ton" aria-label="Töne ${TON.on ? 'ausschalten' : 'einschalten'}">${speaker(TON.on)}</button>${html}`; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
@@ -1206,9 +1269,11 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); },
-  span: v => { range(v); fresh = true; render(); },
+  span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
+  boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
+  ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
   face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),

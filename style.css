@@ -160,6 +160,8 @@ dialog.single{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;p
 .single>.stack{min-height:100%;grid-template-rows:auto auto auto 1fr}
 .shut{position:fixed;z-index:2;right:14px;top:calc(10px + var(--st));width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(var(--tint),.8)}
 .shut svg{width:36px;height:36px}
+.ton{position:fixed;z-index:2;right:64px;top:calc(10px + var(--st));width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(var(--tint),.8);color:#d8d8e0}
+.ton svg{width:24px;height:24px}
 .pol.big{width:min(78vw,37dvh,340px);min-width:220px;margin:8px auto 12px;padding:14px 14px 0;rotate:-2deg;box-shadow:0 24px 60px #000b}
 .single[open]{animation:none}
 .single[open] .pol.big{animation:grow .4s cubic-bezier(.2,1.1,.35,1)}
@@ -256,8 +258,8 @@ dialog.game{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;pad
 .game>.stack{min-height:100%;align-content:start}
 .game>.stack:has(.mid){grid-template-rows:auto 1fr auto}
 .game>.stack:has(>.shut+.mid){grid-template-rows:1fr auto}
-.game .stack>.dim:nth-child(2){min-height:44px;padding-right:56px;display:flex;align-items:center}
-.game .stack>h2:nth-child(2){min-height:44px;padding-right:56px;display:flex;align-items:center}
+.game .stack>.dim:nth-child(3){min-height:44px;padding-right:106px;display:flex;align-items:center}
+.game .stack>h2:nth-child(3){min-height:44px;padding-right:106px;display:flex;align-items:center}
 .game h2{overflow-wrap:anywhere}
 .game .huge{font-size:clamp(30px,9.6vw,50px);hyphens:auto}
 .mid{display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;font-size:19px}
@@ -370,3 +372,25 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .hero .ring{border-radius:50%;background:radial-gradient(closest-side,rgba(var(--tint),.8) 94%,transparent 95%)}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Spiele-Rangliste */
+.seg.two{grid-template-columns:repeat(2,1fr);margin-bottom:10px}
+.titel-kopf{margin:26px 4px 10px}
+.titel{list-style:none;margin:0;padding:4px 0;border-radius:30px;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
+.titel li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 18px 14px 16px}
+.titel li+li{border-top:1px solid var(--line)}
+.titel i{display:grid;place-items:center;width:44px;height:44px;font-style:normal;font-size:28px}
+.titel i svg{width:44px;height:44px}
+.titel b{display:block;font-size:18px;font-weight:700}
+.titel small{display:block;font-size:14px;line-height:1.35;color:var(--dim)}
+.titel .wer{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:15px;font-weight:600}
+.titel .wer .disc{flex:none;width:26px;height:26px}
+.titel em{font-style:normal;margin-left:2px;overflow-wrap:anywhere}
+.titel strong{font-size:22px}
+.titel .frei .wer{color:var(--dim);font-weight:400}
+.titel .frei i{opacity:.45}
+.regeln{margin:14px 0 0;padding:14px 18px;border-radius:24px;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
+.regeln summary{font-weight:600}
+.regeln p{margin:10px 0 0;font-size:15px;color:var(--dim)}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
+a.go{display:grid;place-items:center;text-decoration:none}

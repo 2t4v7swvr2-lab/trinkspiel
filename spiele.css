@@ -55,7 +55,7 @@ dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#4a3d2c;--glass:#fff8e6;--glass
 .game :is([data-scene=wand],[data-scene=bier]) .err,.game[data-scene=wand] .err,.game[data-scene=bier] .err,.game[data-scene=pinnwand] .err{color:#9c0d17}
 .game[data-scene=pinnwand] .link{color:#2a1204;font-weight:600}
 .game .center>*{margin-inline:auto}
-.game .stack>.center:nth-child(3){justify-self:center}
+.game .stack>.center:nth-child(4){justify-self:center}
 .polaroid{display:block;padding:7% 7% 0;border-radius:3px;background:#fffaf0;color:#2a1a12;box-shadow:0 8px 16px #0007}
 .polaroid .disc,.who-list .polaroid .disc{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:2px;background:#cdbb9c}
 .polaroid b{display:block;padding:2px 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:700 clamp(20px,6.4vw,27px)/1.15 var(--hand);letter-spacing:0}
@@ -114,7 +114,7 @@ dialog.game .voter h2{font-size:clamp(20px,6vw,25px)}
 .faden circle+circle{fill:#fffb}
 .geheimnis{text-align:center;font-weight:600;color:#2a1204}
 .game .go.rot:not(:disabled){background:#c81a25;color:#fff}
-dialog.game .stempel{justify-self:start;max-width:calc(100% - 56px);margin:6px 0 4px;padding:12px 14px 8px!important;rotate:-6deg;border:6px solid #c01722;border-radius:12px;background:#fff8e6e0;color:#c01722;text-align:center;text-transform:uppercase;hyphens:none;font-size:clamp(22px,8.2vw,42px);animation:stempel .45s cubic-bezier(.2,1.4,.4,1) .35s backwards}
+dialog.game .stempel{justify-self:start;max-width:calc(100% - 106px);margin:6px 0 4px;padding:12px 14px 8px!important;rotate:-6deg;border:6px solid #c01722;border-radius:12px;background:#fff8e6e0;color:#c01722;text-align:center;text-transform:uppercase;hyphens:none;font-size:clamp(22px,8.2vw,42px);animation:stempel .45s cubic-bezier(.2,1.4,.4,1) .35s backwards}
 @keyframes stempel{from{transform:scale(3);opacity:0}}
 .fahndung{display:grid;justify-items:center;gap:18px 14px;margin:6px 0}
 .fahndung.viele{grid-template-columns:repeat(2,1fr)}

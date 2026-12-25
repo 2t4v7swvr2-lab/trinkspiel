@@ -1,0 +1,78 @@
+'use strict';
+// Geräusche der Spiele, auf dem Handy selbst erzeugt (Web Audio), ohne Dateien und fremde Rechte.
+// Jede Funktion bekommt den AudioContext, den Ausgang und die Startzeit.
+const GERAEUSCH = (() => {
+  const noise = c => { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; return s; };
+  const gain = (c, out) => { const g = c.createGain(); g.gain.value = 0; g.connect(out); return g; };
+  // Lautstärke über die Zeit: [[Sekunde, Wert], …], beginnt und endet still
+  const env = (g, t, pts) => { g.gain.setValueAtTime(0, t); for (const [s, v] of pts) g.gain.linearRampToValueAtTime(v, t + s); };
+  const hiss = (c, out, t, len, type, freq, q, pts) => { const n = noise(c), f = c.createBiquadFilter(), g = gain(c, out); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; n.connect(f).connect(g); env(g, t, pts); n.start(t, Math.random()); n.stop(t + len); return f; };
+  const tone = (c, out, t, len, type, from, to, pts) => { const o = c.createOscillator(), g = gain(c, out); o.type = type; o.frequency.setValueAtTime(from, t); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(g); env(g, t, pts); o.start(t); o.stop(t + len); return o; };
+  return {
+    // Reifenquietschen, dann rumst es
+    quietschen(c, out, t) {
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(out);
+      for (const [k, v] of [[1, .34], [1.52, .2], [2.03, .12]]) {
+        const steps = new Float32Array(90); for (let i = 0; i < 90; i++) { const x = i / 89; steps[i] = k * (1180 - 330 * x * x + 40 * Math.sin(x * 34) + (Math.random() - .5) * 90); }
+        const o = c.createOscillator(), g = gain(c, f); o.type = 'sawtooth'; o.frequency.setValueCurveAtTime(steps, t, .95); o.connect(g);
+        env(g, t, [[.05, v], [.3, v * .75], [.75, v], [.95, 0]]); o.start(t); o.stop(t + .97);
+      }
+      hiss(c, out, t, 1, 'bandpass', 2300, 1.5, [[.05, .22], [.8, .3], [.97, 0]]);
+      hiss(c, out, t + .92, .5, 'lowpass', 1300, .7, [[.006, .9], [.12, .35], [.45, 0]]);
+      tone(c, out, t + .92, .4, 'sine', 130, 40, [[.008, .9], [.38, 0]]);
+      for (const [d, h] of [[.98, 2100], [1.08, 2900], [1.2, 1700]]) tone(c, out, t + d, .16, 'triangle', h, h * .96, [[.004, .12], [.15, 0]]);
+    },
+    // Stempel auf Papier auf Holztisch, passend zur Bewegung auf dem Bildschirm
+    stempel(c, out, t) {
+      t += .5;
+      hiss(c, out, t, .09, 'lowpass', 2600, .7, [[.002, 1], [.02, .4], [.08, 0]]);
+      tone(c, out, t, .26, 'sine', 170, 48, [[.004, 1], [.07, .6], [.25, 0]]);
+      tone(c, out, t, .12, 'triangle', 390, 300, [[.003, .4], [.11, 0]]);
+      hiss(c, out, t + .19, .07, 'bandpass', 1900, 1, [[.01, .16], [.06, 0]]);
+    },
+    // Kronkorken auf und kurzes Zischen
+    zischen(c, out, t) {
+      tone(c, out, t, .05, 'triangle', 900, 260, [[.002, .5], [.045, 0]]);
+      hiss(c, out, t, .03, 'highpass', 2500, .7, [[.001, .5], [.025, 0]]);
+      hiss(c, out, t + .03, .55, 'highpass', 4200, .7, [[.015, .38], [.12, .2], [.52, 0]]);
+    },
+    // Höchststrafe: großes Zischen, dann läuft das Glas leer
+    leeren(c, out, t) {
+      hiss(c, out, t, 1, 'highpass', 3600, .7, [[.01, .5], [.3, .25], [.95, 0]]);
+      for (let i = 0; i < 5; i++) tone(c, out, t + .5 + i * .19, .13, 'sine', 190 + i * 22, 430 + i * 38, [[.03, .55], [.12, 0]]);
+    },
+    // Haltegong: eine Haltestelle geschafft
+    gong(c, out, t) { for (const [d, h] of [[0, 1047], [.16, 1319]]) { tone(c, out, t + d, .7, 'sine', h, h, [[.005, .4], [.68, 0]]); tone(c, out, t + d, .3, 'sine', h * 2.76, h * 2.76, [[.003, .09], [.28, 0]]); } },
+    // Zweimal hupen: angekommen
+    hupe(c, out, t) {
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; f.connect(out);
+      for (const [d, l] of [[0, .16], [.26, .5]]) for (const h of [311, 392]) tone(c, f, t + d, l, 'sawtooth', h, h, [[.02, .36], [l - .04, .36], [l, 0]]);
+    },
+  };
+})();
+const TON = (() => {
+  let ctx = null, out = null, on = true, tapped = 0, last = 0;
+  try { on = localStorage['deckel-ton'] !== 'aus'; } catch {}
+  // Handys geben Ton erst nach einem Tipp frei, auch wieder nach dem Sperren
+  const wake = () => {
+    if (!on) return; tapped = Date.now();
+    try {
+      if (!ctx) {
+        const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}      // laufende Musik spielt weiter, der Stummschalter gilt
+        ctx = new A(); const comp = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .7; out.connect(comp).connect(ctx.destination);
+      }
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    } catch { ctx = null; }
+  };
+  for (const g of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(g, wake, { capture: true, passive: true });
+  return {
+    get on() { return on; },
+    toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
+    play(name) {
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - last < 60) return;
+      last = Date.now();
+      try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
+    },
+  };
+})();
