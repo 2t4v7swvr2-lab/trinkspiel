@@ -119,7 +119,7 @@ const av = {};                           // geladene Profilbilder: Spieler -> { 
 let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
-const disc = p => { if (p.pic && av[p.id]?.v === p.pic) return `<img class="disc" alt="" src="${av[p.id].src}">`; const [id, g] = grad(color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
+const disc = p => { if (p.pic && av[p.id]?.v === p.pic) return `<img class="disc" alt="" src="${av[p.id].src}">`; const [id, g] = grad(p.tone || color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
 function ring(c, middle, label) {
   const [id, g] = grad(c), glow = `g${++gid}`;
   return `<svg class="ring ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><defs>${g}<radialGradient id="${glow}"><stop offset=".55" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".2"/></radialGradient></defs>
@@ -371,7 +371,7 @@ async function faces() {
       if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) { av[p.id] = { v: p.pic, src: data }; neu = true; }
     }
   } catch {} finally { facing = false; }
-  if (neu && S) render();
+  if (neu && S) { render(); if (sheet.open && sheet.className === 'game' && !pressed && !$('#g-name')?.value) showGame(false); }
 }
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { eye.unobserve(e.target); photo(e.target); } }), { rootMargin: '400px' });
@@ -437,6 +437,10 @@ const liarsText = n => n === 1 ? '1 Lügner' : `${n} Lügner`;
 const running = () => game && game.phase !== 'end';
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// Profilbild zum Namen. Wer die App nicht hat, bekommt den Anfangsbuchstaben in einer festen Farbe.
+const mug = name => disc(S?.players.find(p => p.name === name) || { name, tone: COLORS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length] });
+const mugs = (name, mark) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${esc(name)}</span>`;
+
 function games() {
   return `<section class="gamecard stack">${MASK}<h2>Finde den Lügner</h2>
     <p class="dim">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
@@ -464,7 +468,7 @@ function setupView() {
   const all = [...S.players.map(p => p.name), ...setup.guests], n = setup.picked.length, max = maxLiars(n);
   setup.liars = Math.min(Math.max(1, setup.liars), max);
   return `<h2>Wer spielt mit?</h2><p class="dim">Tippt euch in der Reihenfolge an, in der ihr sitzt. So geht nachher das Handy herum.</p>
-    <div class="who-list">${all.map((name, i) => { const at = setup.picked.indexOf(name); return `<button data-do="game" data-v="toggle" data-n="${i}" aria-pressed="${at >= 0}"><i>${at >= 0 ? at + 1 : '+'}</i><span>${esc(name)}</span></button>`; }).join('')}</div>
+    <div class="who-list">${all.map((name, i) => { const at = setup.picked.indexOf(name); return `<button data-do="game" data-v="toggle" data-n="${i}" aria-pressed="${at >= 0}">${mugs(name, at >= 0 && at + 1)}</button>`; }).join('')}</div>
     <form id="g-form" autocomplete="off"><input type="text" id="g-name" maxlength="16" placeholder="Jemand ohne die App" aria-label="Name von jemandem ohne die App" enterkeyhint="done"><button aria-label="Hinzufügen">+</button></form>
     <div class="list"><div class="row"><span>Wie viele Lügner?</span><span class="step"><button data-do="game" data-v="liars" data-n="-1" aria-label="Weniger Lügner" ${setup.liars <= 1 ? 'disabled' : ''}>−</button><b>${setup.liars}</b><button data-do="game" data-v="liars" data-n="1" aria-label="Mehr Lügner" ${setup.liars >= max ? 'disabled' : ''}>+</button></span></div></div>
     <p class="small dim">${liarsText(max + 1)} gehen ab ${2 * max + 3} Leuten.</p>
@@ -473,7 +477,7 @@ function setupView() {
 const VIEW = {
   reveal() {
     const name = esc(game.names[game.i]), liar = game.liars.includes(game.i), others = game.liars.length - 1, step = `<p class="dim">${game.i + 1} von ${game.names.length}</p>`;
-    if (!game.show) return `${step}<div class="mid"><p>Gib das Handy an</p><h2 class="huge">${name}</h2><p class="dim">Alle anderen schauen weg.</p></div><button class="go" data-do="game" data-v="show">Ich bin ${name}</button>`;
+    if (!game.show) return `${step}<div class="mid"><p>Gib das Handy an</p>${mug(game.names[game.i])}<h2 class="huge">${name}</h2><p class="dim">Alle anderen schauen weg.</p></div><button class="go" data-do="game" data-v="show">Ich bin ${name}</button>`;
     return `${step}<div class="mid secret">${liar ? `<p>Du bist ${others ? 'ein' : 'der'} Lügner. Dein Hinweis:</p><h2 class="huge">${esc(game.hint)}</h2><p class="dim">Tu so, als kennst du das Wort.${others ? ` Außer dir ${others === 1 ? 'lügt noch jemand' : `lügen noch ${others}`}.` : ''}</p>`
       : `<p>Das geheime Wort ist:</p><h2 class="huge">${esc(game.word)}</h2><p class="dim">Verrate es nicht. ${game.liars.length === 1 ? 'Eine Person kennt' : `${game.liars.length} Leute kennen`} es nicht.</p>`}</div>
       <button class="go" data-do="game" data-v="hide">Gemerkt, verdecken</button>`;
@@ -481,13 +485,13 @@ const VIEW = {
   talk() {
     const n = game.names.length, last = game.round === ROUNDS;
     return `<p class="dim">Runde ${game.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
-      <ol class="turns">${game.names.map((_, k) => `<li>${esc(game.names[(game.first + k) % n])}</li>`).join('')}</ol>
+      <ol class="turns">${game.names.map((_, k) => `<li>${mugs(game.names[(game.first + k) % n])}</li>`).join('')}</ol>
       <button class="go" data-do="game" data-v="round">${last ? 'Zur Abstimmung' : 'Alle waren dran, nächste Runde'}</button>`;
   },
   vote() {
     const k = game.liars.length, left = k - game.pick.length;
-    return `<p class="dim">Stimme ${game.i + 1} von ${game.names.length}</p><h2>${esc(game.names[game.i])}, wer lügt?</h2><p class="dim">Gib das Handy an ${esc(game.names[game.i])}, die anderen schauen weg. ${k === 1 ? 'Wähle eine Person.' : `Wähle ${k} Leute.`}</p>
-      <div class="who-list">${game.names.map((name, i) => i === game.i ? '' : `<button data-do="game" data-v="pick" data-n="${i}" aria-pressed="${game.pick.includes(i)}"><i>${game.pick.includes(i) ? '✓' : ''}</i><span>${esc(name)}</span></button>`).join('')}</div>
+    return `<p class="dim">Stimme ${game.i + 1} von ${game.names.length}</p><div class="voter">${mug(game.names[game.i])}<h2>${esc(game.names[game.i])}, wer lügt?</h2></div><p class="dim">Gib das Handy an ${esc(game.names[game.i])}, die anderen schauen weg. ${k === 1 ? 'Wähle eine Person.' : `Wähle ${k} Leute.`}</p>
+      <div class="who-list">${game.names.map((name, i) => i === game.i ? '' : `<button data-do="game" data-v="pick" data-n="${i}" aria-pressed="${game.pick.includes(i)}">${mugs(name, game.pick.includes(i) && '✓')}</button>`).join('')}</div>
       <button class="go" data-do="game" data-v="cast" ${left ? 'disabled' : ''}>${left ? `Noch ${left} auswählen` : 'Stimme abgeben'}</button>`;
   },
   tally: () => `<div class="mid">${MASK}<h2 class="huge">Alle haben abgestimmt</h2><p class="dim">Legt das Handy in die Mitte.</p></div><button class="go" data-do="game" data-v="solve">Auflösen</button>`,
@@ -495,9 +499,9 @@ const VIEW = {
     const { n, caught } = result(), k = game.liars.length, all = caught.length === k;
     const order = game.names.map((_, i) => i).sort((a, b) => n[b] - n[a]);
     return `<h2 class="huge">${all ? 'Erwischt!' : caught.length ? `${caught.length} von ${k} erwischt` : k === 1 ? 'Der Lügner gewinnt!' : 'Die Lügner gewinnen!'}</h2>
-      <div class="list">${game.liars.map(l => `<div class="row"><span><b>${esc(game.names[l])}</b> hat gelogen</span><span class="${caught.includes(l) ? 'dim' : 'free'}">${caught.includes(l) ? 'erwischt' : 'entkommen'}</span></div>`).join('')}</div>
+      <div class="list">${game.liars.map(l => `<div class="row"><span class="pers big">${mug(game.names[l])}<span><b>${esc(game.names[l])}</b> hat gelogen</span></span><span class="${caught.includes(l) ? 'dim' : 'free'}">${caught.includes(l) ? 'erwischt' : 'entkommen'}</span></div>`).join('')}</div>
       <div class="list"><div class="row"><span>Geheimes Wort</span><b>${esc(game.word)}</b></div><div class="row"><span>Hinweis der Lügner</span><b>${esc(game.hint)}</b></div></div>
-      <h3>Stimmen</h3><div class="list">${order.map(i => `<div class="row"><span>${esc(game.names[i])}</span><b class="num">${n[i]}</b></div>`).join('')}</div>
+      <h3>Stimmen</h3><div class="list">${order.map(i => `<div class="row"><span class="pers">${mugs(game.names[i])}</span><b class="num">${n[i]}</b></div>`).join('')}</div>
       <p class="small dim">Bei Gleichstand kommt der Lügner davon.</p>
       <button class="go" data-do="game" data-v="again">Noch mal mit denselben Leuten</button><button class="alt" data-do="game" data-v="setup">Leute oder Lügner ändern</button>`;
   },
@@ -513,7 +517,7 @@ function play(what, b) {
   if (what === 'toggle' || what === 'guest' || what === 'liars') {
     const all = [...S.players.map(p => p.name), ...setup.guests];
     if (what === 'liars') setup.liars += n;
-    else if (what === 'toggle') { const name = b.querySelector('span').textContent; setup.picked = setup.picked.includes(name) ? setup.picked.filter(x => x !== name) : [...setup.picked, name]; }
+    else if (what === 'toggle') { const name = all[n]; setup.picked = setup.picked.includes(name) ? setup.picked.filter(x => x !== name) : [...setup.picked, name]; }
     else {
       const v = $('#g-name').value.trim(); if (!v) return;
       const name = all.find(x => x.toLowerCase() === v.toLowerCase()) || v;
