@@ -48,7 +48,7 @@ async function api(fn, args) {
 const say = e => ERR[e.message] || ERR.netz;
 const token = () => runs[0]?.token;
 
-let S = null, who = null, album = false, boardY = 0, tab = 'rang', span = 'heute', busy = false, offline = false;
+let S = null, who = null, album = false, boardY = 0, tab = 'rang', span = 'alles', boardSpan = 'alles', busy = false, offline = false;
 
 // Ein Tag geht bis 6 Uhr morgens, damit eine Nacht zusammenbleibt.
 function since() {
@@ -60,6 +60,7 @@ function since() {
   return d.toISOString();
 }
 let lastSince;
+function range(v) { if (span === v) return; span = v; sync(true); }
 async function sync(force) {
   const t = token(), s = since();
   if (!t || (busy && !force)) return;
@@ -79,7 +80,13 @@ async function sync(force) {
   } finally { busy = false; }
 }
 setInterval(() => document.hidden || sync(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || sync());
+// Nach einer Pause beginnt die App wieder mit der Rangliste für „Gesamt“, außer man ist gerade beim Eintragen oder Schreiben.
+let left = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = Date.now(); return; }
+  if (left && Date.now() - left > 60000 && S && !sheet.open && !adding && !field.value) { range('alles'); tab = 'rang'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); }
+  sync();
+});
 
 // ---------- Zeichnungen ----------
 const I = {
@@ -471,9 +478,9 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const y = who && v === 'rang' ? boardY : 0; tab = v; who = null; album = false; fresh = true; render(); if (v !== 'chat') scrollTo(0, y); else hear(true); },
-  person: v => { boardY = scrollY; who = v; album = false; render(); scrollTo(0, 0); },
-  span: v => { span = v; fresh = true; sync(true); render(); },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); if (v !== 'chat') scrollTo(0, y); else hear(true); },
+  person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); },
+  span: v => { range(v); fresh = true; render(); },
   face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
