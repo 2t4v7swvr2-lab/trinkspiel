@@ -432,11 +432,10 @@ async function submit(ev) {
 
 // ---------- Spiele: Finde den Lügner ----------
 // Läuft nur auf diesem Handy, das reihum geht. Der Stand liegt im Speicher, damit ein gesperrtes Handy das Spiel nicht beendet.
-const MASK = '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M6 14c18-10 38-8 54 2 16-10 36-12 54-2 4 30-8 54-30 54-12 0-18-10-24-10s-12 10-24 10C14 68 2 44 6 14z" fill="#ff375f"/><path d="M6 14c18-10 38-8 54 2v42c-6 0-12 10-24 10C14 68 2 44 6 14z" fill="#ff9f0a"/><path d="M20 34c10-10 24-8 30 4-10 8-24 8-30-4zM100 34c-10-10-24-8-30 4 10 8 24 8 30-4z" fill="#1a1022"/></svg>';
 const ROUNDS = 2;
 const memo = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage[k] || 'null'); localStorage[k] = JSON.stringify(v); } catch { return null; } };
 let game = memo('deckel-spiel'), setup = null, locked = 0;
-const keep = () => memo('deckel-spiel', game && { ...game, show: false, pick: [] });
+const keep = () => memo('deckel-spiel', game && { ...game, pick: [] });
 const maxLiars = n => Math.max(1, Math.floor((n - 1) / 2));      // die Ehrlichen bleiben in der Mehrheit
 const liarsText = n => n === 1 ? '1 Lügner' : `${n} Lügner`;
 const running = () => game && game.phase !== 'end';
@@ -446,13 +445,14 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const mug = name => disc(S?.players.find(p => p.name === name) || { name, tone: COLORS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length] });
 const mugs = (name, mark) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${esc(name)}</span>`;
 
+// Ein Plakat je Spiel. Ein Tipp irgendwo darauf drückt den weißen Knopf.
+const poster = (cls, art, title, facts, live, buttons) => `<section class="gamecard stack ${cls}">${art}<h2>${title}</h2><p class="${live ? 'live' : 'facts'}">${live || facts}</p>${buttons}</section>`;
+const doing = (host, n, lobby) => lobby ? `${esc(host)} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`;
 function games() {
-  const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
-  return `<section class="gamecard stack">${MASK}<h2>Finde den Lügner</h2>
-    <p class="dim">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
-    <p class="small dim">Ab 3 Leuten, an einem Handy oder jeder an seinem</p>
-    ${on ? `<p class="live">${lobby ? `${esc(nameOf(lg.host))} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`}</p>${B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen')}${B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')}`
-      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen')}</section>${cdCard()}${busCard()}`;
+  const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`, face = S.players.find(p => p.id !== S.me) || S.players[0];
+  return `${poster('p-liar', `<div class="art"><span class="polaroid">${disc(face)}</span>${MASK}</div>`, 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
+    on ? B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen') + B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
+      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}`;
 }
 function pickWord() {
   let used = memo('deckel-woerter') || [], free = WOERTER.filter(w => !used.includes(w[0]));
@@ -463,7 +463,7 @@ function pickWord() {
 }
 function deal(names, count) {
   const [word, hint] = pickWord(), ids = names.map((_, i) => i);
-  game = { phase: 'reveal', names, liars: shuffle([...ids]).slice(0, count), word, hint, first: Math.floor(Math.random() * names.length), i: 0, round: 1, votes: [], pick: [], show: false };
+  game = { phase: 'reveal', names, liars: shuffle([...ids]).slice(0, count), word, hint, first: Math.floor(Math.random() * names.length), i: 0, round: 1, votes: [], pick: [], seen: false };
 }
 // Verurteilt ist, wer bei den Stimmen eindeutig unter den ersten steht. Bei Gleichstand um den letzten Platz kommt man davon.
 // list: [{ name, n: Stimmen, liar, gone: ausgestiegen }], k: Zahl der Lügner
@@ -472,16 +472,56 @@ const allCaught = (list, k) => list.filter(x => x.liar && isCaught(x, list, k)).
 const gameList = () => game.names.map((name, i) => ({ name, n: game.votes.flat().filter(v => v === i).length, liar: game.liars.includes(i) }));
 function endView(list, k, word, hint, broken) {
   const liars = list.filter(x => x.liar), c = liars.filter(x => isCaught(x, list, k)).length;
-  return `<h2 class="huge">${broken ? 'Vorzeitig zu Ende' : c === k ? 'Erwischt!' : c ? `${c} von ${k} erwischt` : k === 1 ? 'Der Lügner gewinnt!' : 'Die Lügner gewinnen!'}</h2>
+  const all = list.filter(x => !x.gone).reduce((a, x) => a + x.n, 0);
+  return `<h2 class="huge stempel">${broken ? 'Vorzeitig zu Ende' : c === k ? 'Erwischt!' : c ? `${c} von ${k} erwischt` : k === 1 ? 'Der Lügner gewinnt!' : 'Die Lügner gewinnen!'}</h2>
     ${broken ? '<p class="dim">Es sind zu viele Leute ausgestiegen oder kein Lügner ist mehr dabei.</p>' : ''}
-    <div class="list">${liars.map(x => { const e = isCaught(x, list, k); return `<div class="row"><span class="pers big">${mug(x.name)}<span><b>${esc(x.name)}</b> hat gelogen</span></span>${broken && !x.gone ? '' : `<span class="${e || x.gone ? 'dim' : 'free'}">${x.gone ? 'ausgestiegen' : e ? 'erwischt' : 'entkommen'}</span>`}</div>`; }).join('')}</div>
-    <div class="list"><div class="row"><span>Geheimes Wort</span><b>${esc(word)}</b></div><div class="row"><span>Hinweis der Lügner</span><b>${esc(hint)}</b></div></div>
-    ${broken ? '' : `<h3>Stimmen</h3><div class="list">${list.filter(x => !x.gone).sort((x, y) => y.n - x.n).map(x => `<div class="row"><span class="pers">${mugs(x.name)}</span><b class="num">${x.n}</b></div>`).join('')}</div>
+    <div class="fahndung ${liars.length > 1 ? 'viele' : ''}">${liars.map(x => `<figure>${mug(x.name)}<figcaption><b>${esc(x.name)}</b><span>hat gelogen</span>${broken || x.gone ? '' : `<span>${x.n} von ${all} Stimmen</span>`}${broken && !x.gone ? '' : `<em>${x.gone ? 'ausgestiegen' : isCaught(x, list, k) ? 'erwischt' : 'entkommen'}</em>`}</figcaption></figure>`).join('')}</div>
+    <div class="beweise"><p><span>Geheimes Wort</span><b>${esc(word)}</b></p><p><span>Hinweis</span><b>${esc(hint)}</b></p></div>
+    ${broken ? '' : `<h3>Stimmen</h3><div class="list">${list.filter(x => !x.gone).sort((x, y) => y.n - x.n).map(x => `<div class="row"><span class="pers">${mugs(x.name)}</span><span class="zahl">${strokes(x.n)}<b class="num">${x.n}</b></span></div>`).join('')}</div>
     <p class="small dim">Bei Gleichstand kommt der Lügner davon.</p>`}`;
 }
 // Was eine Person über das Wort erfährt
-const secret = (liar, word, hint, k) => liar ? `<p>Du bist ${k > 1 ? 'ein' : 'der'} Lügner. Dein Hinweis:</p><h2 class="huge">${esc(hint)}</h2><p class="dim">Tu so, als kennst du das Wort.${k > 1 ? ` Außer dir ${k === 2 ? 'lügt noch jemand' : `lügen noch ${k - 1}`}.` : ''}</p>`
-  : `<p>Das geheime Wort ist:</p><h2 class="huge">${esc(word)}</h2><p class="dim">Verrate es nicht. ${k === 1 ? 'Eine Person kennt' : `${k} Leute kennen`} es nicht.</p>`;
+// Beide Zettel haben dieselbe Farbe, damit niemand von weitem sieht, wer lügt.
+const secret = (liar, word, hint, k) => `${liar ? MASK : LENS}<h2>${liar ? 'Du lügst!' : 'Du weißt es!'}</h2><div class="zettel"><span>${liar ? 'Dein einziger Hinweis:' : 'Das geheime Wort:'}</span><b class="${(liar ? hint : word).length > 11 ? 'lang' : ''}">${esc(liar ? hint : word)}</b></div><p>${liar
+  ? `Tu so, als kennst du das Wort.${k > 1 ? ` Außer dir ${k === 2 ? 'lügt noch jemand' : `lügen noch ${k - 1}`}.` : ' Alle anderen wissen Bescheid.'}`
+  : `Verrate es nicht. ${k === 1 ? 'Eine Person kennt' : `${k} Leute kennen`} es nicht.`}</p><p class="small">Loslassen klappt die Akte zu.</p>`;
+// Die geschlossene Akte einer Person. Der Zettel ist nur zu sehen, solange der Finger auf dem Knopf liegt.
+const folder = (name, act, facts) => `<div class="akte">${FOLDER}<span class="polaroid">${mug(name)}<b>${esc(name)}</b></span>${CLIP}<p class="tippen">${facts}</p><span class="geheim">Streng<br>geheim</span>
+  <button class="finger" data-hold="${act}" aria-label="Akte öffnen, gedrückt halten">${FINGER}</button></div><p class="halten"><b id="halt">Gedrückt halten zum Öffnen</b><span class="dim">Alle anderen schauen weg.</span></p>`;
+let liftAt = 0, dropAt = 0;
+function lift(b) {
+  cover(); const mine = b.dataset.hold === 'game', e = document.createElement('div');
+  if (mine ? game?.phase !== 'reveal' : !lg || !lgMe()) return;
+  e.className = 'offen'; e.setAttribute('role', 'status');
+  e.innerHTML = mine ? secret(game.liars.includes(game.i), game.word, game.hint, game.liars.length) : secret(lg.liar, lg.word, lg.hint, lg.k);
+  sheet.append(e); liftAt = Date.now();
+}
+function cover() {
+  const e = $('.offen', sheet); if (!e) return;
+  e.remove(); dropAt = Date.now();
+  const next = $('[data-seen]', sheet), t = $('#halt'), ok = dropAt - liftAt > 350;      // nur kurz getippt: noch nichts gelesen
+  if (t) t.textContent = ok ? 'Noch mal ansehen? Wieder halten' : 'Etwas länger gedrückt halten';
+  if (!ok || !next) return;
+  next.disabled = false; next.textContent = next.dataset.seen;
+  if (sheet.className === 'game') { game.seen = true; keep(); } else lgSeen = true;
+}
+document.addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-hold]'); if (b && e.isPrimary && !e.button) lift(b); });
+for (const g of ['pointerup', 'pointercancel']) document.addEventListener(g, cover);
+document.addEventListener('touchstart', e => { if (e.target.closest?.('[data-hold]') && e.cancelable) e.preventDefault(); }, { passive: false });      // sonst öffnet iOS beim Halten die Textlupe
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('[data-hold]')) e.preventDefault(); });
+// Tastatur und Vorlesefunktion können nicht halten: einmal auslösen öffnet, noch einmal schließt
+document.addEventListener('click', e => { const b = e.target.closest('[data-hold]'); if (b && !e.detail && Date.now() - dropAt > 300) $('.offen', sheet) ? cover() : lift(b); });
+addEventListener('blur', cover);
+// Roter Faden zwischen den Fotos an der Pinnwand
+function threads() {
+  const box = $('.pinnwand', sheet); if (!box) return;
+  const at = [...box.querySelectorAll('button')].map(b => [b.offsetLeft + b.offsetWidth / 2, b.offsetTop + 5]);
+  const d = at.map(([x, y], i) => i ? `Q${(x + at[i - 1][0]) / 2} ${Math.max(y, at[i - 1][1]) + 14 - Math.abs(y - at[i - 1][1]) / 2} ${x} ${y}` : `M${x} ${y}`).join('');
+  box.insertAdjacentHTML('beforeend', `<svg class="faden" aria-hidden="true"><path d="${d}"/><path d="${d}"/>${at.map(([x, y]) => `<g><circle cx="${x}" cy="${y}" r="8"/><circle cx="${x - 2.5}" cy="${y - 3}" r="2.400"/></g>`).join('')}</svg>`);
+}
+addEventListener('resize', () => { const f = $('.faden', sheet); if (f) { f.remove(); threads(); } });
+const suspects = (list, act, picked) => `<div class="who-list pinnwand ${list.length > 8 ? 'viele' : ''}">${list.map(([id, name]) => { const on = picked.includes(id); return `<button data-do="${act}" data-v="pick" data-n="${esc(id)}" aria-pressed="${on}"><span class="polaroid">${mug(name)}<b>${esc(name)}</b></span>${on ? `${RINGS.replace('kringel', picked.at(-1) === id ? 'kringel neu' : 'kringel')}<i>verdächtig!</i>` : ''}</button>`; }).join('')}</div>`;
+const accuse = (left, name) => left ? `Noch ${left} auswählen` : name ? `${esc(name)} anklagen` : 'Anklage erheben';
 
 function setupView() {
   const all = [...S.players.map(p => p.name), ...setup.guests], n = setup.picked.length, max = maxLiars(n);
@@ -495,22 +535,21 @@ function setupView() {
 }
 const VIEW = {
   reveal() {
-    const name = esc(game.names[game.i]), step = `<p class="dim">${game.i + 1} von ${game.names.length}</p>`;
-    if (!game.show) return `${step}<div class="mid"><p>Gib das Handy an</p>${mug(game.names[game.i])}<h2 class="huge">${name}</h2><p class="dim">Alle anderen schauen weg.</p></div><button class="go" data-do="game" data-v="show">Ich bin ${name}</button>`;
-    return `${step}<div class="mid secret">${secret(game.liars.includes(game.i), game.word, game.hint, game.liars.length)}</div>
-      <button class="go" data-do="game" data-v="hide">Gemerkt, verdecken</button>`;
+    const n = game.names.length, name = game.names[game.i], after = game.names[game.i + 1], next = after ? `Gemerkt, weiter an ${esc(after)}` : 'Gemerkt, los geht’s';
+    return `<p class="dim">Akte ${game.i + 1} von ${n}</p><h2 class="center">Gib die Akte an ${esc(name)}</h2>${folder(name, 'game', `Verdächtige: ${n}<br>Lügner: ${game.liars.length}`)}
+      <button class="go" data-do="game" data-v="hide" data-seen="${next}" ${game.seen ? '' : 'disabled'}>${game.seen ? next : 'Erst die Akte öffnen'}</button>`;
   },
   talk() {
     const n = game.names.length, last = game.round === ROUNDS;
-    return `<p class="dim">Runde ${game.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
+    return `<p class="dim">Verhör, Runde ${game.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
       <ol class="turns">${game.names.map((_, k) => `<li>${mugs(game.names[(game.first + k) % n])}</li>`).join('')}</ol>
       <button class="go" data-do="game" data-v="round">${last ? 'Zur Abstimmung' : 'Alle waren dran, nächste Runde'}</button>`;
   },
   vote() {
-    const k = game.liars.length, left = k - game.pick.length;
-    return `<p class="dim">Stimme ${game.i + 1} von ${game.names.length}</p><div class="voter">${mug(game.names[game.i])}<h2>${esc(game.names[game.i])}, wer lügt?</h2></div><p class="dim">Gib das Handy an ${esc(game.names[game.i])}, die anderen schauen weg. ${k === 1 ? 'Wähle eine Person.' : `Wähle ${k} Leute.`}</p>
-      <div class="who-list">${game.names.map((name, i) => i === game.i ? '' : `<button data-do="game" data-v="pick" data-n="${i}" aria-pressed="${game.pick.includes(i)}">${mugs(name, game.pick.includes(i) && '✓')}</button>`).join('')}</div>
-      <button class="go" data-do="game" data-v="cast" ${left ? 'disabled' : ''}>${left ? `Noch ${left} auswählen` : 'Stimme abgeben'}</button>`;
+    const k = game.liars.length, left = k - game.pick.length, name = game.names[game.i];
+    return `<div class="voter">${mug(name)}<div><h2>${esc(name)}, wer lügt?</h2><p>Stimme ${game.i + 1} von ${game.names.length}. ${k === 1 ? 'Tippe ein Foto an.' : `Tippe ${k} Fotos an.`}</p></div></div>
+      ${suspects(game.names.map((n, i) => [i, n]).filter(([i]) => i !== game.i), 'game', game.pick)}<p class="geheimnis">Die anderen schauen weg. Aufgelöst wird erst, wenn alle abgestimmt haben.</p>
+      <button class="go rot" data-do="game" data-v="cast" ${left ? 'disabled' : ''}>${accuse(left, k === 1 && game.names[game.pick[0]])}</button>`;
   },
   tally: () => `<div class="mid">${MASK}<h2 class="huge">Alle haben abgestimmt</h2><p class="dim">Legt das Handy in die Mitte.</p></div><button class="go" data-do="game" data-v="solve">Auflösen</button>`,
   end: () => `${endView(gameList(), game.liars.length, game.word, game.hint)}
@@ -518,8 +557,9 @@ const VIEW = {
 };
 function showGame(top = true) {
   const y = sheet.scrollTop;
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game');
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game', setup ? setup.cards ? 'deckel' : 'akte' : { vote: 'pinnwand', end: 'wand' }[game.phase] || 'akte');
   if (!top) sheet.scrollTop = y;
+  threads();
 }
 function play(what, b, extras) {
   if (Date.now() < locked) return;                 // ein Doppeltipp darf nicht das Wort der nächsten Person zeigen
@@ -548,21 +588,18 @@ function play(what, b, extras) {
   } else setup = what === 'start' ? setup : null;
   if (what === 'start') { const { picked, liars } = setup; if (picked.length < 3) return; if (setup.cards) { locked = Date.now() + 500; return soloStart([...picked]); } setup = null; deal([...picked], liars); }
   if (what === 'again') deal(game.names, game.liars.length);
-  if (what === 'show') game.show = true;
-  if (what === 'hide') { game.show = false; if (++game.i === game.names.length) game.phase = 'talk'; }
+  if (what === 'hide') { if (!game.seen) return; game.seen = false; if (++game.i === game.names.length) game.phase = 'talk'; }
   if (what === 'round') { if (game.round < ROUNDS) game.round++; else { game.phase = 'vote'; game.i = 0; game.pick = []; } }
   if (what === 'cast') { if (game.pick.length !== game.liars.length) return; game.votes.push(game.pick); game.pick = []; if (++game.i === game.names.length) game.phase = 'tally'; }
   if (what === 'solve') game.phase = 'end';
   locked = Date.now() + 500; keep(); showGame();
   if (what === 'solve' && allCaught(gameList(), game.liars.length) && !calm()) confetti(sheet);
 }
-const cover = () => { if (!game?.show) return; game.show = false; if (sheet.open && sheet.className === 'game') showGame(); };
 document.addEventListener('visibilitychange', () => document.hidden && cover());
-sheet.addEventListener('close', () => { if (sheet.className !== 'game') return; if (game) game.show = false; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+sheet.addEventListener('close', () => { if (sheet.className !== 'game') return; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Spiele: Busfahrer ----------
 // Jeder am eigenen Handy. Der Server mischt, prüft und merkt sich alles, die Handys fragen nur nach dem Stand.
-const BUS = '<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="10" width="108" height="54" rx="13" fill="#ffd60a"/><path d="M6 44h108v7a13 13 0 0 1-13 13H19A13 13 0 0 1 6 51z" fill="#ff9f0a"/><path d="M16 20h19v17H16zM40 20h19v17H40zM64 20h19v17H64z" fill="#1a1022"/><path d="M89 20h14q5 0 5 5v12H89z" fill="#8fdcff"/><circle cx="32" cy="64" r="11" fill="#1a1022"/><circle cx="32" cy="64" r="4.500" fill="#e9edf4"/><circle cx="90" cy="64" r="11" fill="#1a1022"/><circle cx="90" cy="64" r="4.500" fill="#e9edf4"/></svg>';
 const SUIT = [
   ['Kreuz', '<circle cx="12" cy="7" r="4.800"/><circle cx="6.500" cy="14" r="4.800"/><circle cx="17.500" cy="14" r="4.800"/><path d="M12 10l3 12H9z"/>'],
   ['Pik', '<path d="M12 2c2 4 9 7 9 12a4.600 4.600 0 0 1-7.800 3.300L15 22H9l1.800-4.700A4.600 4.600 0 0 1 3 14c0-5 7-8 9-12z"/>'],
@@ -611,22 +648,24 @@ async function busDo(what, arg) {
   return true;
 }
 function busCard() {
-  const on = busOn(), mine = on && busMe(), n = on ? bus.players.filter(p => !p.gone).length : 0, host = on && esc(nameOf(bus.host));
-  return `<section class="gamecard stack">${BUS}<h2>Busfahrer</h2>
-    <p class="dim">Pyramide aufdecken, Karten ablegen, Schlucke verteilen. Wer am Ende die meisten Karten hat, muss Bus fahren.</p>
-    <p class="small dim">3 bis 12 Leute, jeder am eigenen Handy</p>
-    ${on ? `<p class="live">${bus.phase === 'lobby' ? `${host} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`}</p>` : ''}
-    <button class="go" data-do="bus" data-v="${on && (mine || bus.phase !== 'lobby') ? 'show' : on ? 'join' : 'open'}">${!on ? 'Spielen' : mine ? 'Weiterspielen' : bus.phase === 'lobby' ? 'Mitspielen' : 'Zuschauen'}</button></section>`;
+  const on = busOn(), mine = on && busMe(), n = on ? bus.players.filter(p => !p.gone).length : 0, lobby = on && bus.phase === 'lobby', face = who1(on ? bus.driver || bus.host : S.me);
+  return poster('p-bus', `<div class="art">${busFront(disc(face), [], '')}</div>`, 'Bus&shy;fahrer', '3 bis 12 Leute, jeder am eigenen Handy', on && doing(nameOf(bus.host), n, lobby),
+    `<button class="go" data-do="bus" data-v="${on && (mine || !lobby) ? 'show' : on ? 'join' : 'open'}">${!on ? 'Spielen' : mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen'}</button>`);
 }
 // Wer trinkt gerade? Nach dem Weiter bleibt der letzte Stand noch eine Runde stehen.
 function busDrinks() {
   const mine = bus.log.filter(x => x.to === S.me), now = mine.filter(x => x.k === bus.step), old = mine.filter(x => x.k === bus.step - 1), list = now.length ? now : old;
-  if (!list.length || !busMe()) return '';
+  if (!list.length || !busMe() || !now.length && busMe().owes) return '';
   const why = {}; for (const x of list) { const k = x.from ? `von ${nameOf(x.from)}` : 'Unfall'; why[k] = (why[k] || 0) + x.s; }
   return `<div class="drink ${now.length ? '' : 'old'}" role="status"><b>${now.length ? 'Trink' : 'Eben für dich:'} ${sips(list.reduce((a, x) => a + x.s, 0))}</b><span>${Object.entries(why).map(([k, n]) => `${n} ${esc(k)}`).join(', ')}</span></div>`;
 }
 const busGive = () => { const me = busMe(), s = pyrRow(bus.shown);
   return `<h3>Wem gibst du ${sips(s)}?${me.owes > 1 ? ` <span class="dim">(noch ${me.owes}-mal)</span>` : ''}</h3><div class="who-list">${bus.players.filter(p => !p.gone && p.id !== S.me).map(p => `<button data-do="bus" data-v="give" data-n="${esc(p.id)}">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></button>`).join('')}</div>`; };
+// Die Fahrt hat vier Haltestellen, n davon sind geschafft
+const STOPS = ['Farbe', 'Höher, tiefer', 'Innen, außen', 'Symbol'];
+const route = n => `<ol class="route s${n}">${STOPS.map((t, i) => `<li class="${i < n ? 'da' : i === n ? 'hier' : ''}" ${i === n ? 'aria-current="step"' : ''}><i>H</i>${t}</li>`).join('')}</ol>`;
+const HAVE = ['die 7', 'die 8', 'die 9', 'die 10', 'den Buben', 'die Dame', 'den König', 'das Ass'];
+const riders = () => bus.players.filter(p => !p.gone && p.id !== bus.driver).map(p => disc(who1(p.id)));
 const who1 = id => S.players.find(p => p.id === id) || { id, name: 'Jemand' };
 const names = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a.at(-1)}`;
 // Weiter geht es, wenn alle fertig sind. Hängt jemand 20 Sekunden, dürfen die anderen ohne ihn weiter.
@@ -645,53 +684,57 @@ const busRules = `<details><summary>So geht’s</summary><ol>
 function busAsk(r, h) {
   const v = i => VALUES[h[i] % 8], lo = r === 3 && h[0] % 8 > h[1] % 8 ? 1 : 0, B = (a, t, cls = '') => `<button class="${cls}" data-do="bus" data-v="drive" data-n="${a}">${t}</button>`;
   return r === 1 ? ['Rot oder Schwarz?', B('rot', 'Rot', 'red') + B('schwarz', 'Schwarz', 'black')]
-    : r === 2 ? ['Höher oder tiefer?', B('hoch', `Höher als ${v(0)}`) + B('tief', `Tiefer als ${v(0)}`)]
-    : r === 3 ? ['Innerhalb oder außerhalb?', B('innen', v(0) === v(1) ? 'Innerhalb' : `Zwischen ${v(lo)} und ${v(1 - lo)}`) + B('aussen', 'Außerhalb')]
+    : r === 2 ? ['Höher oder tiefer?', B('hoch', `${ARROWS.hoch}Höher als ${v(0)}`) + B('tief', `${ARROWS.tief}Tiefer als ${v(0)}`)]
+    : r === 3 ? ['Innerhalb oder außerhalb?', B('innen', ARROWS.innen + (v(0) === v(1) ? 'Innerhalb' : `Zwischen ${v(lo)} und ${v(1 - lo)}`)) + B('aussen', `${ARROWS.aussen}Außerhalb`)]
     : ['Welches Symbol?', SUIT.map((s, i) => B(i, suit(i) + s[0], i > 1 ? 'red' : 'black')).join('')];
 }
 const BUSVIEW = {
   lobby() {
     const ps = bus.players, me = busMe(), lead = bus.host === S.me || busAge() > PATIENCE, n = ps.length;
     return `<h2>Busfahrer</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei Busfahrer auf „Mitspielen“.</p>
-      <div class="who-list">${ps.map(p => `<div>${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></div>`).join('')}</div>${busRules}
+      <div class="who-list bank"><p class="led">Bitte einsteigen</p>${ps.map(p => `<div>${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></div>`).join('')}</div>${busRules}
       ${!me ? n < 12 ? '<button class="go" data-do="bus" data-v="join">Mitspielen</button>' : '<p class="dim center">Alle 12 Plätze sind belegt.</p>'
         : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
         : lead ? `<button class="go" data-do="bus" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(bus.host))} startet das Spiel.</p>`}`;
   },
   pyramide() {
     const me = busMe(), c = bus.pyr[bus.shown - 1], row = pyrRow(bus.shown), hit = x => x % 8 === c % 8, gave = bus.log.filter(x => x.k === bus.step && x.from);
-    const rows = [1, 2, 3, 4, 5].map(n => { const k = 6 - n, i = [15, 14, 12, 9, 5][n - 1]; return Array.from({ length: n }, (_, j) => card(bus.pyr[i - n + j], i - n + j === bus.shown - 1 ? 'now' : '')).join('') + `<i>${k}</i>`; });
-    return `<p class="dim">Karte ${bus.shown} von 15</p><h2 class="open">${card(c, 'new')}<span>${VALUES[c % 8]}: ${sips(row)}</span></h2>
-      ${me ? bus.hand.length ? `<h3>Deine Karten</h3><div class="hand">${bus.hand.map(x => card(x, hit(x) ? 'hit' : '')).join('')}</div>` : '<p class="dim">Du hast alle Karten abgelegt!</p>' : '<p class="dim">Du schaust zu.</p>'}
-      ${me?.owes ? busGive() : ''}${busDrinks()}${busNext(bus.shown < 15 ? 'Nächste Karte aufdecken' : 'Wer fährt Bus?')}
+    const rows = [1, 2, 3, 4, 5].map(n => { const k = 6 - n, i = [15, 14, 12, 9, 5][n - 1]; return Array.from({ length: n }, (_, j) => card(bus.pyr[i - n + j], i - n + j === bus.shown - 1 ? 'now new' : '')).join('') + `<i class="${k === row ? 'jetzt' : ''}">${k}</i>`; });
+    const mine = me?.owes ? bus.hand.find(hit) : null;
+    return `<p class="led">Karte ${bus.shown} von 15</p><div class="pyr">${rows.map(r => `<div>${r}</div>`).join('')}</div>
+      <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? `Verteile ${sips(row)}` : `${sips(row)} je passende Karte`}</small></span></h2>
+      ${busDrinks()}${me?.owes ? busGive() : ''}
+      ${me ? bus.hand.length ? `<div class="meine"><h3>Deine Karten</h3><div class="hand">${bus.hand.map(x => card(x, hit(x) ? 'hit' : '')).join('')}</div></div>` : '<p class="dim center">Du hast alle Karten abgelegt!</p>' : '<p class="dim center">Du schaust zu.</p>'}
+      <div class="weiter">${busNext(bus.shown < 15 ? 'Nächste Karte aufdecken' : 'Wer fährt Bus?')}</div>
       ${gave.length ? `<div class="list">${gave.map(x => `<div class="row"><span>${esc(nameOf(x.from))} gibt ${esc(nameOf(x.to))}</span><b>${sips(x.s)}</b></div>`).join('')}</div>` : ''}
-      <div class="pyr">${rows.map(r => `<div>${r}</div>`).join('')}</div>
       <h3>Karten übrig</h3><div class="list">${bus.players.filter(p => !p.gone).sort((a, b) => b.cards - a.cards).map(p => `<div class="row"><span>${esc(nameOf(p.id))}</span><b class="num">${p.cards}</b></div>`).join('')}</div>`;
   },
   bus() {
     const mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), can = busMe() && (mine || busAge() > PATIENCE), n = bus.line.length, c = bus.line[n - 1], q = bus.crash ? [] : busAsk(n + 1, bus.line), left = bus.players.find(p => p.id === bus.driver);
-    return `<p class="dim">Fahrt ${bus.fails + (bus.crash ? 0 : 1)}</p><h2>${mine ? 'Du fährst Bus!' : `${name} fährt Bus`}</h2>
-      ${bus.fails || bus.crash ? '' : `<p class="dim">${left?.cards ? `${left.cards} ${left.cards === 1 ? 'Karte' : 'Karten'} übrig, mehr hatte niemand.` : 'Niemand hatte Karten übrig, das Los hat entschieden.'}</p>`}
-      ${BUS.replace('<svg', `<svg class="ride ${bus.crash ? 'crash' : ''}"`)}
-      <div class="hand">${[0, 1, 2, 3].map(i => card(bus.line[i], i === n - 1 ? bus.crash ? 'no new' : 'new' : '')).join('')}</div>
-      ${bus.crash ? `<div class="drink" role="status"><b>${mine ? 'Trink' : `${name} trinkt`} ${sips(1)}</b><span>Falsch bei Karte ${n}, wieder von vorne</span></div>${can ? `<button class="go" data-do="bus" data-v="next">${mine ? 'Getrunken, neue Fahrt' : `Neue Fahrt für ${name}`}</button>` : ''}`
-        : `<h3 class="center">${q[0]}</h3>${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Ihr könnt aushelfen.</p>`}<div class="guess">${q[1]}</div>` : `<p class="dim center">${name} überlegt …</p>`}`}
-      ${mine && bus.fails > 4 ? '<button class="alt" data-do="bus" data-v="leave">Genug gefahren, aufhören</button>' : ''}`;
+    const face = disc(who1(bus.driver)), quit = mine && bus.fails > 4 ? '<button class="alt" data-do="bus" data-v="leave">Genug gefahren, aufhören</button>' : '';
+    if (bus.crash) return `<h2>Falsch<br>abgebogen!</h2><div class="unfall"><div class="hand">${bus.line.map((x, i) => card(x, i === n - 1 ? 'no new' : '')).join('')}</div><span class="warn"><b>1</b>Schluck</span></div>${busSide(face, riders())}
+      <div class="drink" role="status"><b>${mine ? 'Trink' : `${name} trinkt`} ${sips(1)}</b><span>Falsch bei Karte ${n}, zurück an den Anfang</span></div>${route(0)}
+      ${can ? `<button class="go" data-do="bus" data-v="next">${mine ? 'Getrunken, neue Fahrt' : `Neue Fahrt für ${name}`}</button>` : ''}${quit}`;
+    const start = !bus.fails && !n;
+    return `<p class="led">Fahrt ${bus.fails + 1}</p>${start ? `<h2 class="center">${mine ? 'Du fährst Bus!' : `${name} fährt Bus`}</h2><p class="dim center">${left?.cards ? `${left.cards} ${left.cards === 1 ? 'Karte' : 'Karten'} übrig, mehr hatte niemand.` : 'Niemand hatte Karten übrig, das Los hat entschieden.'}</p>${busFront(face, riders())}` : ROAD}
+      ${route(n)}<div class="tafel">${n ? `<div class="hand">${bus.line.map((x, i) => card(x, i === n - 1 ? 'new' : '')).join('')}</div>` : ''}<h3>${q[0]}</h3></div>
+      ${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Ihr könnt aushelfen.</p>`}<div class="guess f${n + 1}">${q[1]}</div>` : `<p class="dim center">${name} überlegt …</p>`}
+      ${start ? '' : `<div class="cockpit">${WHEEL}<span class="tacho"><b>${left?.drunk ?? 0}</b>${left?.drunk === 1 ? 'Schluck' : 'Schlucke'}</span><span class="spiegel">${face}</span></div>`}${quit}`;
   },
   ende() {
     const d = bus.players.find(p => p.id === bus.driver), mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), n = bus.fails + 1;
-    return `<div class="center stack">${BUS.replace('<svg', '<svg class="ride"')}<h2 class="huge">${d?.gone ? `${name} ist ausgestiegen` : 'Angekommen!'}</h2><p class="dim">${d?.gone ? `Nach ${bus.fails === 1 ? '1 Unfall' : `${bus.fails} Unfällen`} war Schluss.` : `${mine ? 'Du hast' : `${name} hat`} ${n === 1 ? 'es gleich bei der ersten Fahrt' : `${n} Fahrten`} ${n === 1 ? 'geschafft' : 'gebraucht'}.`}</p></div>
+    return `<div class="center stack ziel-da">${busFront(disc(who1(bus.driver)), riders(), d?.gone ? 'Betriebshof' : 'Endstation')}<h2 class="huge">${d?.gone ? `${name} ist ausgestiegen` : 'Angekommen!'}</h2><p class="dim">${d?.gone ? `Nach ${bus.fails === 1 ? '1 Unfall' : `${bus.fails} Unfällen`} war Schluss.` : `${mine ? 'Du hast' : `${name} hat`} ${n === 1 ? 'es gleich bei der ersten Fahrt' : `${n} Fahrten`} ${n === 1 ? 'geschafft' : 'gebraucht'}.`}</p></div>
       ${d?.gone ? '' : `<div class="hand">${bus.line.map(c => card(c)).join('')}</div>`}
       <h3>Schlucke insgesamt</h3><div class="list">${[...bus.players].sort((a, b) => b.drunk - a.drunk).map(p => `<div class="row"><span>${esc(nameOf(p.id))}</span><b class="num">${p.drunk}</b></div>`).join('')}</div>
       <p class="small dim center">Die Schlucke zählen nicht für die Rangliste.</p><button class="go" data-do="bus" data-v="open">Neues Spiel</button>`;
   },
-  aus: () => `<h2>Busfahrer</h2><div class="mid">${BUS}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="bus" data-v="open">Neues Spiel</button>`,
+  aus: () => `<h2>Busfahrer</h2><div class="mid">${busFront(disc(who1(S.me)), [], 'Pause')}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="bus" data-v="open">Neues Spiel</button>`,
 };
 function showBus() {
   const y = sheet.scrollTop, idle = busIdle = busAge() > PATIENCE, key = `${bus.phase}|${bus.step}`, live = busMe() && !['aus', 'ende'].includes(bus.phase), stop = !['aus', 'ende'].includes(bus.phase) && (S.admin || bus.host === S.me);
   const same = busDrawn === `${key}|${bus.v}`, top = !busDrawn.startsWith(`${key}|`); busOpen = true; busDrawn = `${key}|${bus.v}`;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${BUSVIEW[bus.phase]()}<p class="err" id="bus-err" role="alert"></p><p class="err" id="bus-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="bus" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="bus" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}`, `game bus${same ? ' still' : ''}`);
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="bus" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="bus" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}`, `game bus${same ? ' still' : ''}`, bus.phase !== 'bus' ? 'stadt' : bus.crash ? 'panne' : bus.fails || bus.line.length ? 'strasse' : 'stadt');
   busOpen = true; if (top) busStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function busPlay(what, b) {
@@ -713,7 +756,7 @@ sheet.addEventListener('close', () => { if (!busOpen && !sheet.classList.contain
 // ---------- Spiele: Finde den Lügner, jeder am eigenen Handy ----------
 // Der Server verteilt Wort und Rollen (update-luegner.sql). Jedes Handy bekommt nur, was die eigene Person wissen darf.
 const PHONES = line('<rect x="3" y="7" width="9" height="15" rx="2.500"/><rect x="16" y="7" width="9" height="15" rx="2.500"/>'), PHONE = line('<rect x="8.500" y="4" width="11" height="20" rx="3"/>');
-let lg = null, lgFor = '', lgAt = 0, lgOff = 0, lgBusy = false, lgIdle = false, lgLate = false, lgDrawn = '', lgStepAt = 0, lgShow = false, lgPick = [];
+let lg = null, lgFor = '', lgAt = 0, lgOff = 0, lgBusy = false, lgIdle = false, lgLate = false, lgDrawn = '', lgStepAt = 0, lgSeen = false, lgPick = [];
 const lgAge = () => lg.age + (Date.now() - lgAt) / 1000, lgSlow = () => lgAge() > lg.wait;
 const lgMe = () => lg.players.find(p => p.id === S.me && !p.gone), lgIn = () => lg.players.filter(p => !p.gone);
 const lgOn = () => lg && lgFor === token() && !['aus', 'ende'].includes(lg.phase) && lgIn().length > 0 && lgAge() < 1800;
@@ -723,7 +766,7 @@ function lgTake(d) {
   const was = lgOn(), old = lg && lgFor === token() ? lg : null;
   lg = d; lgFor = token(); lgAt = Date.now();
   if (old?.v === d.v) return;
-  if (old?.step !== d.step || old.phase !== d.phase) { lgShow = false; lgPick = []; }
+  if (old?.step !== d.step || old.phase !== d.phase) { lgSeen = false; lgPick = []; }
   if (lgOpen()) { lgDraw(); if (old && old.phase !== d.phase && d.phase === 'ende' && !d.broken && allCaught(lgList(), d.k) && !calm()) confetti(sheet); }
   else if (S && !adding && (tab === 'spiele' || was !== lgOn())) render();
 }
@@ -739,7 +782,7 @@ async function lgPoll() {
 }
 const lgLost = v => { const e = $('#lg-net'); if (e) e.hidden = !v; };
 setInterval(() => lgOpen() && lgPoll(), 1500); setInterval(() => lgOpen() || lgPoll(), 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return lgPoll(); if (lgShow) { lgShow = false; if (lgOpen()) showLg(); } });
+document.addEventListener('visibilitychange', () => { document.hidden || lgPoll(); });
 async function lgDo(what, arg) {
   sheet.querySelectorAll('.stack button:not(.shut)').forEach(b => { b.disabled = true; });
   const t = token(), v = lg?.v;
@@ -749,14 +792,13 @@ async function lgDo(what, arg) {
   return true;
 }
 function choose() {
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Wie wollt ihr spielen?</h2>
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Finde den Lügner</h2><p class="dim">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
     <button class="mode" data-do="game" data-v="setup">${PHONE}<b>An einem Handy</b><span>Das Handy geht reihum. Es können auch Leute ohne die App mitspielen.</span></button>
     <button class="mode" data-do="liar" data-v="open">${PHONES}<b>Jeder an seinem Handy</b><span>Jeder sieht sein Wort in der eigenen App und stimmt dort ab.</span></button>
-    <p class="err" id="lg-choose" role="alert"></p>`, 'game choose');
+    <p class="err" id="lg-choose" role="alert"></p>`, 'game choose', 'akte');
 }
 const lgList = () => lg.players.map(p => ({ name: nameOf(p.id), n: p.n, liar: p.liar, gone: p.gone }));
 const lgPeople = () => `<div class="who-list">${lgIn().map(p => `<div>${mugs(nameOf(p.id), p.ready && '✓')}</div>`).join('')}</div>`;
-const lgWord = (cls = 'mid') => !lgMe() ? '<p class="dim">Du schaust zu. Das Wort erfährst du am Ende.</p>' : lgShow ? `<div class="${cls} secret">${secret(lg.liar, lg.word, lg.hint, lg.k)}</div>` : '';
 // Hängt jemand, dürfen die anderen nach einer Weile ohne ihn weiter
 function lgWaiting() {
   const open = lgIn().filter(p => !p.ready), who = open.length > 3 ? [...open.slice(0, 2).map(p => esc(nameOf(p.id))), `${open.length - 2} andere`] : open.map(p => esc(nameOf(p.id)));
@@ -775,23 +817,24 @@ const LGVIEW = {
   },
   wort() {
     const me = lgMe();
-    if (!me || me.ready) return `<h2>${me ? 'Gemerkt!' : 'Finde den Lügner'}</h2>${me ? '<p class="dim">Gleich geht es los.</p>' : lgWord()}${lgPeople()}${lgWaiting()}`;
-    if (!lgShow) return `<p class="dim">Nur für dich</p><div class="mid">${mug(nameOf(S.me))}<h2 class="huge">${esc(nameOf(S.me))}</h2><p class="dim">Pass auf, dass niemand auf dein Handy schaut.</p></div><button class="go" data-do="liar" data-v="peek">Mein Wort zeigen</button>`;
-    return `<p class="dim">Nur für dich</p>${lgWord()}<button class="go" data-do="liar" data-v="ready">Gemerkt, verdecken</button>`;
+    if (!me || me.ready) return `<h2>${me ? 'Gemerkt!' : 'Finde den Lügner'}</h2>${me ? '<p class="dim">Gleich geht es los.</p>' : '<p class="dim">Du schaust zu. Das Wort erfährst du am Ende.</p>'}${lgPeople()}${lgWaiting()}`;
+    const next = 'Gemerkt, ich bin bereit';
+    return `<p class="dim">Nur für dich</p><h2 class="center">Deine Akte, ${esc(nameOf(S.me))}</h2>${folder(nameOf(S.me), 'liar', `Verdächtige: ${lgIn().length}<br>Lügner: ${lg.k}`)}
+      <button class="go" data-do="liar" data-v="ready" data-seen="${next}" ${lgSeen ? '' : 'disabled'}>${lgSeen ? next : 'Erst die Akte öffnen'}</button>`;
   },
   runde() {
     const ps = lg.players, n = ps.length, order = ps.map((_, i) => ps[(lg.first + i) % n]).filter(p => !p.gone);
-    return `<p class="dim">Runde ${lg.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
-      ${lgWord('mini')}${lgMe() ? `<button class="alt" data-do="liar" data-v="peek">${lgShow ? 'Verdecken' : 'Mein Wort noch mal zeigen'}</button>` : ''}
+    return `<p class="dim">Verhör, Runde ${lg.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
+      ${lgMe() ? `<button class="alt" data-hold="liar">Akte noch mal ansehen (halten)</button>` : '<p class="dim">Du schaust zu. Das Wort erfährst du am Ende.</p>'}
       <ol class="turns">${order.map(p => `<li>${mugs(nameOf(p.id))}</li>`).join('')}</ol>
       ${lgLead() ? `<button class="go" data-do="liar" data-v="next">${lg.round === ROUNDS ? 'Zur Abstimmung' : 'Alle waren dran, nächste Runde'}</button>` : `<p class="dim center">${esc(nameOf(lg.host))} macht weiter, wenn alle dran waren.</p>`}`;
   },
   wahl() {
     const me = lgMe(), others = lgIn().filter(p => p.id !== S.me), k = Math.min(lg.k, others.length), left = k - lgPick.length;
     if (!me || me.ready) return `<h2>${me ? 'Stimme abgegeben' : 'Die Abstimmung läuft'}</h2>${lgPeople()}${lgWaiting()}`;
-    return `<p class="dim">Abstimmung</p><h2>Wer lügt?</h2><p class="dim">${k === 1 ? 'Wähle eine Person.' : `Wähle ${k} Leute.`} Niemand sieht, wen du wählst.</p>
-      <div class="who-list">${others.map(p => `<button data-do="liar" data-v="pick" data-n="${esc(p.id)}" aria-pressed="${lgPick.includes(p.id)}">${mugs(nameOf(p.id), lgPick.includes(p.id) && '✓')}</button>`).join('')}</div>
-      <button class="go" data-do="liar" data-v="vote" ${left ? 'disabled' : ''}>${left ? `Noch ${left} auswählen` : 'Stimme abgeben'}</button>`;
+    return `<div class="voter">${mug(nameOf(S.me))}<div><h2>${esc(nameOf(S.me))}, wer lügt?</h2><p>${k === 1 ? 'Tippe ein Foto an.' : `Tippe ${k} Fotos an.`}</p></div></div>
+      ${suspects(others.map(p => [p.id, nameOf(p.id)]), 'liar', lgPick)}<p class="geheimnis">Niemand sieht, wen du wählst.</p>
+      <button class="go rot" data-do="liar" data-v="vote" ${left ? 'disabled' : ''}>${accuse(left, k === 1 && nameOf(lgPick[0]))}</button>`;
   },
   ende() {
     const lead = lgLead(), enough = lgIn().length > 2;
@@ -805,7 +848,8 @@ function showLg() {
   const y = sheet.scrollTop, key = `${lg.phase}|${lg.step}`, top = !lgOpen() || lgDrawn !== key, live = lgMe() && !['aus', 'ende'].includes(lg.phase), stop = !['aus', 'ende'].includes(lg.phase) && (S.admin || lg.host === S.me);
   lgIdle = lgSlow(); lgDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${LGVIEW[lg.phase]()}<div class="foot"><p class="err" id="lg-err" role="alert"></p><p class="err" id="lg-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="liar" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="liar" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, 'game lg');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="liar" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="liar" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, 'game lg', lg.phase === 'wahl' && lgMe() && !lgMe().ready ? 'pinnwand' : lg.phase === 'ende' ? 'wand' : 'akte');
+  threads();
   if (top) lgStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function lgPlay(what, b) {
@@ -818,16 +862,16 @@ async function lgPlay(what, b) {
       lgTake(await api('liar_do', { p_token: token(), p_do: all ? 'stop' : 'leave' })); });
   }
   if (what === 'pick') { const k = Math.min(lg.k, lgIn().length - 1); lgPick = lgPick.includes(arg) ? lgPick.filter(x => x !== arg) : k === 1 ? [arg] : lgPick.length < k ? [...lgPick, arg] : lgPick; return showLg(); }
-  if (['peek', 'ready', 'next', 'vote', 'start', 'again'].includes(what) && Date.now() - lgStepAt < 500) return;      // Doppeltipp
-  if (what === 'peek') { lgShow = !lgShow; lgStepAt = Date.now(); return showLg(); }
+  if (['ready', 'next', 'vote', 'start', 'again'].includes(what) && Date.now() - lgStepAt < 500) return;      // Doppeltipp
+  if (what === 'ready' && !lgSeen) return;
   if ((what === 'open' || what === 'join') && !lgOpen()) { b.disabled = true; if (await lgDo(what)) showLg(); else { lgOff = 0; lgPoll(); render(); } return; }
   await lgDo(what, what === 'vote' ? lgPick.join() : arg);
 }
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('lg')) return; lgShow = false; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('lg')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
-// ---------- Spiele: Prost oder Pflicht ----------
+// ---------- Spiele: Picolo ----------
 // Abstimmungen, Fragen und Aufgaben aus karten.js, ab und zu eine Höchststrafe. Eine Person liest vor (ohne Server, Stand im Speicher) oder jeder sieht die Karte am eigenen Handy.
-const DECKART = '<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="22" y="12" width="42" height="58" rx="8" fill="#4fb0ff" transform="rotate(-16 43 41)"/><rect x="56" y="12" width="42" height="58" rx="8" fill="#ff375f" transform="rotate(16 77 41)"/><rect x="39" y="6" width="42" height="60" rx="8" fill="#fffaf0"/><path d="M49 26h17v28q0 3-3 3H52q-3 0-3-3z" fill="#ff9f0a"/><path d="M66 32h4q4 0 4 4v8q0 4-4 4h-4" fill="none" stroke="#c97218" stroke-width="3"/><path d="M47 28c-2-6 3-9 6-7 2-5 9-5 11 0 4-1 6 3 4 7z" fill="#fff" stroke="#e5d5b0" stroke-width="1.500"/><path d="M54 35v15M60.500 35v15" stroke="#ffd184" stroke-width="2.500" stroke-linecap="round"/></svg>';
+const DECKART = `<div class="stapel">${coaster('', '#1673c9')}${coaster('', '#c8321f', true)}${GLASS[1]}</div>`;
 const LENGTHS = [[20, 'Kurz'], [35, 'Normal'], [50, 'Lang']], MIX = { wahl: 5, lager: 2, quiz: 4, frage: 4, aufgabe: 6 };
 const HARD = 'Getränk leer machen oder 10 Schlucke nehmen';
 let cdLen = memo('deckel-karten-laenge') || 35;
@@ -865,14 +909,18 @@ function cdFace(c, a, b, solo, mine) {
   const rule = vote ? `${solo ? 'Zählt bis drei und zeigt alle auf jemanden.' : 'Stimmt unten ab.'} Wer die meisten Stimmen hat, ${c.m ? 'bekommt' : 'trinkt'} ${cdStake(c)}.`
     : camp ? `${solo ? `Bei drei Daumen hoch für „${esc(c.o[0])}“, Daumen runter für „${esc(c.o[1])}“.` : 'Stimmt unten ab.'} Die kleinere Gruppe trinkt ${cdStake(c)}, bei Gleichstand trinken alle.`
     : c.a ? `Falsch? Dann trink ${cdStake(c)}.` : '';
-  return `<div class="pcard ${c.m ? 'max' : vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe'}"><span class="ctag">${c.m ? 'Höchststrafe' : vote || camp ? 'Abstimmung' : c.k === 'frage' ? 'Frage' : 'Aufgabe'}</span>
-    ${cast.length ? `<div class="cast">${cast.map(x => mug(x[1])).join('')}</div>` : ''}<p class="q">${cdText(c, a, b)}</p>
-    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${rule ? `<p class="rule">${rule}</p>` : ''}
-    ${c.m ? `<p class="hard"><b>${HARD}</b><span>Du hast die Wahl. Gilt nicht für Schnaps. Wer nichts trinkt oder fährt, nimmt Wasser.</span></p>` : ''}
-    ${c.a && cdAnswer ? `<p class="answer">${esc(c.a)}</p>` : ''}</div>
-    ${c.z ? `<button class="alt" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}
+  const kind = c.m ? 'max' : vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe', label = c.m ? 'Höchststrafe' : vote || camp ? 'Abstimmung' : c.k === 'frage' ? 'Frage' : 'Aufgabe';
+  const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = vote && !solo && !c.m, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
+  return `<div class="pcard ${kind} ${round} ${cast.length ? 'mit' : ''}">${c.m ? '' : coaster(label.toUpperCase(), { wahl: '#1673c9', frage: '#b8480a', aufgabe: '#12803f' }[kind])}<span class="ctag">${label}</span>
+    ${cast.length ? `<div class="cast">${cast.map(x => mug(x[1])).join('')}${/\bsing/i.test(c.t) && round === 'kurz' ? MIC : ''}</div>` : ''}<p class="q">${cdText(c, a, b)}</p>
+    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${inside ? `<p class="innen">Wer die meisten Stimmen hat, trinkt ${cdStake(c)}.</p>` : ''}</div>
+    ${rule && !inside ? `<p class="rule">${rule}</p>` : ''}${c.m && !(vote && !solo) ? HARDCARD : ''}
+    ${c.a && cdAnswer ? `<p class="answer">${esc(c.a)}</p>` : ''}
+    ${c.z ? `<button class="alt uhr" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}
     ${c.a && !cdAnswer ? mine ? '<p class="dim center">Die anderen können die Antwort aufdecken.</p>' : `<button class="alt" data-do="${solo ? 'solo' : 'cards'}" data-v="answer">Antwort zeigen</button>` : ''}`;
 }
+const HARDCARD = '<div class="hart"><span>Getränk<br>leer</span><i>oder</i><span><b>10</b>Schlucke</span></div><p class="small center">Du hast die Wahl. Gilt nicht für Schnaps. Wer nichts trinkt oder fährt, nimmt Wasser.</p>';
+const cdCount = (i, n) => `<p class="dim zaehler">${strokes(i)}<span>Karte ${i} von ${n}</span></p>`;
 const cdLengths = act => `<h3>Wie viele Karten?</h3><div class="seg three">${LENGTHS.map(([n, t]) => `<button data-do="${act}" data-v="len" data-n="${n}" aria-pressed="${cdLen === n}">${t}, ${n}</button>`).join('')}</div>`;
 const cdOver = '<h2 class="huge">Der Stapel ist leer!</h2><p class="dim">Gönnt euch ein Glas Wasser, bevor es weitergeht.</p>';
 
@@ -894,25 +942,26 @@ function soloStart(names) {
   } else { solo = { names, deck: cdDeck(cdLen), pos: 0, turns: {}, hits: {}, who: [] }; soloDraw(); }
   setup = null; cdAnswer = false; cdClock = 0; soloKeep(); showSolo();
 }
-function showSolo() {
+function showSolo(still = false) {
   const c = solo.deck[solo.pos], shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
-  open(c ? `${shut}<p class="dim">Karte ${solo.pos + 1} von ${solo.deck.length}</p><div class="table">${cdFace(c, solo.who[0], solo.who[1], true)}</div>
+  open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true)}</div>
       <div class="foot"><button class="go" data-do="solo" data-v="next">${solo.pos + 1 < solo.deck.length ? 'Nächste Karte' : 'Fertig'}</button><div class="exit"><button class="link" data-do="solo" data-v="people">Leute ändern</button><button class="link" data-do="solo" data-v="askstop">Spiel beenden</button></div></div>`
-    : `${shut}<div class="mid">${DECKART}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd');
+    : `${shut}<div class="mid">${DECKART}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd', c?.m ? 'bier' : 'deckel');
+  sheet.classList.toggle('still', still);
 }
 let soloAt = 0;
 function soloPlay(what, b) {
   if (what === 'len') { cdLen = +b.dataset.n; memo('deckel-karten-laenge', cdLen); return showGame(false); }
   if (what === 'setup' || what === 'people') return play('setup', null, { cards: true, keep: what === 'people' });
   if (what === 'show') { cdAnswer = false; cdClock = 0; soloAt = Date.now(); return showSolo(); }
-  if (what === 'answer') { cdAnswer = true; return showSolo(); }
+  if (what === 'answer') { cdAnswer = true; return showSolo(true); }
   if (what === 'askstop') return ask('Spiel beenden?', 'Der Rest vom Stapel verfällt.', 'Beenden', async () => { solo = null; soloKeep(); });
   if (Date.now() - soloAt < 500) return;   // Doppeltipp
   soloAt = Date.now(); cdAnswer = false; cdClock = 0;
   if (what === 'again') return soloStart(solo.names);
   if (what === 'next') { solo.pos++; soloDraw(); soloKeep(); showSolo(); }
 }
-sheet.addEventListener('close', () => { if (sheet.className !== 'game cd') return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('cd')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // Jeder am eigenen Handy: Der Server (update-karten.sql) verwahrt den Stapel, lost aus, wen es trifft, und zählt die Stimmen.
 let cd = null, cdFor = '', cdAt = 0, cdOff = 0, cdBusy = false, cdIdle = false, cdLate = false, cdDrawn = '', cdStepAt = 0;
@@ -953,18 +1002,16 @@ async function cdDo(what, arg) {
   return true;
 }
 function cdChoose() {
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Wie wollt ihr spielen?</h2>
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Picolo</h2><p class="dim">Abstimmungen, Fragen und Aufgaben mit euren Namen. Ab und zu trifft jemanden die Höchststrafe.</p>
     <button class="mode" data-do="solo" data-v="setup">${PHONE}<b>Eine Person liest vor</b><span>Das Handy bleibt bei ihr. Es können auch Leute ohne die App mitspielen.</span></button>
     <button class="mode" data-do="cards" data-v="open">${PHONES}<b>Jeder an seinem Handy</b><span>Alle sehen dieselbe Karte und stimmen in der App ab.</span></button>
-    <p class="err" id="cd-choose" role="alert"></p>`, 'game choose');
+    <p class="err" id="cd-choose" role="alert"></p>`, 'game choose', 'deckel');
 }
 function cdCard() {
   const on = cdOn(), mine = on && cdMe(), n = on ? cdIn().length : 0, lobby = on && cd.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
-  return `<section class="gamecard stack">${DECKART}<h2>Prost oder Pflicht</h2>
-    <p class="dim">Abstimmungen, Fragen und Aufgaben mit euren Namen. Ab und zu trifft jemanden die Höchststrafe.</p>
-    <p class="small dim">Ab 3 Leuten, einer liest vor oder jeder an seinem Handy</p>
-    ${on ? `<p class="live">${lobby ? `${esc(nameOf(cd.host))} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`}</p>${B('go', 'cards', mine ? 'show' : 'join', mine ? 'Weiterspielen' : 'Mitspielen')}${B('link', 'solo', soloOn() ? 'show' : 'setup', soloOn() ? 'An diesem Handy weiter vorlesen' : 'An einem Handy spielen')}`
-      : soloOn() ? B('go', 'solo', 'show', 'Weiterspielen') + B('link', 'cards', 'choose', 'Neues Spiel') : B('go', 'cards', 'choose', 'Spielen')}</section>`;
+  return poster('p-cards', `<div class="art">${DECKART}</div>`, 'Picolo', 'Ab 3 Leuten', on && doing(nameOf(cd.host), n, lobby),
+    on ? B('go', 'cards', mine ? 'show' : 'join', mine ? 'Weiterspielen' : 'Mitspielen') + B('link', 'solo', soloOn() ? 'show' : 'setup', soloOn() ? 'An diesem Handy weiter vorlesen' : 'An einem Handy spielen')
+      : soloOn() ? B('go', 'solo', 'show', 'Weiterspielen') + B('link', 'cards', 'choose', 'Neues Spiel') : B('go', 'cards', 'choose', 'Spielen'));
 }
 // Wen trifft das Ergebnis der Abstimmung?
 function cdLosers() {
@@ -978,22 +1025,24 @@ function cdResult() {
   const c = cd.card, ps = cdIn(), out = cdLosers(), who = out.map(nameOf), me = out.includes(S.me);
   const what = c.m ? me && out.length === 1 ? 'Du bekommst die Höchststrafe' : `${names(who.map(esc))} ${out.length === 1 ? 'bekommt' : 'bekommen'} die Höchststrafe` : !out.length ? 'Alle sind sich einig, keiner trinkt' : me ? `Trink ${sips(+c.s || 1)}` : `${names(who.map(esc))} ${out.length === 1 ? 'trinkt' : 'trinken je'} ${sips(+c.s || 1)}`;
   const also = me && !(c.m && out.length > 1) && out.length > 1 ? `Mit dir ${out.length === 2 ? 'trinkt' : 'trinken'} ${names(who.filter((_, i) => out[i] !== S.me).map(esc))}` : '';
-  const list = c.k === 'wahl' ? `<div class="list">${ps.filter(p => p.n).sort((a, b) => b.n - a.n).map(p => `<div class="row"><span class="pers">${mugs(nameOf(p.id))}</span><b class="num">${p.n}</b></div>`).join('')}</div>`
-    : `<div class="camps">${c.o.map((o, i) => `<div><b>${esc(o)}</b>${ps.filter(p => p.side === String(i)).map(p => `<span class="pers">${mugs(nameOf(p.id))}</span>`).join('') || '<span class="dim">niemand</span>'}</div>`).join('')}</div>`;
-  return `<div class="verdict ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div><p class="dim center">${cdText(c, '', '')}</p>${list}`;
+  // Je mehr Stimmen, desto voller das Glas. Die ersten drei stehen an der Theke.
+  const row = p => `<div class="row"><span class="pers">${mugs(nameOf(p.id))}</span><span class="zahl">${strokes(p.n)}<b class="num">${p.n}</b></span></div>`, voted = ps.filter(p => p.n).sort((a, b) => b.n - a.n), max = voted[0]?.n, rest = voted.slice(3);
+  const list = c.k === 'wahl' ? `<div class="theke n${Math.min(3, voted.length)}">${voted.slice(0, 3).map(p => `<div class="${p.n === max ? 'viel' : ''}">${beer(p.n / max)}${mug(nameOf(p.id))}<b>${esc(nameOf(p.id))}</b><span>${p.n} ${p.n === 1 ? 'Stimme' : 'Stimmen'}</span></div>`).join('')}</div>${rest.length ? `<div class="list">${rest.map(row).join('')}</div>` : ''}`
+    : `<div class="camps">${c.o.map((o, i) => { const g = ps.filter(p => p.side === String(i)); return `<div>${beer(g.length / Math.max(1, ps.filter(p => p.side != null).length))}<b>${esc(o)}</b>${g.map(p => `<span class="pers">${mugs(nameOf(p.id))}</span>`).join('') || '<span class="dim">niemand</span>'}</div>`; }).join('')}</div>`;
+  return `<div class="verdict ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div><p class="center">${cdText(c, '', '')}</p>${list}`;
 }
 const cdLead = () => cdMe() && (cd.host === S.me || cdSlow());
 const cdJoin = () => cdIn().length < 20 ? '<button class="go" data-do="cards" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
 const CDVIEW = {
   lobby() {
     const n = cdIn().length, lead = cdLead();
-    return `<h2>Prost oder Pflicht</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Prost oder Pflicht“ auf „Mitspielen“. Später einsteigen geht auch.</p>
+    return `<h2>Picolo</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Picolo“ auf „Mitspielen“. Später einsteigen geht auch.</p>
       <div class="who-list">${cdIn().map(p => `<div>${mugs(nameOf(p.id))}</div>`).join('')}</div>${lead ? cdLengths('cards') : ''}
       ${!cdMe() ? cdJoin() : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
         : lead ? `<button class="go" data-do="cards" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(cd.host))} startet das Spiel.</p>`}`;
   },
   karte() {
-    const c = cd.card, me = cdMe(), vote = c.k === 'wahl' || c.k === 'lager', head = `<p class="dim">Karte ${cd.pos + 1} von ${cd.n}</p>`;
+    const c = cd.card, me = cdMe(), vote = c.k === 'wahl' || c.k === 'lager', head = cdCount(cd.pos + 1, cd.n);
     const next = me ? `<button class="go" data-do="cards" data-v="next">${cd.pos + 1 < cd.n ? 'Nächste Karte für alle' : 'Fertig'}</button>` : cdJoin();
     if (vote && cd.shown) return `${head}<div class="table">${cdResult()}</div>${next}`;
     if (!vote) return `${head}<div class="table">${me && cdHits() ? '<p class="turn">Du bist dran!</p>' : ''}${cdFace(c, nameOf(cd.who[0]), nameOf(cd.who[1]), false, me && cdHits())}</div>${next}`;
@@ -1015,7 +1064,7 @@ function showCd() {
   const y = sheet.scrollTop, key = `${cd.phase}|${cd.step}`, top = !cdOpen() || cdDrawn !== key, on = !['aus', 'ende'].includes(cd.phase), live = on && cdMe(), stop = on && (S.admin || cd.host === S.me);
   cdIdle = cdSlow(); cdDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${CDVIEW[cd.phase]()}<div class="foot"><p class="err" id="cd-err" role="alert"></p><p class="err" id="cd-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, 'game cn');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game cn${top ? '' : ' still'}`, cd.phase !== 'karte' ? 'deckel' : cd.card.m ? 'bier' : cd.shown ? 'bar' : 'deckel');
   if (top) cdStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function cdPlay(what, b) {
@@ -1143,7 +1192,7 @@ function form(title, text, label, attrs, yes, run) {
   open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
   $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
 }
-function open(html, cls = '') { onHome = false; sheet.className = cls; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function open(html, cls = '', scene = '') { onHome = false; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 

@@ -1,5 +1,5 @@
 'use strict';
-// Karten für „Prost oder Pflicht“. {A} und {B} werden zu Namen, {S} zu „3 Schlucke“ (Zahl am Ende der Karte).
+// Karten für „Picolo“. {A} und {B} werden zu Namen, {S} zu „3 Schlucke“ (Zahl am Ende der Karte).
 // Neue Karten einfach hier eintragen, die Datenbank braucht dafür keine Änderung.
 const KARTEN = {
   // Abstimmung über eine Person: wer die meisten Stimmen hat, trinkt
