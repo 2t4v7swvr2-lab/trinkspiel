@@ -219,6 +219,9 @@ nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:20px;height:20px;
 .alt+.alt[data-do=body]{margin-top:12px}
 .seg.three{grid-template-columns:repeat(3,1fr);margin:0}
 .tight{gap:8px}
+.food button{display:grid;justify-items:center;align-content:center;min-height:62px}
+.food b{font-size:22px;line-height:1.1}
+.permil .pill{grid-column:1/-1;justify-self:start}
 
 /* Blatt */
 dialog{border:0;color:var(--ink);width:calc(100% - 16px);max-width:544px;max-height:92dvh;margin:auto auto calc(8px + var(--sb));padding:22px 18px;border-radius:38px;overflow-y:auto;background:rgba(30,30,37,.86);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:var(--shine),0 20px 70px #000}
