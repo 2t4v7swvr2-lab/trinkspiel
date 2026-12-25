@@ -9,7 +9,7 @@
 .gamecard+.gamecard{margin-top:16px}
 #app .p-liar{background:#8c0f1f repeating-linear-gradient(115deg,#a5162a 0 44px,#0000 44px 104px)}
 #app .p-cards{background:#502916 url(bild-holz.svg) center/cover}
-#app .p-bus{background:#1c1c4b url(bild-stadt.svg) center 60%/cover}
+#app .p-bus{background:linear-gradient(90deg,#16163df2 35%,#16163d00 75%),#1c1c4b url(bild-stadt.svg) center 60%/cover}
 .gamecard>:not(.art){grid-column:1;position:relative;z-index:1}
 .gamecard h2{font:400 clamp(28px,8.9vw,36px)/1.06 var(--plakat);letter-spacing:0;text-wrap:initial}
 .p-bus h2{color:#fc0}
