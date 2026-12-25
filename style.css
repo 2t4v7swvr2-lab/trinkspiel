@@ -333,6 +333,17 @@ details ol{margin:0 0 10px;padding-left:20px;display:grid;gap:8px}
 details p{margin:0 0 14px}
 .bus.still *{animation:none!important}
 
+/* Finde den Lügner an mehreren Handys */
+.mode{display:grid;grid-template-columns:52px 1fr;gap:2px 16px;align-items:center;padding:20px 18px;border-radius:30px;background:var(--glass2);box-shadow:var(--shine);text-align:left}
+.mode svg{grid-row:1/3;width:52px;height:52px;color:#ffb340}
+.mode b{font-size:20px}
+.mode span{color:var(--dim);font-size:16px}
+.lg .who-list div{grid-template-columns:42px 1fr}
+.foot{display:grid;gap:8px}
+.lg>.stack:has(>.mid){grid-template-rows:auto 1fr auto auto}
+.mini{display:grid;gap:8px;padding:18px 16px;text-align:center}
+button{-webkit-user-select:none;user-select:none}
+
 /* Glas über dem Hintergrundbild. Weichzeichner nur dort, wo wenige Flächen auf einmal zu sehen sind. */
 #app :is(.board,.sums,.permil,.tiles li,.alt,.gamecard){background-color:rgba(var(--tint),.76)}
 #app :is(.seg,.pill){background-color:rgba(var(--tint),.6);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
@@ -349,3 +360,5 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .hero .ring{border-radius:50%;background:radial-gradient(closest-side,rgba(var(--tint),.8) 94%,transparent 95%)}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt,.gamecard),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
+a.go{display:grid;place-items:center;text-decoration:none}

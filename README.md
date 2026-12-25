@@ -5,7 +5,8 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 
 - `index.html`, `style.css`, `app.js`: die App, ohne Build-Schritt, läuft auf GitHub Pages
 - `config.js`: Adresse und öffentlicher Schlüssel des Supabase-Projekts
-- `woerter.js`: Wörter und Hinweise für das Spiel „Finde den Lügner“ (Tab „Spiele“, läuft nur auf einem Handy, ohne Server)
+- `woerter.js`: Wörter und Hinweise für das Spiel „Finde den Lügner“ (Tab „Spiele“), dieselbe Liste steht in `update-luegner.sql`
+- Spiel „Finde den Lügner“: an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-luegner.sql`, auch in `schema.sql`)
 - Spiel „Busfahrer“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bus.sql`, auch in `schema.sql`)
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
 - `schrift-caveat.woff2`: Handschrift auf den Polaroids (Caveat, freie Lizenz in `schrift-caveat-LIZENZ.txt`)
