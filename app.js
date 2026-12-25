@@ -598,7 +598,7 @@ async function busDo(what, arg) {
 function busCard() {
   const on = busOn(), mine = on && busMe(), n = on ? bus.players.filter(p => !p.gone).length : 0, host = on && esc(nameOf(bus.host));
   return `<section class="gamecard stack">${BUS}<h2>Busfahrer</h2>
-    <p class="dim">Karten raten, Pyramide aufdecken, Schlucke verteilen. Wer am Ende die meisten Karten hat, muss Bus fahren.</p>
+    <p class="dim">Pyramide aufdecken, Karten ablegen, Schlucke verteilen. Wer am Ende die meisten Karten hat, muss Bus fahren.</p>
     <p class="small dim">3 bis 12 Leute, jeder am eigenen Handy</p>
     ${on ? `<p class="live">${bus.phase === 'lobby' ? `${host} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`}</p>` : ''}
     <button class="go" data-do="bus" data-v="${on && (mine || bus.phase !== 'lobby') ? 'show' : on ? 'join' : 'open'}">${!on ? 'Spielen' : mine ? 'Weiterspielen' : bus.phase === 'lobby' ? 'Mitspielen' : 'Zuschauen'}</button></section>`;
@@ -624,10 +624,17 @@ function busNext(text) {
   return lead || idle ? `<button class="go" data-do="bus" data-v="next">${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
 }
 const busRules = `<details><summary>So geht’s</summary><ol>
-  <li><b>Karten raten:</b> Vier Fragen, alle gleichzeitig. Falsch: 1 Schluck trinken. Richtig: 1 Schluck verteilen. Gleicher Wert zählt als falsch.</li>
-  <li><b>Pyramide:</b> 15 Karten werden aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke: unten 1, ganz oben 5.</li>
-  <li><b>Busfahren:</b> Wer die meisten Karten übrig hat, fährt. Vier Mal höher oder tiefer, bei jedem Fehler trinken und von vorne.</li></ol>
+  <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke: unten 1, ganz oben 5.</li>
+  <li><b>Busfahren:</b> Wer die meisten Karten übrig hat, fährt. Erst Rot oder Schwarz, dann höher oder tiefer, dann innerhalb oder außerhalb, zum Schluss das Symbol. Bei jedem Fehler 1 Schluck trinken und von vorne. Gleicher Wert zählt als falsch.</li></ol>
   <p>Gespielt wird mit 7 bis Ass. Ab 5 Leuten kommen zwei Kartenspiele zusammen. Es geht auch ohne Alkohol.</p></details>`;
+// Die vier Fragen: Überschrift und Knöpfe. h sind die offenen Karten.
+function busAsk(r, h, act) {
+  const v = i => VALUES[h[i] % 8], lo = r === 3 && h[0] % 8 > h[1] % 8 ? 1 : 0, B = (a, t, cls = '') => `<button class="${cls}" data-do="bus" data-v="${act}" data-n="${a}">${t}</button>`;
+  return r === 1 ? ['Rot oder Schwarz?', B('rot', 'Rot', 'red') + B('schwarz', 'Schwarz', 'black')]
+    : r === 2 ? ['Höher oder tiefer?', B('hoch', `Höher als ${v(0)}`) + B('tief', `Tiefer als ${v(0)}`)]
+    : r === 3 ? ['Innerhalb oder außerhalb?', B('innen', v(0) === v(1) ? 'Innerhalb' : `Zwischen ${v(lo)} und ${v(1 - lo)}`) + B('aussen', 'Außerhalb')]
+    : ['Welches Symbol?', SUIT.map((s, i) => B(i, suit(i) + s[0], i > 1 ? 'red' : 'black')).join('')];
+}
 const BUSVIEW = {
   lobby() {
     const ps = bus.players, me = busMe(), lead = bus.host === S.me || busAge() > PATIENCE, n = ps.length;
@@ -638,13 +645,11 @@ const BUSVIEW = {
         : lead ? `<button class="go" data-do="bus" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(bus.host))} startet das Spiel.</p>`}`;
   },
   raten() {
-    const me = busMe(), h = bus.hand || [], r = bus.round, v = i => VALUES[h[i] % 8], lo = r === 3 && h[0] % 8 > h[1] % 8 ? 1 : 0;
-    const B = (a, t, cls = '') => `<button class="${cls}" data-do="bus" data-v="guess" data-n="${a}">${t}</button>`;
-    const q = [0, ['Rot oder Schwarz?', () => B('rot', 'Rot', 'red') + B('schwarz', 'Schwarz', 'black')], ['Höher oder tiefer?', () => B('hoch', `Höher als ${v(0)}`) + B('tief', `Tiefer als ${v(0)}`)],
-      ['Innerhalb oder außerhalb?', () => B('innen', v(0) === v(1) ? 'Innerhalb' : `Zwischen ${v(lo)} und ${v(1 - lo)}`) + B('aussen', 'Außerhalb')], ['Welches Symbol?', () => SUIT.map((s, i) => B(i, suit(i) + s[0], i > 1 ? 'red' : 'black')).join('')]][r];
+    const me = busMe(), h = bus.hand || [], r = bus.round;
+    const q = busAsk(r, h, 'guess');
     return `<p class="dim">Karte ${r} von 4</p><h2>${q[0]}</h2>
       ${me ? `<div class="hand">${[0, 1, 2, 3].map(i => i < h.length ? card(h[i], i === r - 1 ? 'new' : '') : card(null, i === r - 1 ? '' : 'later')).join('')}</div>
-        ${me.ok === null ? `<div class="guess">${q[1]()}</div>` : `<p class="verdict ${me.ok ? 'yes' : 'no'}">${me.ok ? 'Richtig!' : 'Falsch!'}</p>${me.owes ? busGive() : ''}`}` : '<p class="dim">Du schaust zu.</p>'}
+        ${me.ok === null ? `<div class="guess">${q[1]}</div>` : `<p class="verdict ${me.ok ? 'yes' : 'no'}">${me.ok ? 'Richtig!' : 'Falsch!'}</p>${me.owes ? busGive() : ''}`}` : '<p class="dim">Du schaust zu.</p>'}
       ${busDrinks()}${busNext(r < 4 ? 'Nächste Karte' : 'Zur Pyramide')}
       <div class="list">${bus.players.filter(p => !p.gone).map(p => `<div class="row"><span>${esc(nameOf(p.id))}<small class="dim">${p.ok === null ? 'überlegt noch' : p.ok ? p.owes ? 'richtig, verteilt gerade' : busGave(p.id) : 'falsch, trinkt 1'}</small></span>${p.card == null ? '' : card(p.card, `mini ${p.ok ? 'yes' : 'no'}`)}</div>`).join('')}</div>`;
   },
@@ -659,19 +664,19 @@ const BUSVIEW = {
       <h3>Karten übrig</h3><div class="list">${bus.players.filter(p => !p.gone).sort((a, b) => b.cards - a.cards).map(p => `<div class="row"><span>${esc(nameOf(p.id))}</span><b class="num">${p.cards}</b></div>`).join('')}</div>`;
   },
   bus() {
-    const mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), can = busMe() && (mine || busAge() > PATIENCE), n = bus.line.length, c = bus.line[n - 1], left = bus.players.find(p => p.id === bus.driver);
+    const mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), can = busMe() && (mine || busAge() > PATIENCE), n = bus.line.length, old = bus.round > 0, c = bus.line[n - 1], q = old || bus.crash ? ['Höher oder tiefer?', '<button data-do="bus" data-v="drive" data-n="hoch">Höher</button><button data-do="bus" data-v="drive" data-n="tief">Tiefer</button>'] : busAsk(n + 1, bus.line, 'drive'), left = bus.players.find(p => p.id === bus.driver);
     return `<p class="dim">Fahrt ${bus.fails + (bus.crash ? 0 : 1)}</p><h2>${mine ? 'Du fährst Bus!' : `${name} fährt Bus`}</h2>
       ${bus.fails || bus.crash ? '' : `<p class="dim">${left?.cards ? `${left.cards} ${left.cards === 1 ? 'Karte' : 'Karten'} übrig, mehr hatte niemand.` : 'Niemand hatte Karten übrig, das Los hat entschieden.'}</p>`}
       ${BUS.replace('<svg', `<svg class="ride ${bus.crash ? 'crash' : ''}"`)}
-      <div class="hand five">${[0, 1, 2, 3, 4].map(i => card(bus.line[i], i === n - 1 ? bus.crash ? 'no new' : 'new' : '')).join('')}</div>
-      ${bus.crash ? `<div class="drink" role="status"><b>${mine ? 'Trink' : `${name} trinkt`} ${sips(n - 1)}</b><span>Falsch bei Karte ${n}, wieder von vorne</span></div>${can ? `<button class="go" data-do="bus" data-v="next">${mine ? 'Getrunken, neue Fahrt' : `Neue Fahrt für ${name}`}</button>` : ''}`
-        : `<p class="center">Ist die nächste Karte höher oder tiefer als <b>${VALUES[c % 8]}</b>?</p>${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Ihr könnt aushelfen.</p>`}<div class="guess"><button data-do="bus" data-v="drive" data-n="hoch">Höher</button><button data-do="bus" data-v="drive" data-n="tief">Tiefer</button></div>` : `<p class="dim center">${name} überlegt …</p>`}`}
+      <div class="hand ${old ? 'five' : ''}">${(old ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]).map(i => card(bus.line[i], i === n - 1 ? bus.crash ? 'no new' : 'new' : '')).join('')}</div>
+      ${bus.crash ? `<div class="drink" role="status"><b>${mine ? 'Trink' : `${name} trinkt`} ${sips(old ? n - 1 : 1)}</b><span>Falsch bei Karte ${n}, wieder von vorne</span></div>${can ? `<button class="go" data-do="bus" data-v="next">${mine ? 'Getrunken, neue Fahrt' : `Neue Fahrt für ${name}`}</button>` : ''}`
+        : `<h3 class="center">${q[0]}</h3>${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Ihr könnt aushelfen.</p>`}<div class="guess">${q[1]}</div>` : `<p class="dim center">${name} überlegt …</p>`}`}
       ${mine && bus.fails > 4 ? '<button class="alt" data-do="bus" data-v="leave">Genug gefahren, aufhören</button>' : ''}`;
   },
   ende() {
     const d = bus.players.find(p => p.id === bus.driver), mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), n = bus.fails + 1;
     return `<div class="center stack">${BUS.replace('<svg', '<svg class="ride"')}<h2 class="huge">${d?.gone ? `${name} ist ausgestiegen` : 'Angekommen!'}</h2><p class="dim">${d?.gone ? `Nach ${bus.fails === 1 ? '1 Unfall' : `${bus.fails} Unfällen`} war Schluss.` : `${mine ? 'Du hast' : `${name} hat`} ${n === 1 ? 'es gleich bei der ersten Fahrt' : `${n} Fahrten`} ${n === 1 ? 'geschafft' : 'gebraucht'}.`}</p></div>
-      ${d?.gone ? '' : `<div class="hand five">${bus.line.map(c => card(c)).join('')}</div>`}
+      ${d?.gone ? '' : `<div class="hand ${bus.line.length > 4 ? 'five' : ''}">${bus.line.map(c => card(c)).join('')}</div>`}
       <h3>Schlucke insgesamt</h3><div class="list">${[...bus.players].sort((a, b) => b.drunk - a.drunk).map(p => `<div class="row"><span>${esc(nameOf(p.id))}</span><b class="num">${p.drunk}</b></div>`).join('')}</div>
       <p class="small dim center">Die Schlucke zählen nicht für die Rangliste.</p><button class="go" data-do="bus" data-v="open">Neues Spiel</button>`;
   },
