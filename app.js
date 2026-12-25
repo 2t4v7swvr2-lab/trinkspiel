@@ -14,7 +14,6 @@ const ERR = {
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
-  text: 'Eine Nachricht hat 1 bis 500 Zeichen.', chat_schnell: 'Langsam! Höchstens 30 Nachrichten pro Minute.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
@@ -83,7 +82,7 @@ async function sync(force) {
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     if (d || back) render();
-    if (d) { tidy(); faces(); if (chat.t !== t) hear(); talkUnder(); }
+    if (d) { tidy(); faces(); talkUnder(); }
     review();
   } catch (e) {
     if (t !== token()) return;
@@ -92,11 +91,11 @@ async function sync(force) {
   } finally { busy = false; }
 }
 setInterval(() => document.hidden || sync(), 5000);
-// Nach einer Pause beginnt die App wieder mit der Rangliste für „Gesamt“, außer man ist gerade beim Eintragen oder Schreiben.
+// Nach einer Pause beginnt die App wieder mit der Rangliste für „Gesamt“, außer man ist gerade beim Eintragen, Schreiben oder Spielen.
 let left = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { left = Date.now(); return; }
-  if (left && Date.now() - left > 60000 && S && !sheet.open && !adding && !field.value) { range('alles'); tab = 'rang'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); }
+  if (left && Date.now() - left > 60000 && S && !sheet.open && !adding) { range('alles'); tab = 'rang'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); }
   sync();
 });
 
@@ -134,22 +133,22 @@ const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
 const PICS = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><circle cx="10.500" cy="10.500" r="2"/><path d="M4.500 20l6-5 4 3.500 4-4.500 5 5"/>');
 const FACE = line('<circle cx="14" cy="9.500" r="5"/><path d="M4.500 24c.8-5 4.700-7.500 9.500-7.500s8.700 2.500 9.500 7.500"/>');
 const BUBBLE = line('<path d="M14 5c5.800 0 10 3.700 10 8.500S19.800 22 14 22c-1.200 0-2.400-.2-3.500-.5L5.500 24l1.200-4.300C5 18.100 4 16 4 13.500 4 8.700 8.200 5 14 5z"/>');
+const DICE = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><path d="M9.500 9.500h.01M18.500 9.500h.01M14 14h.01M9.500 18.500h.01M18.500 18.500h.01" stroke-width="3.400"/>');
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
 function render() {
-  bar.hidden = !(S && token() && !adding && tab === 'chat' && !who); document.body.classList.toggle('chatting', !bar.hidden);
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
-  const y = scrollY, end = !bar.hidden && (fresh || y + innerHeight > document.documentElement.scrollHeight - 160);
+  const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'chat' ? talk() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
-    <nav><div>${[['rang', RANK, 'Rangliste'], ['chat', BUBBLE, 'Chat'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'chat' ? badge() : ''}</button>`
+    ${who ? album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
-  scrollTo(0, end ? 1e9 : y); fresh = false; if (!bar.hidden) seen(); measure();
+  scrollTo(0, y); fresh = false; measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
@@ -189,9 +188,9 @@ async function celebrate(kind, before) {
     if (k < 1) requestAnimationFrame(count);
   })();
 }
-function confetti() {
+function confetti(host = document.body) {
   const c = document.createElement('canvas'), w = c.width = innerWidth, h = c.height = innerHeight, x = c.getContext('2d'), t0 = performance.now();
-  c.className = 'confetti'; document.body.append(c);
+  c.className = 'confetti'; host.append(c);
   const bits = Array.from({ length: 130 }, (_, i) => ({ x: i % 2 ? 0 : w, y: h * .55, vx: (i % 2 ? 1 : -1) * (.1 + Math.random() * .75) * w, vy: -(.5 + Math.random() * .9) * h, r: Math.random() * 6, s: 5 + Math.random() * 6, c: COLORS[i % COLORS.length][i % 3 ? 0 : 1] }));
   (function draw() {
     const t = (performance.now() - t0) / 1000; x.clearRect(0, 0, w, h);
@@ -245,7 +244,7 @@ async function bodysave(kg, sex, msg) {
 
 function profile(id) {
   const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
-  const back = who ? `<button class="pill back" data-do="tab" data-v="${tab === 'chat' ? 'chat' : 'rang'}">‹ ${tab === 'chat' ? 'Chat' : 'Rangliste'}</button>` : '';
+  const back = who ? `<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>` : '';
   if (!p) return gone(back);
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
@@ -389,7 +388,6 @@ async function photo(img) {
 }
 
 function start(code = pending || lastCode()) {
-  bar.hidden = true; document.body.classList.remove('chatting');
   const demo = ring(COLORS[0], `<g transform="translate(66 64) scale(1.7)">${I.cocktail}</g>`);
   app.innerHTML = `<div class="hero">${demo}</div><div id="start" class="stack">
     <div><h1>Wer führt heute Abend?</h1><p class="dim">Getränk fotografieren, Punkte kassieren, Rangliste anführen.</p></div>
@@ -424,72 +422,125 @@ async function submit(ev) {
   } catch (e) { err.textContent = say(e); btn.disabled = false; }
 }
 
-// ---------- Chat ----------
-const bar = $('#say'), field = $('#say-text');
-let chat = { t: '', last: 0, msgs: [], state: '' }, sending = [], chatBusy = false, chatWait = 0;
-const readKey = () => `gelesen-${S.code}`;
-const readN = () => { try { return +localStorage[readKey()] || 0; } catch { return 0; } };
-const shown = () => chat.t === token() ? chat.msgs.filter(m => S.players.some(p => p.id === m.player)) : [];
-const badge = () => { const r = readN(), n = tab === 'chat' && !who ? 0 : shown().filter(m => m.text && m.n > r && m.player !== S.me).length; return n ? `<i aria-label="${n} neu">${n > 99 ? '99+' : n}</i>` : ''; };
-function seen() { if (document.hidden || chat.t !== token() || chat.last <= readN()) return; try { localStorage[readKey()] = chat.last; } catch {} }
-async function hear(force) {
-  const t = token();
-  if (!t || !S || (chatBusy && !force) || (!force && Date.now() < chatWait)) return;
-  if (chat.t !== t) { chat = { t, last: 0, msgs: [], state: '' }; sending = []; }
-  chatBusy = true;
-  try {
-    const list = await api('chat', { p_token: t, p_after: chat.last });
-    if (t !== token() || chat.t !== t || !S) return;
-    const first = chat.state !== 'da'; chat.state = 'da';
-    if (list.length) {
-      const all = new Map(chat.msgs.map(m => [m.id, m]));
-      for (const m of list) all.set(m.id, m);
-      chat.msgs = [...all.values()].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n);
-      chat.last = Math.max(chat.last, ...list.map(m => m.n));
-      sending = sending.filter(m => !all.has(m.id));
+// ---------- Spiele: Finde den Lügner ----------
+// Läuft nur auf diesem Handy, das reihum geht. Der Stand liegt im Speicher, damit ein gesperrtes Handy das Spiel nicht beendet.
+const MASK = '<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M6 14c18-10 38-8 54 2 16-10 36-12 54-2 4 30-8 54-30 54-12 0-18-10-24-10s-12 10-24 10C14 68 2 44 6 14z" fill="#ff375f"/><path d="M6 14c18-10 38-8 54 2v42c-6 0-12 10-24 10C14 68 2 44 6 14z" fill="#ff9f0a"/><path d="M20 34c10-10 24-8 30 4-10 8-24 8-30-4zM100 34c-10-10-24-8-30 4 10 8 24 8 30-4z" fill="#1a1022"/></svg>';
+const ROUNDS = 2;
+const memo = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage[k] || 'null'); localStorage[k] = JSON.stringify(v); } catch { return null; } };
+let game = memo('deckel-spiel'), setup = null, locked = 0;
+const keep = () => memo('deckel-spiel', game && { ...game, show: false, pick: [] });
+const maxLiars = n => Math.max(1, Math.floor((n - 1) / 2));      // die Ehrlichen bleiben in der Mehrheit
+const liarsText = n => n === 1 ? '1 Lügner' : `${n} Lügner`;
+const running = () => game && game.phase !== 'end';
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function games() {
+  return `<section class="gamecard stack">${MASK}<h2>Finde den Lügner</h2>
+    <p class="dim">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
+    <p class="small dim">Ab 3 Leuten, ein Handy für alle</p>
+    ${running() ? '<button class="go" data-do="game" data-v="resume">Weiterspielen</button><button class="link" data-do="game" data-v="setup">Neues Spiel</button>' : '<button class="go" data-do="game" data-v="setup">Spielen</button>'}</section>`;
+}
+function pickWord() {
+  let used = memo('deckel-woerter') || [], free = WOERTER.filter(w => !used.includes(w[0]));
+  if (!free.length) { used = []; free = WOERTER; }
+  const w = free[Math.floor(Math.random() * free.length)];
+  memo('deckel-woerter', [...used, w[0]]);
+  return w;
+}
+function deal(names, count) {
+  const [word, hint] = pickWord(), ids = names.map((_, i) => i);
+  game = { phase: 'reveal', names, liars: shuffle([...ids]).slice(0, count), word, hint, first: Math.floor(Math.random() * names.length), i: 0, round: 1, votes: [], pick: [], show: false };
+}
+// Verurteilt ist, wer bei den Stimmen eindeutig unter den ersten steht. Bei Gleichstand um den letzten Platz kommt man davon.
+function result() {
+  const n = game.names.map((_, i) => game.votes.flat().filter(v => v === i).length);
+  return { n, caught: game.liars.filter(l => n[l] > 0 && n.filter(x => x >= n[l]).length <= game.liars.length) };
+}
+
+function setupView() {
+  const all = [...S.players.map(p => p.name), ...setup.guests], n = setup.picked.length, max = maxLiars(n);
+  setup.liars = Math.min(Math.max(1, setup.liars), max);
+  return `<h2>Wer spielt mit?</h2><p class="dim">Tippt euch in der Reihenfolge an, in der ihr sitzt. So geht nachher das Handy herum.</p>
+    <div class="who-list">${all.map((name, i) => { const at = setup.picked.indexOf(name); return `<button data-do="game" data-v="toggle" data-n="${i}" aria-pressed="${at >= 0}"><i>${at >= 0 ? at + 1 : '+'}</i><span>${esc(name)}</span></button>`; }).join('')}</div>
+    <form id="g-form" autocomplete="off"><input type="text" id="g-name" maxlength="16" placeholder="Jemand ohne die App" aria-label="Name von jemandem ohne die App" enterkeyhint="done"><button aria-label="Hinzufügen">+</button></form>
+    <div class="list"><div class="row"><span>Wie viele Lügner?</span><span class="step"><button data-do="game" data-v="liars" data-n="-1" aria-label="Weniger Lügner" ${setup.liars <= 1 ? 'disabled' : ''}>−</button><b>${setup.liars}</b><button data-do="game" data-v="liars" data-n="1" aria-label="Mehr Lügner" ${setup.liars >= max ? 'disabled' : ''}>+</button></span></div></div>
+    <p class="small dim">${liarsText(max + 1)} gehen ab ${2 * max + 3} Leuten.</p>
+    <button class="go" data-do="game" data-v="start" ${n < 3 ? 'disabled' : ''}>${n < 3 ? `Noch ${3 - n} ${n === 2 ? 'Person' : 'Leute'} auswählen` : `Mit ${n} Leuten starten`}</button>`;
+}
+const VIEW = {
+  reveal() {
+    const name = esc(game.names[game.i]), liar = game.liars.includes(game.i), others = game.liars.length - 1, step = `<p class="dim">${game.i + 1} von ${game.names.length}</p>`;
+    if (!game.show) return `${step}<div class="mid"><p>Gib das Handy an</p><h2 class="huge">${name}</h2><p class="dim">Alle anderen schauen weg.</p></div><button class="go" data-do="game" data-v="show">Ich bin ${name}</button>`;
+    return `${step}<div class="mid secret">${liar ? `<p>Du bist ${others ? 'ein' : 'der'} Lügner. Dein Hinweis:</p><h2 class="huge">${esc(game.hint)}</h2><p class="dim">Tu so, als kennst du das Wort.${others ? ` Außer dir ${others === 1 ? 'lügt noch jemand' : `lügen noch ${others}`}.` : ''}</p>`
+      : `<p>Das geheime Wort ist:</p><h2 class="huge">${esc(game.word)}</h2><p class="dim">Verrate es nicht. ${game.liars.length === 1 ? 'Eine Person kennt' : `${game.liars.length} Leute kennen`} es nicht.</p>`}</div>
+      <button class="go" data-do="game" data-v="hide">Gemerkt, verdecken</button>`;
+  },
+  talk() {
+    const n = game.names.length, last = game.round === ROUNDS;
+    return `<p class="dim">Runde ${game.round} von ${ROUNDS}</p><h2>Jeder sagt ein Wort</h2><p class="dim">Es muss zum Thema passen. Zu genau hilft den Lügnern, zu ungenau macht verdächtig.</p>
+      <ol class="turns">${game.names.map((_, k) => `<li>${esc(game.names[(game.first + k) % n])}</li>`).join('')}</ol>
+      <button class="go" data-do="game" data-v="round">${last ? 'Zur Abstimmung' : 'Alle waren dran, nächste Runde'}</button>`;
+  },
+  vote() {
+    const k = game.liars.length, left = k - game.pick.length;
+    return `<p class="dim">Stimme ${game.i + 1} von ${game.names.length}</p><h2>${esc(game.names[game.i])}, wer lügt?</h2><p class="dim">Gib das Handy an ${esc(game.names[game.i])}, die anderen schauen weg. ${k === 1 ? 'Wähle eine Person.' : `Wähle ${k} Leute.`}</p>
+      <div class="who-list">${game.names.map((name, i) => i === game.i ? '' : `<button data-do="game" data-v="pick" data-n="${i}" aria-pressed="${game.pick.includes(i)}"><i>${game.pick.includes(i) ? '✓' : ''}</i><span>${esc(name)}</span></button>`).join('')}</div>
+      <button class="go" data-do="game" data-v="cast" ${left ? 'disabled' : ''}>${left ? `Noch ${left} auswählen` : 'Stimme abgeben'}</button>`;
+  },
+  tally: () => `<div class="mid">${MASK}<h2 class="huge">Alle haben abgestimmt</h2><p class="dim">Legt das Handy in die Mitte.</p></div><button class="go" data-do="game" data-v="solve">Auflösen</button>`,
+  end() {
+    const { n, caught } = result(), k = game.liars.length, all = caught.length === k;
+    const order = game.names.map((_, i) => i).sort((a, b) => n[b] - n[a]);
+    return `<h2 class="huge">${all ? 'Erwischt!' : caught.length ? `${caught.length} von ${k} erwischt` : k === 1 ? 'Der Lügner gewinnt!' : 'Die Lügner gewinnen!'}</h2>
+      <div class="list">${game.liars.map(l => `<div class="row"><span><b>${esc(game.names[l])}</b> hat gelogen</span><span class="${caught.includes(l) ? 'dim' : 'free'}">${caught.includes(l) ? 'erwischt' : 'entkommen'}</span></div>`).join('')}</div>
+      <div class="list"><div class="row"><span>Geheimes Wort</span><b>${esc(game.word)}</b></div><div class="row"><span>Hinweis der Lügner</span><b>${esc(game.hint)}</b></div></div>
+      <h3>Stimmen</h3><div class="list">${order.map(i => `<div class="row"><span>${esc(game.names[i])}</span><b class="num">${n[i]}</b></div>`).join('')}</div>
+      <p class="small dim">Bei Gleichstand kommt der Lügner davon.</p>
+      <button class="go" data-do="game" data-v="again">Noch mal mit denselben Leuten</button><button class="alt" data-do="game" data-v="setup">Leute oder Lügner ändern</button>`;
+  },
+};
+function showGame(top = true) {
+  const y = sheet.scrollTop;
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game');
+  if (!top) sheet.scrollTop = y;
+}
+function play(what, b) {
+  if (Date.now() < locked) return;                 // ein Doppeltipp darf nicht das Wort der nächsten Person zeigen
+  const n = +b?.dataset.n;
+  if (what === 'toggle' || what === 'guest' || what === 'liars') {
+    const all = [...S.players.map(p => p.name), ...setup.guests];
+    if (what === 'liars') setup.liars += n;
+    else if (what === 'toggle') { const name = b.querySelector('span').textContent; setup.picked = setup.picked.includes(name) ? setup.picked.filter(x => x !== name) : [...setup.picked, name]; }
+    else {
+      const v = $('#g-name').value.trim(); if (!v) return;
+      const name = all.find(x => x.toLowerCase() === v.toLowerCase()) || v;
+      if (!all.includes(name)) setup.guests.push(name);
+      if (!setup.picked.includes(name)) setup.picked.push(name);
     }
-    if (list.length || (first && tab === 'chat')) render();
-    chatWait = Date.now() + (tab === 'chat' ? 0 : 12000);
-  } catch (e) {
-    if (e.message === 'fehlt') chatWait = Date.now() + 60000;
-    if (chat.t === t && chat.state !== 'da') { chat.state = e.message; if (S && tab === 'chat') render(); }
-  } finally { chatBusy = false; }
+    memo(`deckel-leute-${S.code}`, setup); return showGame(false);
+  }
+  if (what === 'pick') {
+    const k = game.liars.length;
+    game.pick = game.pick.includes(n) ? game.pick.filter(x => x !== n) : k === 1 ? [n] : game.pick.length < k ? [...game.pick, n] : game.pick;
+    return showGame(false);
+  }
+  if (what === 'setup') {
+    const old = memo(`deckel-leute-${S.code}`), names = S.players.map(p => p.name), guests = (old?.guests || []).filter(x => !names.includes(x));
+    setup = { guests, picked: old ? old.picked.filter(x => names.includes(x) || guests.includes(x)) : [nameOf(S.me)], liars: old?.liars || 1 };
+  } else setup = what === 'start' ? setup : null;
+  if (what === 'start') { const { picked, liars } = setup; if (picked.length < 3) return; setup = null; deal([...picked], liars); }
+  if (what === 'again') deal(game.names, game.liars.length);
+  if (what === 'show') game.show = true;
+  if (what === 'hide') { game.show = false; if (++game.i === game.names.length) game.phase = 'talk'; }
+  if (what === 'round') { if (game.round < ROUNDS) game.round++; else { game.phase = 'vote'; game.i = 0; game.pick = []; } }
+  if (what === 'cast') { if (game.pick.length !== game.liars.length) return; game.votes.push(game.pick); game.pick = []; if (++game.i === game.names.length) game.phase = 'tally'; }
+  if (what === 'solve') game.phase = 'end';
+  locked = Date.now() + 500; keep(); showGame();
+  if (what === 'solve' && result().caught.length === game.liars.length && !calm()) confetti(sheet);
 }
-setInterval(() => document.hidden || hear(), 2500);
-document.addEventListener('visibilitychange', () => document.hidden || hear(true));
-const day = iso => { const d = new Date(iso), n = new Date(), g = new Date(); g.setDate(g.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Heute' : d.toDateString() === g.toDateString() ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
-function talk() {
-  if (chat.t !== token() || (chat.state !== 'da' && !chat.msgs.length)) return `<div class="empty"><p class="dim">${chat.state && chat.t === token() ? esc(ERR[chat.state] || ERR.netz) : 'Chat wird geladen …'}</p></div>`;
-  const list = [...shown(), ...sending]; let lastDay = '', prev = null;
-  if (!list.length) return '<div class="empty stack"><h2>Noch ganz still hier</h2><p class="dim">Schreib die erste Nachricht an die Runde.</p></div>';
-  return `<div class="talk">${list.map(m => {
-    const d = day(m.at), split = d !== lastDay, p = S.players.find(p => p.id === m.player), own = m.player === S.me;
-    const head = split || prev?.player !== m.player || new Date(m.at) - new Date(prev.at) > 6e5; lastDay = d; prev = m;
-    const time = new Date(m.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    return `${split ? `<p class="day">${d}</p>` : ''}<div class="msg ${own ? 'own' : ''} ${head ? 'head' : ''} ${m.n ? '' : 'wait'}">${own ? '' : head ? `<button class="who" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen">${disc(p)}</button>` : '<span></span>'}
-      <div class="bubble" ${S.admin && m.n && m.text ? `data-do="unsay" data-v="${esc(m.id)}" role="button" tabindex="0" aria-label="Nachricht löschen"` : ''}>${head && !own ? `<b class="c${COLORS.indexOf(color(p.id))}">${esc(p.name)}</b>` : ''}<span class="${m.text ? '' : 'dim'}">${m.text ? esc(m.text) : 'Nachricht gelöscht'}</span><time>${time}</time></div></div>`;
-  }).join('')}</div>`;
-}
-async function post(ev) {
-  ev.preventDefault();
-  const text = field.value.trim(); if (!text || !S) return;
-  const m = { id: uuid(), player: S.me, text, at: new Date().toISOString() }, t = token();
-  sending.push(m); field.value = ''; grow(); fresh = true; render();
-  try { await api('say', { p_token: t, p_id: m.id, p_text: text }); await hear(true); }
-  catch (e) { sending = sending.filter(x => x !== m); if (!field.value) { field.value = text; grow(); } toast(say(e)); if (S) render(); }
-}
-const grow = () => { field.style.height = 'auto'; field.style.height = `${Math.min(field.scrollHeight, 130)}px`; };
-field.addEventListener('input', grow);
-field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); bar.requestSubmit(); } });
-$('#say button').addEventListener('pointerdown', e => e.preventDefault());        // Tastatur bleibt offen
-// Bei offener Tastatur sitzt das Schreibfeld direkt darüber
-function keyboard() {
-  const v = visualViewport, k = Math.round(innerHeight - v.height - v.offsetTop), up = document.activeElement === field && innerHeight - v.height > 120;
-  document.body.classList.toggle('typing', up); bar.style.bottom = up ? `${Math.max(k, 0) + 8}px` : '';
-}
-if (self.visualViewport) for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, keyboard);
-field.addEventListener('focus', () => setTimeout(() => { keyboard(); scrollTo(0, 1e9); }, 350));
-field.addEventListener('blur', () => setTimeout(keyboard, 50));
+const cover = () => { if (!game?.show) return; game.show = false; if (sheet.open && sheet.className === 'game') showGame(); };
+document.addEventListener('visibilitychange', () => document.hidden && cover());
+sheet.addEventListener('close', () => { if (sheet.className !== 'game') return; if (game) game.show = false; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Getränk eintragen ----------
 let draft = null;
@@ -612,20 +663,19 @@ async function saveKind(k) {
 }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); if (v !== 'chat') scrollTo(0, y); else hear(true); },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); },
   span: v => { range(v); fresh = true; render(); },
   face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
-  unsay: v => { const m = chat.msgs.find(m => m.id === v); if (m) ask('Nachricht löschen?', `„${m.text.length > 120 ? `${m.text.slice(0, 120)}…` : m.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('unsay', { p_token: token(), p_id: v }); hear(true); }); },
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
   shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, group, share, home,
+  send, group, share, home, game: play,
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
   react: async (v, b) => {
@@ -670,7 +720,7 @@ const DO = {
   leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { drop(); render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
-document.addEventListener('submit', e => { if (e.target === bar) post(e); else if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else submit(e); });
+document.addEventListener('submit', e => { if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else if (e.target.id === 'g-form') { e.preventDefault(); play('guest'); } else submit(e); });
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 
 // Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier

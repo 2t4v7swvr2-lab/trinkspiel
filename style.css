@@ -211,32 +211,6 @@ nav i{position:absolute;top:5px;left:calc(50% + 5px);min-width:20px;height:20px;
 .seg.three{grid-template-columns:repeat(3,1fr);margin:0}
 .tight{gap:8px}
 
-/* Chat */
-.chatting main{padding-bottom:calc(178px + var(--sb))}
-.talk{display:flex;flex-direction:column;gap:3px;min-height:calc(100dvh - 270px - var(--sb) - var(--st));justify-content:flex-end}
-.day{align-self:center;margin:14px 0 8px;padding:5px 14px;border-radius:14px;background:var(--glass);color:var(--dim);font-size:13px}
-.msg{display:grid;grid-template-columns:36px minmax(0,auto);gap:8px;align-self:flex-start;max-width:86%}
-.msg.head{margin-top:9px}
-.msg.own{grid-template-columns:minmax(0,auto);align-self:flex-end}
-.msg .disc{width:36px;height:36px}
-.msg .who{min-height:36px;align-self:start}
-.bubble{background:rgba(255,255,255,.13);border-radius:21px;padding:8px 14px;overflow-wrap:anywhere}
-.bubble[data-do]{cursor:pointer}
-.head .bubble{border-top-left-radius:7px}
-.own .bubble{background:#0a66d6}
-.own.head .bubble{border-top-left-radius:21px;border-top-right-radius:7px}
-.bubble b{display:block;font-size:14px;font-weight:600;margin-bottom:1px}
-.bubble span{white-space:pre-wrap}
-.bubble time{float:right;margin:7px 0 -2px 10px;font-size:13px;line-height:1.2;color:rgba(255,255,255,.72)}
-.wait{opacity:.55}
-.c0{color:#ffb340}.c1{color:#64d2ff}.c2{color:#b4f34d}.c3{color:#ffd60a}.c4{color:#f59bff}.c5{color:#7df5e6}.c6{color:#ff9ac1}.c7{color:#c3c8ff}
-#say{position:fixed;left:0;right:0;bottom:calc(92px + var(--sb));max-width:560px;margin:auto;padding:0 12px;display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:end}
-#say textarea{display:block;width:100%;height:48px;max-height:130px;resize:none;border:0;border-radius:24px;padding:12px 18px;font:17px/1.4 var(--font);color:var(--ink);background:rgba(44,44,53,.94);box-shadow:var(--shine),0 8px 26px #0008}
-#say textarea::placeholder{color:#a0a0ac}
-#say button{width:48px;height:48px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
-#say svg{width:24px;height:24px}
-.typing nav{visibility:hidden}
-
 /* Blatt */
 dialog{border:0;color:var(--ink);width:calc(100% - 16px);max-width:544px;max-height:92dvh;margin:auto auto calc(8px + var(--sb));padding:22px 18px;border-radius:38px;overflow-y:auto;background:rgba(30,30,37,.86);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:var(--shine),0 20px 70px #000}
 dialog[open]{animation:up .38s cubic-bezier(.2,.9,.25,1)}
@@ -269,13 +243,40 @@ dialog .top button{padding:0 16px;border-radius:22px;background:var(--glass2);fo
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + var(--st));margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#fff;color:#000;border-radius:26px;padding:14px 22px;text-align:center;font-weight:600;font-size:16px;visibility:hidden;opacity:0;transform:translateY(-16px);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1)}
 #toast.on{visibility:visible;opacity:1;transform:none}
 
+/* Spiele */
+.gamecard{padding:26px 20px 18px;border-radius:34px;background:var(--glass);box-shadow:var(--shine);text-align:center}
+.gamecard>svg{width:132px;margin:0 auto}
+.gamecard h2{font-size:32px}
+dialog.game{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:calc(18px + var(--st)) max(18px,50% - 262px) calc(20px + var(--sb));border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overscroll-behavior:contain;background:linear-gradient(rgba(var(--tint),.84),rgba(var(--tint),.84)),var(--bg) var(--pic) center top/cover no-repeat}
+.game[open]{animation:none}
+.game>.stack{min-height:100%;align-content:start}
+.game>.stack:has(.mid){grid-template-rows:auto 1fr auto}
+.game>.stack:has(>.shut+.mid){grid-template-rows:1fr auto}
+.game .stack>.dim:nth-child(2){min-height:44px;padding-right:56px;display:flex;align-items:center}
+.game .stack>h2:nth-child(2){min-height:44px;padding-right:56px;display:flex;align-items:center}
+.game h2{overflow-wrap:anywhere}
+.game .huge{font-size:clamp(30px,9.6vw,50px);hyphens:auto}
+.mid{display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;font-size:19px}
+.mid>svg{width:150px}
+.secret{border-radius:34px;padding:24px 16px;background:var(--glass2);box-shadow:var(--shine)}
+.who-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.who-list button{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;min-height:56px;padding:8px 14px 8px 12px;border-radius:28px;background:var(--glass);box-shadow:var(--shine);text-align:left;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.who-list i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--glass2);font:700 15px/1 var(--font)}
+.who-list [aria-pressed=true]{background:#fff;color:#000}
+.who-list [aria-pressed=true] i{background:#d70a34;color:#fff}
+#g-form{display:grid;grid-template-columns:1fr 56px;gap:8px}
+#g-form button{width:56px;height:56px;border-radius:50%;background:var(--glass2);font-size:26px}
+.game .step button:disabled{opacity:.35}
+.turns{list-style:none;counter-reset:t;margin:0;padding:2px 16px;border-radius:26px;background:var(--glass);box-shadow:var(--shine)}
+.turns li{counter-increment:t;display:flex;gap:14px;align-items:center;min-height:52px;font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.turns li::before{content:counter(t);flex:none;width:28px;color:var(--dim);font-weight:700}
+.turns li+li{border-top:1px solid var(--line)}
+.free{color:#ffb340;font-weight:600}
+
 /* Glas über dem Hintergrundbild. Weichzeichner nur dort, wo wenige Flächen auf einmal zu sehen sind. */
-#app :is(.board,.sums,.permil,.tiles li,.alt,.day){background-color:rgba(var(--tint),.76)}
+#app :is(.board,.sums,.permil,.tiles li,.alt,.gamecard){background-color:rgba(var(--tint),.76)}
 #app :is(.seg,.pill){background-color:rgba(var(--tint),.6);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
 nav div{background:rgba(var(--tint),.76)}
-.bubble{background:rgba(var(--tint),.82)}
-#say textarea{background:rgba(var(--tint),.9)}
-#say textarea::placeholder{color:var(--dim)}
 /* Text, der sonst direkt auf dem Bild stünde, bekommt eine eigene dunkle Fläche */
 .podium b{padding:1px 10px;border-radius:12px;background:rgba(var(--tint),.72)}
 .podium .mine{background:rgba(var(--tint),.72);box-shadow:inset 0 0 0 1.5px #ffffffb0}
@@ -287,4 +288,4 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 #start{padding:22px 18px 14px;border-radius:34px;background:rgba(var(--tint),.8);box-shadow:var(--shine)}
 .hero .ring{border-radius:50%;background:radial-gradient(closest-side,rgba(var(--tint),.8) 94%,transparent 95%)}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
-@media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt,.day),.bubble,#say textarea,#start{background-color:rgb(var(--tint))}.own .bubble{background:#0a66d6}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt,.gamecard),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
