@@ -14,7 +14,7 @@ const ERR = {
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
-  kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.',
+  kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
@@ -289,14 +289,17 @@ setInterval(measure, 30000);
 async function body() {
   let b; try { b = await api('body', { p_token: token() }); } catch (e) { return toast(say(e)); }
   open(`<div class="top"><h2>Promille genauer</h2><button data-do="close">Abbrechen</button></div>
-    <p class="dim">Beides ist freiwillig. In der App sieht deine Angaben niemand außer dir, auch Tom nicht. Die anderen sehen nur den geschätzten Promillewert.</p>
+    <p class="dim">Alles ist freiwillig. In der App sieht deine Angaben niemand außer dir, auch Tom nicht. Die anderen sehen nur den geschätzten Promillewert.</p>
     ${b.hidden ? '<p>Du hast schon etwas angegeben. Zu deinem Schutz steht es nur auf dem Handy, auf dem du es eingetragen hast. Du kannst es hier neu eintragen oder löschen.</p>' : ''}
     <label>Gewicht in kg<input type="text" id="b-kg" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Keine Angabe" value="${b.kg || ''}"></label>
-    <div class="stack tight"><span id="b-l">Geschlecht</span><div class="seg three" role="group" aria-labelledby="b-l">${[['', 'Keine Angabe'], ['w', 'Frau'], ['m', 'Mann']].map(([v, t]) => `<button data-do="sex" data-v="${v}" aria-pressed="${(b.sex || '') === v}">${t}</button>`).join('')}</div></div>
+    <label>Größe in cm<input type="text" id="b-cm" inputmode="decimal" maxlength="4" autocomplete="off" placeholder="Keine Angabe" value="${b.cm || ''}"></label>
+    <div class="stack tight"><span id="b-l">Geschlecht</span><div class="seg three" id="b-sex" role="group" aria-labelledby="b-l">${[['', 'Keine Angabe'], ['w', 'Frau'], ['m', 'Mann']].map(([v, t]) => `<button data-do="sex" data-v="${v}" aria-pressed="${(b.sex || '') === v}">${t}</button>`).join('')}</div></div>
+    <div class="stack tight"><span id="b-f">Wie viel hast du heute gegessen?</span><div class="seg three food" id="b-food" role="group" aria-labelledby="b-f">${[[1, 'Kaum was'], [2, 'Normal'], [3, 'Viel']].map(([v, t]) => `<button data-do="sex" data-v="${v}" aria-pressed="${(b.food || 2) === v}"><b>${v}</b>${t}</button>`).join('')}</div>
+    <p class="small dim">Gilt nur für heute. Morgen ab 6 Uhr steht es wieder auf 2.</p></div>
     <p class="err" id="b-err" role="alert"></p><button class="go" data-do="bodysave">Speichern</button>${b.set ? '<button class="link" data-do="bodydel">Meine Angaben löschen</button>' : ''}`);
 }
-async function bodysave(kg, sex, msg) {
-  try { await api('body_set', { p_token: token(), p_kg: kg, p_sex: sex }); level.key = ''; sheet.close(); measure(); toast(msg); }
+async function bodysave(v, msg) {
+  try { await api('body_set', { p_token: token(), p_kg: null, p_sex: null, p_cm: null, p_food: null, ...v }); level.key = ''; sheet.close(); measure(); toast(msg); }
   catch (e) { $('#b-err').textContent = say(e); }
 }
 
@@ -309,7 +312,7 @@ function profile(id) {
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
-    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
+    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
     ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
@@ -1335,9 +1338,13 @@ const DO = {
   },
   comments, week: showWeek, body,
   uncomment: v => { const c = under.list?.find(c => c.id === v), id = under.id; if (c) ask('Kommentar löschen?', `„${c.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('uncomment', { p_token: token(), p_id: v }); await sync(true); setTimeout(comments, 0, id); }); },
-  sex: (v, b) => sheet.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)),
-  bodysave: () => { const t = $('#b-kg').value.trim(); if (t && !/^\d{2,3}$/.test(t)) { $('#b-err').textContent = ERR.gewicht; return; } bodysave(t ? +t : null, sheet.querySelector('.seg [aria-pressed=true]').dataset.v || null, 'Gespeichert'); },
-  bodydel: () => bodysave(null, null, 'Deine Angaben sind gelöscht'),
+  sex: (v, b) => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)),
+  bodysave: () => {
+    const kg = $('#b-kg').value.trim(), raw = $('#b-cm').value.trim().replace(',', '.'), cm = /^[12]\.\d{1,2}$/.test(raw) ? Math.round(raw * 100) : raw, pick = s => $(`${s} [aria-pressed=true]`).dataset.v;
+    const bad = kg && !/^\d{2,3}$/.test(kg) ? 'gewicht' : cm && !/^\d{3}$/.test(cm) ? 'groesse' : ''; if (bad) { $('#b-err').textContent = ERR[bad]; return; }
+    bodysave({ p_kg: kg ? +kg : null, p_cm: cm ? +cm : null, p_sex: pick('#b-sex') || null, p_food: +pick('#b-food') }, 'Gespeichert');
+  },
+  bodydel: () => bodysave({}, 'Deine Angaben sind gelöscht'),
   del: v => ask('Getränk löschen?', 'Das Foto und die Punkte dafür verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
