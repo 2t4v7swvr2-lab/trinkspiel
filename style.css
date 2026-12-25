@@ -427,5 +427,3 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .marken em{margin-top:auto;padding-top:10px;font-style:normal;font-size:15px;font-weight:600;color:var(--dim)}
 .marken .da em{color:#7be495}
 @media(max-width:359px){.korken{gap:10px;padding-right:14px}.korken .kork{width:42px;height:42px}.korken .kork+.kork{margin-left:-28px}}
-textarea{width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--glass);color:var(--dim);border:0;border-radius:20px;padding:14px}
-a.go{display:grid;place-items:center;text-decoration:none}
