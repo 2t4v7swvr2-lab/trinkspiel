@@ -20,6 +20,16 @@ const ERR = {
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
 
+// ---------- Hintergrund je nach Tageszeit ----------
+// 6 bis 18 Uhr Biergarten, 18 bis 22 Uhr Sonnenuntergang, 22 bis 6 Uhr Neon-Bar (Uhr des Handys)
+function daytime() {
+  const h = new Date().getHours(), z = h >= 6 && h < 18 ? 'tag' : h >= 18 && h < 22 ? 'abend' : 'nacht', el = document.documentElement;
+  if (el.dataset.zeit === z) return;
+  el.dataset.zeit = z; $('meta[name=theme-color]').content = { tag: '#2c300f', abend: '#1a1136', nacht: '#120b1d' }[z];
+}
+daytime(); setInterval(daytime, 20000);
+document.addEventListener('visibilitychange', () => document.hidden || daytime());
+
 // ---------- Speicher & Server ----------
 const load = () => { try { return JSON.parse(localStorage.deckel) || []; } catch { return []; } };
 let runs = load();                       // [{token, name}], die erste ist die aktive Runde
