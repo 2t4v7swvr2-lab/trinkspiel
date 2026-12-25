@@ -68,6 +68,10 @@ header h1{flex:1;font-size:34px;overflow-wrap:anywhere}
 .sums div+div{border-left:1px solid var(--line)}
 .sums dd{margin:0;font-size:36px}
 .sums dt{color:var(--dim);font-size:14px}
+.permil{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;margin:0 0 16px;padding:16px 20px;background:var(--glass);box-shadow:var(--shine);border-radius:30px}
+.permil span{font-weight:600}
+.permil b{font-size:30px}
+.permil small{grid-column:1/-1;color:var(--dim);font-size:14px;line-height:1.35}
 .tiles{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .tiles li{display:grid;justify-items:center;align-content:start;gap:3px;padding:14px 4px 12px;background:var(--glass);box-shadow:var(--shine);border-radius:24px;text-align:center}
 .tiles svg{width:46px;height:46px}

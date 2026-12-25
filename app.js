@@ -156,6 +156,29 @@ function counts(p) {
   for (const d of S.feed) if (d.player === p.id && (!from || new Date(d.at) >= new Date(from))) n[d.kind] = (n[d.kind] || 0) + 1;
   return n;
 }
+// Grobe Schätzung nach Widmark mit Durchschnittswerten: Gramm Alkohol je Getränk, 75 kg, Abbau 0,15 ‰ je Stunde
+const GRAMS = { bier: 20, radler: 10, wein: 19, sekt: 9, shot: 6, longdrink: 13, cocktail: 16, anderes: 12, wasser: 0 };
+function grams(d) {
+  const x = extra(d.kind), base = KINDS[d.kind] ? d.kind : x?.icon || 'anderes', t = `${x?.name || ''} ${d.label || ''}`.toLowerCase();
+  if (/alkoholfrei|0[,.]0/.test(t)) return 0;
+  if (/glühwein/.test(t)) return /mit sch/.test(t) ? 21 : 15;
+  if (base === 'bier' || base === 'radler') {
+    const l = /maß/.test(t) ? 1 : +(t.match(/\b[01][,.]\d+/)?.[0].replace(',', '.') || 0);
+    if (l) return GRAMS[base] * l / .5;
+  }
+  return GRAMS[base] ?? 12;
+}
+function promille(id, now = Date.now()) {       // zählt auch Restalkohol vom Vortag mit
+  let c = 0, last = 0;
+  for (const d of S.feed.filter(d => d.player === id).sort((a, b) => new Date(a.at) - new Date(b.at))) {
+    const at = Math.min(new Date(d.at).getTime(), now);
+    c = Math.max(0, c - .15 * (at - last) / 36e5) + grams(d) * .9 / 49; last = at;
+  }
+  return Math.max(0, c - .15 * (now - last) / 36e5);
+}
+const permil = id => `ca. ${promille(id).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ‰`;
+setInterval(() => { const e = $('#permil'); if (e && S) e.textContent = permil(e.dataset.id); }, 30000);
+
 function profile(id) {
   const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
   const back = who ? `<button class="pill back" data-do="tab" data-v="${tab === 'chat' ? 'chat' : 'rang'}">‹ ${tab === 'chat' ? 'Chat' : 'Rangliste'}</button>` : '';
@@ -165,6 +188,7 @@ function profile(id) {
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(id)}</b><small>Grob geschätzt für 75 kg, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
     ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}`;
