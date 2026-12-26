@@ -1189,14 +1189,19 @@ sheet.addEventListener('close', () => { if (!sheet.classList.contains('cn')) ret
 
 // ---------- Getränk eintragen ----------
 let draft = null;
-async function shrink(file) {
+// Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
+// Deshalb gibt es einen eigenen Selfie-Knopf, dessen Bilder zurückgespiegelt werden. Andere Handys machen das je nach Kamera-App verschieden.
+const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const selfie = input => IPHONE && input === cam && cam.getAttribute('capture') === 'user';
+const mirror = (x, w) => { x.translate(w, 0); x.scale(-1, 1); };
+async function shrink(file, flip) {
   const url = URL.createObjectURL(file), img = new Image();
   try {
     img.src = url; await img.decode();
     for (const [side, q] of [[1000, .7], [900, .6], [720, .55], [560, .5]]) {
       const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); if (flip) mirror(x, c.width); x.drawImage(img, 0, 0, c.width, c.height);
       const d = c.toDataURL('image/jpeg', q);
       if (d.length < 200000) return d;
     }
@@ -1204,34 +1209,40 @@ async function shrink(file) {
   throw new Error('foto');
 }
 let forFace = false;
-async function square(file) {            // mittig quadratisch zuschneiden
+async function square(file, flip) {            // mittig quadratisch zuschneiden
   const url = URL.createObjectURL(file), img = new Image();
   try {
     img.src = url; await img.decode();
     const w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 320;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 320, 320);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); if (flip) mirror(x, 320); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 320, 320);
     for (const q of [.82, .65, .45]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 90000) return d; }
   } catch {} finally { URL.revokeObjectURL(url); }
   throw new Error('foto');
 }
 async function picked(ev) {
-  const f = ev.target.files[0]; ev.target.value = ''; if (!f || !S) return;
+  const f = ev.target.files[0], flip = selfie(ev.target); ev.target.value = ''; if (!f || !S) return;
   if (forFace) {
-    try { const d = await square(f); toast('Profilbild wird gespeichert …'); await api('avatar_set', { p_token: token(), p_photo: d }); sheet.close(); await sync(true); toast('Profilbild gespeichert'); }
+    try { const d = await square(f, flip); toast('Profilbild wird gespeichert …'); await api('avatar_set', { p_token: token(), p_photo: d }); sheet.close(); await sync(true); toast('Profilbild gespeichert'); }
     catch (e) { toast(say(e)); }
     return;
   }
-  try { const photo = await shrink(f); draft = { id: draft?.id || uuid(), photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
+  try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), file: f, flip, photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
   catch { toast(ERR.foto); }
 }
 const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join(''); };
 function drink() {
   open(`<div class="top"><h2>Was ist das?</h2><button data-do="close">Abbrechen</button></div>
-    <img class="shot" id="shot" alt="Dein Foto">
+    <div class="shotbox"><img class="shot" id="shot" alt="Dein Foto"><button data-do="flip">${line('<path d="M14 4v20" stroke-dasharray="2.500 4"/><path d="M10 8v12H3.500zM18 8v12h6.500z"/>')}Spiegeln</button></div>
     <div class="kinds">${kinds().map(k => `<button data-do="kind" data-v="${esc(k)}" aria-pressed="${draft.kind === k}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k])}</small></button>`).join('')}</div>
     <label>Genauer (freiwillig)<input type="text" id="d-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
     <p class="err" id="d-err" role="alert"></p><button class="go" id="d-go" data-do="send"></button><button class="link" data-do="again">Neues Foto</button>`);
   $('#shot').src = draft.photo; $('#d-label').value = draft.label; ready();
+}
+async function flip(v, b) {
+  const d = draft; b.disabled = true;
+  try { const photo = await shrink(d.file, !d.flip); d.flip = !d.flip; d.photo = photo; if (draft === d && $('#shot')) $('#shot').src = photo; }
+  catch { toast(ERR.foto); }
+  b.disabled = false;
 }
 const pt = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
@@ -1320,11 +1331,11 @@ const DO = {
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
   stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
-  shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Kamera öffnen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
-  cam: () => cam.click(), gal: () => gal.click(),
+  shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam" data-v="environment">Kamera öffnen</button><button class="alt" data-do="cam" data-v="user">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
+  cam: v => { if (v) cam.setAttribute('capture', v); cam.click(); }, gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay,
+  send, flip, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
