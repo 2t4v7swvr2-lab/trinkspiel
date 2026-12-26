@@ -1189,10 +1189,9 @@ sheet.addEventListener('close', () => { if (!sheet.classList.contains('cn')) ret
 
 // ---------- Getränk eintragen ----------
 let draft = null;
-// Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
-// Deshalb gibt es einen eigenen Selfie-Knopf, dessen Bilder zurückgespiegelt werden. Andere Handys machen das je nach Kamera-App verschieden.
+// Kamera des Handys (nur Ersatz, siehe unten): Das iPhone zeigt Selfies wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu.
+// Andere Handys machen das je nach Kamera-App verschieden.
 const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const selfie = input => IPHONE && input === cam && cam.getAttribute('capture') === 'user';
 const mirror = (x, w) => { x.translate(w, 0); x.scale(-1, 1); };
 async function shrink(file, flip) {
   const url = URL.createObjectURL(file), img = new Image();
@@ -1219,30 +1218,24 @@ async function square(file, flip) {            // mittig quadratisch zuschneiden
   } catch {} finally { URL.revokeObjectURL(url); }
   throw new Error('foto');
 }
-async function picked(ev) {
-  const f = ev.target.files[0], flip = selfie(ev.target); ev.target.value = ''; if (!f || !S) return;
+function picked(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f && S) take(f, IPHONE && ev.target === cam); }
+async function take(f, flip) {
   if (forFace) {
     try { const d = await square(f, flip); toast('Profilbild wird gespeichert …'); await api('avatar_set', { p_token: token(), p_photo: d }); sheet.close(); await sync(true); toast('Profilbild gespeichert'); }
     catch (e) { toast(say(e)); }
     return;
   }
-  try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), file: f, flip, photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
+  try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
   catch { toast(ERR.foto); }
 }
 const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join(''); };
 function drink() {
   open(`<div class="top"><h2>Was ist das?</h2><button data-do="close">Abbrechen</button></div>
-    <div class="shotbox"><img class="shot" id="shot" alt="Dein Foto"><button data-do="flip">${line('<path d="M14 4v20" stroke-dasharray="2.500 4"/><path d="M10 8v12H3.500zM18 8v12h6.500z"/>')}Spiegeln</button></div>
+    <img class="shot" id="shot" alt="Dein Foto">
     <div class="kinds">${kinds().map(k => `<button data-do="kind" data-v="${esc(k)}" aria-pressed="${draft.kind === k}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k])}</small></button>`).join('')}</div>
     <label>Genauer (freiwillig)<input type="text" id="d-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
     <p class="err" id="d-err" role="alert"></p><button class="go" id="d-go" data-do="send"></button><button class="link" data-do="again">Neues Foto</button>`);
   $('#shot').src = draft.photo; $('#d-label').value = draft.label; ready();
-}
-async function flip(v, b) {
-  const d = draft; b.disabled = true;
-  try { const photo = await shrink(d.file, !d.flip); d.flip = !d.flip; d.photo = photo; if (draft === d && $('#shot')) $('#shot').src = photo; }
-  catch { toast(ERR.foto); }
-  b.disabled = false;
 }
 const pt = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
@@ -1258,6 +1251,57 @@ async function send() {
     if (d.kind !== 'wasser') api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Trink auch mal ein Wasser und mach eine Pause.'); }).catch(() => {});
   } catch (e) { if (draft === d && sheet.open) { $('#d-err').textContent = say(e); ready(); } }
 }
+
+// ---------- Eigene Kamera ----------
+// Apples Kameraansicht zeigt das Selfie vor „Foto benutzen“ seitenverkehrt, und das lässt sich nicht ändern. Darum nimmt die App selbst auf:
+// Vorschau, fertiges Bild und gespeichertes Foto sind gleich. Startet die Kamera nicht (auf dem Home-Bildschirm kommt das bei iOS vor), hilft die Kamera des Handys.
+let lens = null, lensRun = 0, lensWay = 'user', shotBlob = null, shotUrl = '';
+function lensStop() { lensRun++; lens?.getTracks().forEach(t => t.stop()); lens = null; }
+const TURN = line('<path d="M5 12a9.500 9.500 0 0 1 17-3.500M23 16a9.500 9.500 0 0 1-17 3.500"/><path d="M22.500 3.500v5h-5M5.500 24.500v-5h5"/>');
+function lensOpen(way = 'user') {
+  lensWay = way; if (!navigator.mediaDevices?.getUserMedia) return lensFail();
+  open(`<div class="top"><h2>Selfie</h2><button data-do="close">Abbrechen</button></div>
+    <div class="lens"><video id="lens" playsinline muted autoplay></video></div>
+    <div class="trig"><span></span><button class="snap" id="snap" data-do="snap" aria-label="Foto aufnehmen" disabled></button><button class="lensturn" data-do="turn" aria-label="Kamera wechseln">${TURN}</button></div>
+    <button class="link" data-do="cam">Klappt nicht? Handy-Kamera nehmen</button>`);
+  lensStart();
+}
+async function lensStart() {
+  lensStop(); const run = lensRun, v = $('#lens'); let t;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: lensWay, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    if (run !== lensRun) return s.getTracks().forEach(t => t.stop());
+    lens = s; const real = s.getVideoTracks()[0].getSettings().facingMode; if (real) lensWay = real;
+    v.classList.toggle('mirror', lensWay !== 'environment'); v.srcObject = s;
+    await Promise.race([new Promise(ok => { v.onloadeddata = ok; v.play().catch(() => {}); }), new Promise((_, no) => { t = setTimeout(no, 6000, new Error('kamera')); })]);
+    if (run !== lensRun) return;
+    if (v.videoWidth > v.videoHeight && innerHeight > innerWidth) throw new Error('kamera');      // Bild liegt auf der Seite
+    $('#snap').disabled = false;
+  } catch { if (run === lensRun) lensFail(); } finally { clearTimeout(t); }
+}
+function lensFail() {
+  open(`<div class="top"><h2>Selfie</h2><button data-do="close">Abbrechen</button></div>
+    <p>Die Kamera in der App startet gerade nicht. Erlaube den Zugriff, wenn dein Handy danach fragt, oder nimm die Kamera deines Handys.</p>
+    <button class="go" data-do="cam">Handy-Kamera öffnen</button><button class="alt" data-do="lens">Noch mal versuchen</button>`);
+}
+function snap() {
+  const v = $('#lens'), w = v.videoWidth, h = v.videoHeight; if (!w) return;
+  // genau der Ausschnitt, den die Vorschau zeigt (3:4)
+  const cw = Math.round(Math.min(w, h * .75)), ch = Math.round(Math.min(h, w / .75)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = cw; c.height = ch;
+  if (lensWay !== 'environment') mirror(x, cw);
+  x.drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch); $('#snap').disabled = true;
+  const run = lensRun;
+  c.toBlob(b => {
+    if (run !== lensRun || !sheet.open) return;
+    if (!b) return lensFail();
+    open(`<div class="top"><h2>Selfie</h2><button data-do="close">Abbrechen</button></div><div class="lens"><img id="taken" alt="Dein Selfie"></div>
+      <button class="go" data-do="use">Bild benutzen</button><button class="alt" data-do="lens">Wiederholen</button>`);
+    shotBlob = b; $('#taken').src = shotUrl = URL.createObjectURL(b);
+  }, 'image/jpeg', .92);
+}
+function lensDrop() { lensStop(); shotBlob = null; if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = ''; }
+sheet.addEventListener('close', lensDrop);
+document.addEventListener('visibilitychange', () => { if (!$('#lens')) return; if (document.hidden) { lensStop(); $('#snap').disabled = true; } else lensStart(); });
 
 // ---------- Runde ----------
 const base = () => location.origin + location.pathname;
@@ -1306,7 +1350,7 @@ function form(title, text, label, attrs, yes, run) {
   $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
 }
 const speaker = on => line(`<path d="M5 11v6h4l6 5V6l-6 5z"/>${on ? '<path d="M19 10.500c1.800 2 1.800 5 0 7M22 7.500c3.600 3.700 3.600 9.300 0 13"/>' : '<path d="M19 11l6 6M25 11l-6 6"/>'}`);
-function open(html, cls = '', scene = '') { onHome = false; if (cls.startsWith('game')) html = `<button class="ton" data-do="ton" aria-label="Töne ${TON.on ? 'ausschalten' : 'einschalten'}">${speaker(TON.on)}</button>${html}`; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function open(html, cls = '', scene = '') { onHome = false; lensDrop(); if (cls.startsWith('game')) html = `<button class="ton" data-do="ton" aria-label="Töne ${TON.on ? 'ausschalten' : 'einschalten'}">${speaker(TON.on)}</button>${html}`; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
@@ -1325,17 +1369,18 @@ const DO = {
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
-  face: () => { forFace = true; cam.setAttribute('capture', 'user'); const p = S.players.find(p => p.id === S.me);
-    open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
+  face: () => { forFace = true; const p = S.players.find(p => p.id === S.me);
+    open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="lens">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
   stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
-  shoot: () => { forFace = false; cam.setAttribute('capture', 'environment'); draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam" data-v="environment">Kamera öffnen</button><button class="alt" data-do="cam" data-v="user">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
-  cam: v => { if (v) cam.setAttribute('capture', v); cam.click(); }, gal: () => gal.click(),
-  again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
+  shoot: () => { forFace = false; draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="lens">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
+  cam: () => { lensStop(); cam.click(); }, lens: () => lensOpen(), snap, turn: () => lensOpen(lensWay === 'environment' ? 'user' : 'environment'),
+  use: (v, b) => { if (shotBlob) { b.disabled = true; take(shotBlob).finally(() => { b.disabled = false; }); } }, gal: () => gal.click(),
+  again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? lensOpen() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, flip, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay,
+  send, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
@@ -1386,7 +1431,7 @@ const DO = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
 document.addEventListener('submit', e => { if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else if (e.target.id === 'g-form') { e.preventDefault(); play('guest'); } else submit(e); });
-cam.addEventListener('change', picked); gal.addEventListener('change', picked);
+cam.addEventListener('change', picked); cam.addEventListener('cancel', () => $('#lens') && lensStart()); gal.addEventListener('change', picked);
 
 // Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
