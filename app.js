@@ -131,6 +131,10 @@ const MASS = '<svg class="glass" viewBox="480 446 640 724" aria-hidden="true"><p
 // Die ersten drei auf dem Treppchen, die 3D-Bilder dazu stehen in style.css. Bei Gleichstand teilen sie sich Stufe und Glas.
 const podium = (top, ps = S.players, one = 'Punkt', more = 'Punkte', key = 'data-pts') => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p, ps)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p, ps)}: ${esc(p.name)}, ${p.points} ${p.points === 1 ? one : more}. Profil ansehen">
     <span class="stufe"></span>${disc(p)}<span class="plinth"><b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts" ${key}="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
+// Alle ab Platz 4, für Getränke und Spiele gleich
+const reihen = (rest, ps, count, one, more, key) => `<ol class="board ${fresh ? 'in' : ''}">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''} ${p.points ? '' : 'null'}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="rank">${rank(p, ps)}</span>${disc(p)}<span class="wer"><b>${esc(p.name)}</b>
+      <span class="small dim">${count(p)}</span></span>
+      <span class="wert"><span class="num pts" ${key}="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? one : more}</small></span></li>`).join('')}</ol>`;
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
@@ -163,9 +167,7 @@ function board() {
   if (boardOf === 'spiele' && !resOff) return which() + gameBoard();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
   return which() + weekCard() + seg() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    (rest.length ? `<ol class="board">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
-      <span class="small dim">${p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`}</span></span>
-      <span class="num pts" data-pts="${esc(p.id)}">${p.points}</span></li>`).join('')}</ol>` : '') +
+    (rest.length ? reihen(rest, ps, p => p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`, 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
 }
 
@@ -196,8 +198,7 @@ function gameBoard() {
   const top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p) && p.games);
   const best = TITLES.map(([k, ...t]) => { const n = Math.max(0, ...S.players.map(p => of(p)[k] || 0)); return [...t, n, n ? S.players.filter(p => of(p)[k] === n) : []]; });
   return `${seg()}<div class="${now ? '' : 'stale'}">${top.length ? podium(top, ps, 'Sieg', 'Siege', 'data-wins') : `<div class="empty stack"><h2>Noch keine Siege</h2><p class="dim">Spielt „Finde den Lügner“ oder Busfahrer, dann füllt sich das Treppchen.</p></div>`}
-    ${rest.length ? `<ol class="board">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="num rank">${rank(p, ps)}</span>${disc(p)}<span><b>${esc(p.name)}</b>
-      <span class="small dim">${p.games === 1 ? '1 Partie' : `${p.games} Partien`}</span></span><span class="num pts">${p.points}</span></li>`).join('')}</ol>` : ''}
+    ${rest.length ? reihen(rest, ps, p => p.games === 1 ? '1 Partie' : `${p.games} Partien`, 'Sieg', 'Siege', 'data-wins') : ''}
     <h3 class="titel-kopf">Titel</h3><ul class="titel">${best.map(([name, why, art, n, who]) => `<li class="${n ? '' : 'frei'}"><i aria-hidden="true">${art}</i><span><b>${name}</b><small>${why}</small><span class="wer">${n ? `${who.slice(0, 3).map(disc).join('')}<em>${names((who.length > 3 ? who.slice(0, 2) : who).map(p => esc(p.name)).concat(who.length > 3 ? [`${who.length - 2} andere`] : []))}</em>` : 'Noch frei'}</span></span>${n ? `<strong class="num">${n}×</strong>` : ''}</li>`).join('')}</ul>
     <details class="regeln"><summary>So wird gezählt</summary><p><b>Finde den Lügner:</b> Ein Lügner gewinnt, wenn er nicht erwischt wird. Werden alle Lügner erwischt, gewinnen alle Ehrlichen.</p><p><b>Busfahrer:</b> Es gewinnt, wer nach der Pyramide die wenigsten Karten hat, bei Gleichstand mehrere. Wer fährt, gewinnt nie.</p><p><b>Picolo:</b> Hier gibt es keine Siege, nur den Titel Pechvogel.</p><p>Leute ohne die App zählen nicht mit. Die Getränke-Punkte bleiben davon unberührt.</p></details></div>`;
 }

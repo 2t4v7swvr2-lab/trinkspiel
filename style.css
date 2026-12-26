@@ -88,11 +88,24 @@ body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),v
 .fly svg{display:block;width:100%}
 .confetti{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .remove{margin-top:14px;color:#ff8f8a}
-.board{list-style:none;margin:16px 0 0;padding:4px 0;background:var(--glass);box-shadow:var(--shine);border-radius:30px;overflow:hidden}
-.board li{display:grid;grid-template-columns:22px 46px 1fr auto;gap:12px;align-items:center;padding:12px 18px 12px 14px;position:relative}
-.board li+li::before{content:"";position:absolute;top:0;left:104px;right:0;border-top:1px solid var(--line)}
-.board .open{position:absolute;inset:0;width:100%}
+/* Rangliste ab Platz 4: eine Karte je Person, Zahlen in der Schrift vom Podium */
+.board{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.board li{position:relative;display:grid;align-items:center;grid-template-columns:28px 48px minmax(0,1fr) auto;gap:12px;padding:11px 18px 11px 12px;border-radius:24px;background:linear-gradient(180deg,#ffffff12,#ffffff05),rgba(var(--tint),.84);box-shadow:inset 0 0 0 1px #ffffff17,0 3px 10px #0003}
+.board .open{position:absolute;inset:0;width:100%;border-radius:inherit}
 .board .open:active{transform:none;background:rgba(255,255,255,.1)}
+.board .rank{text-align:center;font:400 21px/1 Siegerschrift,var(--font);letter-spacing:0;color:var(--dim)}
+.board .disc{width:48px;height:48px;box-sizing:border-box;padding:2px;background:linear-gradient(145deg,#f3f1ec,#8d8a86 45%,#d9d6d0 70%,#76736f)}
+.board .wer{display:grid;gap:1px;min-width:0}
+.board b{font-weight:600;overflow-wrap:anywhere;font-size:17px;line-height:1.25}
+.board .wert{display:grid;justify-items:center;gap:3px;min-width:52px}
+.board .pts{font:400 27px/1 Siegerschrift,var(--font);letter-spacing:0}
+.board small{font-size:12px;line-height:1.1;color:var(--dim)}
+.board li.me{background:linear-gradient(180deg,#f6ab1d2e,#f6ab1d14),rgba(var(--tint),.84);box-shadow:inset 0 0 0 1.5px #f3b64a8c,0 3px 10px #0003}
+.board li.me b::after{content:"Du";display:inline-block;margin-left:7px;padding:2px 8px;border-radius:9px;background:#f3b64a;color:#2e1a02;font-size:12px;font-weight:700;line-height:1.2;vertical-align:2px}
+.board li.null :is(.rank,.pts){opacity:.55}
+@media(max-width:359px){.board li{gap:8px;padding-right:14px}}
+.board.in li{animation:rauf .5s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:.3s}
+@media(prefers-reduced-transparency:reduce){.board li{background:rgb(var(--tint))}}
 .back{margin-bottom:14px}
 .person{display:flex;align-items:center;gap:16px;margin:4px 4px 20px}
 .person .disc{width:92px;height:92px;flex:none}
@@ -118,10 +131,6 @@ body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),v
 .tiles small{color:var(--dim);font-size:13px}
 .tiles .zero svg,.tiles .zero .num{opacity:.35}
 .person h2{font-size:32px;overflow-wrap:anywhere}
-.board .rank{font-size:17px;color:var(--dim);text-align:center}
-.board b{display:block;font-weight:600;overflow-wrap:anywhere}
-.board .pts{font-size:26px}
-.board li.me b::after{content:" (du)";color:var(--dim);font-weight:400}
 .kick{display:grid;place-items:center;width:44px}
 .kick svg{width:24px;height:24px}
 .board+.alt{margin-top:14px}
@@ -364,7 +373,7 @@ details p{margin:0 0 14px}
 button{-webkit-user-select:none;user-select:none}
 
 /* Glas über dem Hintergrundbild. Weichzeichner nur dort, wo wenige Flächen auf einmal zu sehen sind. */
-#app :is(.board,.sums,.permil,.tiles li,.alt){background-color:rgba(var(--tint),.76)}
+#app :is(.sums,.permil,.tiles li,.alt){background-color:rgba(var(--tint),.76)}
 #app :is(.seg,.pill){background-color:rgba(var(--tint),.6);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
 nav div{background:rgba(var(--tint),.76)}
 /* Text, der sonst direkt auf dem Bild stünde, bekommt eine eigene dunkle Fläche */
@@ -376,7 +385,7 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 #start{padding:22px 18px 14px;border-radius:34px;background:rgba(var(--tint),.8);box-shadow:var(--shine)}
 .hero .ring{border-radius:50%;background:radial-gradient(closest-side,rgba(var(--tint),.8) 94%,transparent 95%)}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}}
-@media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.board,.sums,.permil,.tiles li,.alt),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#app :is(.seg,.pill,.sums,.permil,.tiles li,.alt),#start{background-color:rgb(var(--tint))}#app .seg,#app .pill,nav div,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}nav div,dialog,dialog.single{background:#1e1e25;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Spiele-Rangliste */
 .seg.two{grid-template-columns:repeat(2,1fr);margin-bottom:10px}
