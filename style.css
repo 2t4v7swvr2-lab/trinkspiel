@@ -10,9 +10,9 @@ body{margin:0;color:var(--ink);font:17px/1.42 var(--font);letter-spacing:-.01em;
 body::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-1;background:var(--bg) var(--pic) center top/cover no-repeat}
 /* Hintergrund je nach Tageszeit, app.js setzt data-zeit. --tint färbt das dunkle Glas passend ein. */
 :root{--tint:12,7,24}
-[data-zeit=tag]{--bg:#4a2a10;--tint:36,17,4;--dim:#f0d9bb;--pic:url(hintergrund-tag.webp)}
-[data-zeit=abend]{--bg:#2a1236;--tint:28,10,34;--dim:#e6cbdc;--pic:url(hintergrund-abend.webp)}
-[data-zeit=nacht]{--bg:#120b1d;--tint:12,7,24;--dim:#cbc3e0;--pic:url(hintergrund-nacht.webp)}
+[data-zeit=tag]{--bg:#4a2a10;--tint:36,17,4;--dim:#f0d9bb;--pic:url(hintergrund-tag.webp?v=38)}
+[data-zeit=abend]{--bg:#2a1236;--tint:28,10,34;--dim:#e6cbdc;--pic:url(hintergrund-abend.webp?v=38)}
+[data-zeit=nacht]{--bg:#120b1d;--tint:12,7,24;--dim:#cbc3e0;--pic:url(hintergrund-nacht.webp?v=38)}
 h1,h2,h3,.num{font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:0;text-wrap:balance}
 .num{font-variant-numeric:tabular-nums}
 p{margin:0}

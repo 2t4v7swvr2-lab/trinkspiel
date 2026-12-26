@@ -43,7 +43,7 @@ dialog.game[data-scene=stadt]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#dcdcf4
 dialog.game[data-scene=strasse]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#e6e6f4;--tint:16,16,48;background:#34363f url(bild-strasse.svg) center/cover}
 dialog.game[data-scene=panne]{--dim:#e6e6ee;--glass:#12131a;--glass2:#3b3e4a;--tint:20,20,26;background:repeating-linear-gradient(125deg,#111 0 22px,#fc0 22px 44px) top/100% calc(20px + var(--st)) no-repeat,linear-gradient(#fc0 0 430px,#111 430px 440px,#2b2d36 440px)}
 dialog.game[data-scene=bier]{--dim:#2b1608;--ink:#2b1608;--glass:#fff3d9;--glass2:#fff3d9;--line:#2b160826;--shine:0 4px 10px #50230038;--tint:43,22,8;background:url(bild-schaum.svg) top/100% calc(238px + var(--st)) no-repeat,radial-gradient(circle,#ffe2a0 0 3px,#0000 3.500px) 12px 20px/64px 90px,radial-gradient(circle,#ffe2a0 0 4.500px,#0000 5px) 40px 70px/110px 130px,linear-gradient(90deg,#f6a51c 0 78%,#e99615 78%)}
-dialog.game[data-scene=bar]{--glass:#1a0d24d9;--glass2:#1a0d24e6;--dim:#e3dcf2;--tint:12,7,24;background:linear-gradient(#0c071e59,#0c071e59),#120b1d url(hintergrund-nacht.webp) center top/cover}
+dialog.game[data-scene=bar]{--glass:#1a0d24d9;--glass2:#1a0d24e6;--dim:#e3dcf2;--tint:12,7,24;background:linear-gradient(#0c071e80,#0c071e80),#120b1d url(hintergrund-nacht.webp?v=38) center top/cover}
 dialog.game[data-scene=pinnwand]{--tint:40,18,4;--dim:#2a1204;background:#b5804a url(bild-kork.svg);box-shadow:inset 0 0 0 8px #5f3214}
 dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#4a3d2c;--glass:#fff8e6;--glass2:#fff8e6;--line:#2a1a1226;--shine:0 3px 8px #0003;--tint:23,23,27;background:repeating-linear-gradient(#0000 0 54px,#8d836f 54px 57px,#0000 57px 111px,#8d836f 111px 112px) #d9d0bd}
 .game :is(.list,.turns,details){border-radius:20px}
