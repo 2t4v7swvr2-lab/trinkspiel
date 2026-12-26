@@ -1,0 +1,50 @@
+/* Knöpfe wie Apples Liquid Glass, außer in den laufenden Spielen (.game). Wird nach style.css und spiele.css geladen.
+   Nur Mittel, die Safari auf dem iPhone kann. Die echte Lichtbrechung (backdrop-filter:url()) kann Safari nicht, deshalb fehlt sie.
+   Das Glas liegt in ::before, die Lichtkante in ::after. So sieht auch Glas auf Glas noch den Hintergrund. */
+:root{--g-farbe:rgba(var(--tint),.3);--g-glanz:linear-gradient(180deg,#ffffff4d,#ffffff14 38%,#ffffff05 62%,#ffffff2b);
+--g-kante:linear-gradient(155deg,#fffffff2,#ffffff59 22%,#ffffff1a 45%,#ffffff1a 58%,#ffffff66 80%,#ffffffd9);
+--g-tief:inset 0 1px 5px #ffffff4d,inset 0 -5px 10px -5px #ffffff59,0 6px 18px #00000047,0 1px 3px #0003;
+--g-warm:linear-gradient(145deg,#fa8c00eb,#f5264feb 75%)}
+#app :is(.seg,.pill,.alt),#start .go,nav div,nav [aria-current=page],nav .shoot,.seg:not(.game *) [aria-pressed=true],
+dialog:not(.game) :is(.go,.alt,.top button,.kinds button,.icons button,.step button:not(.kick)),.acts button:not(.del),.react button,#c-form button,.gamecard .go{
+ isolation:isolate;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;text-shadow:0 1px 3px #0000008c}
+#app :is(.seg,.pill,.alt),#start .go,nav div,nav .shoot,.seg:not(.game *) [aria-pressed=true],
+dialog:not(.game) :is(.go,.alt,.top button,.kinds button,.icons button,.step button:not(.kick)),.acts button:not(.del),.react button,#c-form button{position:relative}
+#app :is(.seg,.pill,.alt)::before,#start .go::before,nav div::before,nav [aria-current=page]::before,nav .shoot::before,.seg:not(.game *) [aria-pressed=true]::before,.gamecard .go::before,
+dialog:not(.game) :is(.go,.alt,.top button,.kinds button,.icons button,.step button:not(.kick))::before,.acts button:not(.del)::before,.react button::before,#c-form button::before{
+ content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:var(--g-glanz),var(--g-farbe);box-shadow:var(--g-tief);
+ -webkit-backdrop-filter:blur(5px) saturate(190%);backdrop-filter:blur(5px) saturate(190%)}
+#app :is(.seg,.pill,.alt)::after,#start .go::after,nav div::after,nav [aria-current=page]::after,nav .shoot::after,.seg:not(.game *) [aria-pressed=true]::after,
+dialog:not(.game) :is(.go,.alt,.top button,.kinds button,.icons button,.step button:not(.kick))::after,.acts button:not(.del)::after,.react button::after,#c-form button::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:1.4px;pointer-events:none;background:var(--g-kante);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* gewählter Reiter: klare Linse */
+.seg:not(.game *) [aria-pressed=true],nav [aria-current=page]{--g-farbe:#ffffff2e}
+.seg:not(.game *) button:not([aria-pressed=true]),nav button:not([aria-current=page],.shoot){color:#fff;text-shadow:0 1px 3px #0009}
+/* tagsüber ist das Bild sehr hell: Glas dunkelt etwas ab, damit weiße Schrift lesbar bleibt */
+[data-zeit=tag] #app .seg::before{-webkit-backdrop-filter:blur(5px) saturate(170%) brightness(.8);backdrop-filter:blur(5px) saturate(170%) brightness(.8)}
+[data-zeit=tag] #app .seg [aria-pressed=true]::before{-webkit-backdrop-filter:blur(5px) saturate(150%) brightness(.78);backdrop-filter:blur(5px) saturate(150%) brightness(.78)}
+/* Leiste unten: etwas dichter, weil Text darunter durchscrollt */
+nav div{--g-farbe:rgba(var(--tint),.5);--g-glanz:linear-gradient(180deg,#ffffff38,#ffffff0d 30%,#ffffff05 70%,#ffffff1f)}
+nav div::before{-webkit-backdrop-filter:blur(12px) saturate(190%);backdrop-filter:blur(12px) saturate(190%)}
+/* Wichtigster Knopf: farbiges Glas statt Weiß */
+nav .shoot,#start .go,dialog:not(.game) .go,#c-form button{--g-farbe:var(--g-warm)}
+nav .shoot::before{box-shadow:var(--g-tief),0 6px 24px #ff375f73}
+dialog:not(.game) .go:disabled{--g-farbe:#ffffff14;color:var(--dim)}
+/* Fenster: mehr vom Hintergrund zeigen, sonst hat das Glas nichts zum Durchscheinen */
+dialog:not(.game,.single){background:rgba(var(--tint),.76)}
+dialog:not(.game){--g-farbe:#ffffff14}
+dialog:not(.game) :is(.go,.alt,.top button,.kinds button,.icons button,.step button,.acts button,.react button,#c-form button,.seg button)::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.kinds,.icons) [aria-pressed=true]{--g-farbe:#ffffff42;--g-kante:linear-gradient(#fff,#fff)}
+dialog:not(.game) :is(.kinds,.icons) [aria-pressed=true]::after{padding:2.5px}
+.react [aria-pressed=true]{text-shadow:none}
+/* Spiele-Plakate */
+.gamecard .go:active{background:none}
+.p-liar .go{--g-farbe:#ffffff24}.p-cards .go{--g-farbe:#ffffff1f}.p-bus .go{--g-farbe:#ffcc0059}
+.gamecard .go::before{box-shadow:var(--g-tief),inset 0 0 0 1.2px #ffffff80}
+/* Beim Drücken wölbt sich das Glas und leuchtet */
+:is(.pill,.alt,.go,.shoot):active{transform:scale(1.04)}
+:is(.pill,.alt,.go,.shoot):active::before{filter:brightness(1.3)}
+@media(prefers-reduced-motion:reduce){:is(.pill,.alt,.go,.shoot):active{transform:none}}
+@media(prefers-reduced-transparency:reduce){:root{--g-farbe:rgb(var(--tint));--g-glanz:linear-gradient(#0000,#0000)}nav div{--g-farbe:rgb(var(--tint))}
+.gamecard .go{--g-farbe:rgb(var(--tint))}dialog:not(.game){background:rgb(var(--tint))}#app *::before,nav *::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
