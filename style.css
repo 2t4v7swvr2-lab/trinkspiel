@@ -53,35 +53,37 @@ header h1{flex:1;font-size:34px;overflow-wrap:anywhere}
 .ring{display:block;width:min(62vw,250px);margin:30px auto 30px;overflow:visible}
 .ring.in .arc{animation:arc 1.1s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes arc{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-/* Siegertreppchen mit Biergläsern */
+/* Siegertreppchen in 3D. Maße in cqw: 100cqw = Breite einer Stufe = 1,15 Einheiten im 3D-Modell */
 @font-face{font-family:Siegerschrift;src:url(schrift-alfa-slab.woff2) format("woff2");font-weight:400;font-display:swap}
-.podium{list-style:none;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;margin:26px 0 0;padding:0 5px}
-.podium li{min-width:0}
+.podium{list-style:none;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;margin:20px -16px 0;padding:0 23px 10px;overflow-x:clip}
+.podium li{min-width:0;container-type:inline-size}
 .podium li:nth-child(1){order:2;position:relative;z-index:1}
 .podium li:nth-child(2){order:1}
 .podium li:nth-child(3){order:3}
 .podium li:only-child{grid-column:2}
-.podium button{display:flex;flex-direction:column;align-items:center;width:100%;height:auto;border-radius:0}
+.podium button{position:relative;display:block;width:100%;height:var(--hoch);border-radius:0;color:var(--schrift)}
+.r1{--stufe:var(--p1);--hoch:366cqw;--bild:382.6cqw;--mitte:143.8cqw;--rund:69cqw;--schrift:#2e1a02;--glanz:#ffeba877}
+.r2{--stufe:var(--p2);--hoch:290cqw;--bild:306.1cqw;--mitte:117.3cqw;--rund:49.500cqw;--schrift:#1b1f29;--glanz:#ffffff8c}
+.r3{--stufe:var(--p3);--hoch:245cqw;--bild:260.9cqw;--mitte:99.3cqw;--rund:49.500cqw;--schrift:#2c0f03;--glanz:#ffd9bd80}
+.stufe{position:absolute;left:-50cqw;bottom:-10.4cqw;width:200cqw;height:var(--bild);background:var(--stufe) center/100% 100% no-repeat;pointer-events:none}
+.podium button::before{content:"";position:absolute;inset:auto -9cqw -7cqw;height:16cqw;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000)}
+.podium .disc{position:absolute;left:50%;bottom:var(--mitte);width:var(--rund);height:var(--rund);transform:translate(-50%,50%);box-shadow:none}
+.plinth{position:absolute;left:5cqw;right:5cqw;bottom:0;height:calc(var(--mitte) - var(--rund)/2 - 6cqw);display:flex;flex-direction:column;align-items:center;text-shadow:0 1px 0 var(--glanz)}
+.podium b{font-weight:650;font-size:13.200cqw;line-height:18cqw;box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium .r1 b{font-size:14.500cqw;line-height:19cqw;margin-top:3cqw}
+.podium .mine{margin-bottom:1.5cqw;padding:0 7cqw;border-radius:10cqw;box-shadow:inset 0 0 0 1.5px}
+.podium .num{font:400 24cqw/1 Siegerschrift,var(--font);letter-spacing:0;margin-top:1cqw}
+.podium .r1 .num{font-size:41cqw;margin-top:3cqw}
+.podium small{font-size:11.500cqw;line-height:13cqw;font-weight:650}
+.podium.in li{animation:rauf .7s cubic-bezier(.2,.9,.25,1) backwards}
+.podium.in li:nth-child(2){animation-delay:.12s}.podium.in li:nth-child(3){animation-delay:.22s}
+@keyframes rauf{from{transform:translateY(40px);opacity:0}}
+[data-zeit=tag]{--p1:url(podest-tag-1.webp?v=39);--p2:url(podest-tag-2.webp?v=39);--p3:url(podest-tag-3.webp?v=39)}
+[data-zeit=abend]{--p1:url(podest-abend-1.webp?v=39);--p2:url(podest-abend-2.webp?v=39);--p3:url(podest-abend-3.webp?v=39)}
+[data-zeit=nacht]{--p1:url(podest-nacht-1.webp?v=39);--p2:url(podest-nacht-2.webp?v=39);--p3:url(podest-nacht-3.webp?v=39)}
+/* lädt die drei Bilder schon beim Start, damit sie mit der Rangliste da sind */
+body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),var(--p2),var(--p3)}
 .glass{display:block;flex:none;filter:drop-shadow(0 4px 10px #0006)}
-.r1 .glass{width:139%}.r2 .glass{width:57%}.r3 .glass{width:46%}
-.r1{--deck:#ffe383;--hell:#ffd54a;--dunkel:#c98a10;--schrift:#33200a}
-.r2{--deck:#f8faff;--hell:#dfe4ec;--dunkel:#8e97a6;--schrift:#1c2029}
-.r3{--deck:#f6b98a;--hell:#e59a63;--dunkel:#a86032;--schrift:#2b1206}
-.plinth{position:relative;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:100%;padding:21px 6px 10px;color:var(--schrift);background:linear-gradient(180deg,var(--hell),var(--dunkel))}
-.plinth::before{content:"";position:absolute;inset:0 -5px auto;height:11px;background:var(--deck)}
-.r1 .plinth{min-height:239px;padding-top:25px}.r2 .plinth{min-height:186px}.r3 .plinth{min-height:148px}
-.podium .disc{width:58px;height:58px;box-shadow:0 0 0 3px #fff3d6}
-.podium .r1 .disc{width:84px;height:84px;box-shadow:0 0 0 4px #fff3d6}
-.podium b{font-weight:600;font-size:15px;line-height:20px;margin:7px 0 3px;box-sizing:border-box;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.podium .r1 b{font-size:16px;margin-top:10px}
-.podium .mine{padding:0 8px;border-radius:11px;box-shadow:inset 0 0 0 1.5px}
-.podium .num{font:400 27px/1 Siegerschrift,var(--font);letter-spacing:0}
-.podium .r1 .num{font-size:46px;margin-top:4px}
-.podium small{font-size:13px;line-height:16px;font-weight:600}
-.podium.in .plinth{animation:rise .7s cubic-bezier(.2,.9,.25,1) backwards;transform-origin:bottom}
-.podium.in .glass{animation:drop .6s .45s cubic-bezier(.2,1.3,.4,1) backwards}
-@keyframes rise{from{transform:scaleY(.2);opacity:0}}
-@keyframes drop{from{transform:translateY(-26px);opacity:0}}
 .fly{position:fixed;left:50%;top:45%;width:170px;z-index:5;pointer-events:none;filter:drop-shadow(0 14px 30px #000b);transform:translate(-50%,-50%)}
 .fly svg{display:block;width:100%}
 .confetti{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
