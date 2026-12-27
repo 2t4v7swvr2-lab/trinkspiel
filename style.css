@@ -257,6 +257,10 @@ dialog .top button{padding:0 16px;border-radius:22px;background:var(--glass2);fo
 .list{background:var(--glass);box-shadow:var(--shine);border-radius:26px;padding:2px 16px}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;min-height:56px;overflow-wrap:anywhere}
 .row+.row{border-top:1px solid var(--line)}
+.rename{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;text-align:left}
+.rename span{min-width:0;overflow-wrap:anywhere}
+.rename svg{flex:none;width:18px;height:18px;opacity:.55}
+@media(max-width:359px){.row:has(.rename){grid-template-columns:1fr;gap:0;padding:4px 0 10px}}
 .kinds span{max-width:100%;overflow-wrap:anywhere;line-height:1.2}
 .icons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .icons button{display:grid;place-items:center;height:60px;border-radius:20px;background:var(--glass);box-shadow:var(--shine)}

@@ -12,6 +12,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Spiel „Pferderennen“ (Tab „Spiele“): an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-pferde.sql`, auch in `schema.sql`). Regeln und Zeiten stehen doppelt: `raceOf()` in `app.js` und `horse_race` in der Datenbank müssen gleich bleiben.
 - Spiele-Rangliste (Tab „Rangliste“, Umschalter „Spiele“): Siege und Titel zählt die Datenbank mit Triggern (`update-siege.sql`, auch in `schema.sql`), Partien an einem Handy meldet die App nach dem Auflösen
 - Meilensteine und Abzeichen (Profil): Stufen und Zeichnungen in `abzeichen.js`, gezählt in der Datenbank (`update-meilensteine.sql`, auch in `schema.sql`)
+- Getränkeliste: feste Sorten in `KINDS` (`app.js`) und `default_points()`, Namen und eigene Sorten je Runde in `groups.extra`. Tom benennt um und entfernt (`update-getraenke.sql`, auch in `schema.sql`). „Mische“ heißt intern `longdrink`.
 - `toene.js`: Geräusche der Spiele, auf dem Handy erzeugt (Web Audio), ohne Dateien. Ausschalten mit dem Lautsprecher im Spiel
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
 - `glas.css`: Glas-Look der Knöpfe, wird nach den anderen Stilen geladen

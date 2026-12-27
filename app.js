@@ -3,16 +3,17 @@
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), cam = $('#cam'), gal = $('#gal');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Longdrink', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Wasser' };
+const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Mische', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Wasser' };
 const extra = k => S.extra?.find(x => x.id === k);
-const kindName = k => KINDS[k] || extra(k)?.name || 'Getränk';
-const kinds = () => [...Object.keys(KINDS), ...(S.extra || []).map(x => x.id)].filter(k => k in S.points);
+const kindName = k => extra(k)?.name || KINDS[k] || 'Getränk';   // Tom kann auch die festen Sorten umbenennen
+const OLD = ['shot', 'cocktail'];        // nicht mehr zur Auswahl, nur noch für alte Einträge und als Symbol
+const kinds = () => [...new Set([...Object.keys(KINDS), ...(S.extra || []).map(x => x.id)])].filter(k => k in S.points && !OLD.includes(k));
 const COLORS = [['#ff9f0a', '#ff375f'], ['#64d2ff', '#0a84ff'], ['#b4f34d', '#30c04f'], ['#ffd60a', '#ff9500'], ['#f59bff', '#bf5af2'], ['#7df5e6', '#1fb5b0'], ['#ff9ac1', '#ff2d78'], ['#c3c8ff', '#5e5ce6']];
 const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
-  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
+  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
@@ -143,6 +144,7 @@ const PICS = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><circle 
 const FACE = line('<circle cx="14" cy="9.500" r="5"/><path d="M4.500 24c.8-5 4.700-7.500 9.500-7.500s8.700 2.500 9.500 7.500"/>');
 const BUBBLE = line('<path d="M14 5c5.800 0 10 3.700 10 8.500S19.800 22 14 22c-1.200 0-2.400-.2-3.500-.5L5.500 24l1.200-4.300C5 18.100 4 16 4 13.500 4 8.700 8.200 5 14 5z"/>');
 const DICE = line('<rect x="4" y="4" width="20" height="20" rx="5.500"/><path d="M9.500 9.500h.01M18.500 9.500h.01M14 14h.01M9.500 18.500h.01M18.500 18.500h.01" stroke-width="3.400"/>');
+const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.500L16 4.500l3.500 3.500L9.500 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
@@ -1483,9 +1485,9 @@ function group() {
     <p class="dim">Schick den Link herum. Jeder öffnet ihn auf dem eigenen Handy und tippt nur seinen Namen ein.</p>
     <p class="num code">${esc(S.code)}</p><button class="go" data-do="share">Einladungslink schicken</button>
     <h3>Mitspieler</h3><div class="list">${S.players.map(p => `<div class="row"><span>${esc(p.name)}${p.admin ? ' <span class="dim">(Admin)</span>' : ''}</span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div>
-    <h3>Punkte pro Getränk</h3>
-    <div class="list">${kinds().map(k => { const t = esc(kindName(k)), v = esc(k); return `<div class="row"><span>${t}</span>${S.admin ? `<span class="step"><button data-do="step" data-v="${v}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${v}">${S.points[k]}</b><button data-do="step" data-v="${v}" data-n="1" aria-label="${t}: mehr">+</button>${extra(k) ? `<button class="kick" data-do="drop" data-v="${v}" aria-label="${t} aus der Auswahl nehmen">${CROSS}</button>` : ''}</span>` : `<b>${S.points[k]}</b>`}</div>`; }).join('')}</div>
-    ${S.admin ? '<button class="alt" data-do="addkind">Neues Getränk hinzufügen</button><p class="small dim">Geänderte Punkte gelten auch für alles, was schon eingetragen ist. Einzelne Einträge änderst du unter „Fotos“.</p>' : ''}
+    <h3 id="sorten">${S.admin ? 'Getränke und Punkte' : 'Punkte pro Getränk'}</h3>
+    <div class="list">${kinds().map(k => { const t = esc(kindName(k)), v = esc(k); return `<div class="row">${S.admin ? `<button class="rename" data-do="rename" data-v="${v}" aria-label="${t} umbenennen"><span>${t}</span>${PEN}</button>` : `<span>${t}</span>`}${S.admin ? `<span class="step"><button data-do="step" data-v="${v}" data-n="-1" aria-label="${t}: weniger">−</button><b id="p-${v}">${S.points[k]}</b><button data-do="step" data-v="${v}" data-n="1" aria-label="${t}: mehr">+</button><button class="kick" data-do="drop" data-v="${v}" aria-label="${t} aus der Auswahl nehmen">${CROSS}</button></span>` : `<b>${S.points[k]}</b>`}</div>`; }).join('')}</div>
+    ${S.admin ? '<button class="alt" data-do="addkind">Neues Getränk hinzufügen</button><p class="small dim">Tippe auf einen Namen, um das Getränk umzubenennen. Geänderte Punkte gelten auch für alles, was schon eingetragen ist. Einzelne Einträge änderst du unter „Fotos“.</p>' : ''}
     <h3>Dieses Handy</h3>
     <button class="alt" data-do="home">Auf den Home-Bildschirm</button>
     ${runs.slice(1).map((r, i) => `<button class="alt" data-do="switch" data-v="${i + 1}">Wechseln zu „${esc(r.name)}“</button>`).join('')}
@@ -1535,6 +1537,8 @@ async function saveKind(k) {
   await sync(true);
   const el = document.getElementById(`p-${k}`); if (el && S && !(k in want)) el.textContent = S.points[k];
 }
+// Zurück in die Getränkeliste, zur bearbeiteten Zeile
+function sorts(k) { if (!S) return; group(); (sheet.querySelector(`[data-do=rename][data-v="${k}"]`) || $('#sorten')).scrollIntoView({ block: k ? 'center' : 'start' }); }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); } },
@@ -1581,7 +1585,18 @@ const DO = {
     $('#q-in').parentElement.insertAdjacentHTML('afterend', `<label>Punkte<input type="text" id="q-pts" inputmode="numeric" maxlength="2" value="2"></label><div class="icons" role="group" aria-label="Symbol">${Object.keys(KINDS).map(k => `<button data-do="icon" data-v="${k}" aria-label="${KINDS[k]}" aria-pressed="${k === 'shot'}">${icon(k)}</button>`).join('')}</div>`);
   },
   icon: (v, b) => sheet.querySelectorAll('.icons button').forEach(x => x.setAttribute('aria-pressed', x === b)),
-  drop: v => ask(`${kindName(v)} entfernen?`, 'Es verschwindet aus der Auswahl. Schon eingetragene Getränke behalten ihre Punkte.', 'Entfernen', async () => { await api('kind', { p_token: token(), p_kind: v, p_points: null }); sync(true); }),
+  rename: v => {
+    const old = kindName(v);
+    form(`${old} umbenennen`, `Der neue Name gilt auch für alles, was schon eingetragen ist. ${v === 'wasser' ? 'Es zählt weiter nicht als alkoholisches Getränk.' : 'Punkte und Symbol bleiben.'}`, 'Name', `maxlength="16" value="${esc(old)}"`, 'Speichern', async n => {
+      await api('kind_name', { p_token: token(), p_kind: v, p_name: n }); await sync(true); sorts(v); toast('Getränk umbenannt'); return true;
+    });
+  },
+  drop: v => ask(`${kindName(v)} entfernen?`, 'Es verschwindet aus der Auswahl. Schon eingetragene Getränke behalten ihre Punkte.', 'Entfernen', async () => {
+    clearTimeout(wait[v]); delete want[v];
+    // Eine Datenbank ohne update-getraenke.sql lehnt feste Sorten auch für Tom ab
+    try { await api('kind', { p_token: token(), p_kind: v, p_points: null }); } catch (e) { throw e.message === 'recht' && v in KINDS ? new Error('fehlt') : e; }
+    await sync(true); setTimeout(sorts); toast('Getränk entfernt');
+  }),
   points: v => {
     const d = S.feed.find(d => d.id === v), p = S.players.find(p => p.id === d?.player); if (!p) return;
     form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="2" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: number(n) }); sync(true); toast('Punkte geändert'); });
