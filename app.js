@@ -142,8 +142,8 @@ function streak(id) {
   const { best = 0, run = 0, last } = runsBy[id] || {}, ago = dayNo(Date.now()) - last;
   return { best: best || 0, now: last && ago < 2 ? run : 0, open: !!last && ago === 1 };   // gestern zählt noch, der Tag ist ja nicht vorbei
 }
-const FLAME = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M13.200.8c.9 4.300-1.300 6.300-3.500 8.700C7.900 8.900 7.600 7.400 7.700 6 4.300 8.900 2 12.700 2 17c0 6 4.400 10.200 10 10.200S22 23 22 17.100C22 9.900 16.700 6.500 13.200.8z" fill="#ff6a13"/><path d="M12.700 12c.4 3-1 4.200-2.300 5.600-.9-.4-1.200-1.200-1.200-2-1.700 1.500-2.700 3.300-2.700 5.300 0 3.200 2.400 5.300 5.500 5.300s5.500-2.200 5.500-5.400c0-3.900-2.900-5.700-4.800-8.800z" fill="#ffd23c"/></svg>';
-// Profilbild, unten links daran die beste Streak. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
+const FLAME = '<img class="flamme" alt="" src="bild-flamme.svg?v=56">';
+// Profilbild, unten darin klein die beste Streak, in den Spielen blendet style.css sie aus. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
 const disc = p => {
   let pic;
   if (p.pic && av[p.id]?.v === p.pic) pic = `<img class="bild" alt="" src="${av[p.id].src}">`;
