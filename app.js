@@ -74,7 +74,7 @@ function since() {
   d.setHours(6, 0, 0, 0);
   return d.toISOString();
 }
-let lastSince;
+let lastSince, lastDay;
 function range(v) { if (span === v) return; span = v; sync(true); }
 async function sync(force) {
   const t = token(), s = since();
@@ -86,7 +86,8 @@ async function sync(force) {
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
     if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
-    if (d || back) render();
+    const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
+    if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll();
     review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
@@ -122,7 +123,34 @@ const av = {};                           // geladene Profilbilder: Spieler -> { 
 let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
-const disc = p => { if (p.pic && av[p.id]?.v === p.pic) return `<img class="disc" alt="" src="${av[p.id].src}">`; const [id, g] = grad(p.tone || color(p.id)); return `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; };
+// Streaks: Tage hintereinander mit mindestens einem Getränk, Wasser zählt nicht. Der Tag wechselt um 6 Uhr.
+// Zählt der Server (update-streak.sql). Kennt er das noch nicht, rechnet die App aus den letzten 200 Einträgen.
+const dayNo = t => Date.parse(new Date(new Date(t) - 216e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })) / 864e5;
+const runOf = days => {
+  let best = 0, run = 0, last = null;
+  for (const d of [...new Set(days)].sort((a, b) => a - b)) { run = d - 1 === last ? run + 1 : 1; last = d; best = Math.max(best, run); }
+  return { best, run, last };
+};
+let runsFor = null, runsBy = {};
+function streak(id) {
+  if (!S || !id) return { now: 0, best: 0 };
+  if (runsFor !== S) {
+    runsFor = S; runsBy = {};
+    for (const p of S.players) runsBy[p.id] = p.streak ? { ...p.streak, last: p.streak.last && Date.parse(p.streak.last) / 864e5 }
+      : runOf(S.feed.filter(d => d.player === p.id && d.kind !== 'wasser').map(d => dayNo(d.at)));
+  }
+  const { best = 0, run = 0, last } = runsBy[id] || {}, ago = dayNo(Date.now()) - last;
+  return { best: best || 0, now: last && ago < 2 ? run : 0, open: !!last && ago === 1 };   // gestern zählt noch, der Tag ist ja nicht vorbei
+}
+const FLAME = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M13.200.8c.9 4.300-1.300 6.300-3.500 8.700C7.900 8.900 7.600 7.400 7.700 6 4.300 8.900 2 12.700 2 17c0 6 4.400 10.200 10 10.200S22 23 22 17.100C22 9.900 16.700 6.500 13.200.8z" fill="#ff6a13"/><path d="M12.700 12c.4 3-1 4.200-2.300 5.600-.9-.4-1.200-1.200-1.200-2-1.700 1.500-2.700 3.300-2.700 5.300 0 3.200 2.400 5.300 5.500 5.300s5.500-2.200 5.500-5.400c0-3.900-2.900-5.700-4.800-8.800z" fill="#ffd23c"/></svg>';
+// Profilbild, unten links daran die beste Streak. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
+const disc = p => {
+  let pic;
+  if (p.pic && av[p.id]?.v === p.pic) pic = `<img class="bild" alt="" src="${av[p.id].src}">`;
+  else { const [id, g] = grad(p.tone || color(p.id)); pic = `<svg class="bild" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; }
+  const { best } = streak(p.id);
+  return `<kopf-bild class="disc">${pic}${best ? `<kopf-streak aria-hidden="true">${FLAME}${best}</kopf-streak>` : ''}</kopf-bild>`;
+};
 function ring(c, middle, label) {
   const [id, g] = grad(c), glow = `g${++gid}`;
   return `<svg class="ring ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><defs>${g}<radialGradient id="${glow}"><stop offset=".55" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".2"/></radialGradient></defs>
@@ -303,6 +331,10 @@ async function bodysave(v, msg) {
   catch (e) { $('#b-err').textContent = say(e); }
 }
 
+function streakCard(id) {
+  const { now, best, open } = streak(id), part = (t, n) => `<div class="${n ? '' : 'aus'}"><dt>${t}</dt><dd><span class="num">${FLAME}${n}</span> ${n === 1 ? 'Tag' : 'Tage'}</dd></div>`;
+  return `<div class="streak"><dl>${part('Streak jetzt', now)}${part('Beste Streak', best)}</dl>${now && open ? '<p>Heute ist noch nichts eingetragen.</p>' : ''}</div>`;
+}
 function profile(id) {
   const own = id === S.me, p = S.players.find(p => p.id === id), me = S.players.find(p => p.id === S.me);
   const back = who ? `<button class="pill back" data-do="tab" data-v="rang">‹ Rangliste</button>` : '';
@@ -311,7 +343,7 @@ function profile(id) {
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
-    ${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+    ${streakCard(id)}${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>

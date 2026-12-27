@@ -94,7 +94,7 @@ body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),v
 .board .open{position:absolute;inset:0;width:100%;border-radius:inherit}
 .board .open:active{transform:none;background:rgba(255,255,255,.1)}
 .board .rank{text-align:center;font:400 21px/1 Siegerschrift,var(--font);letter-spacing:0;color:var(--dim)}
-.board .disc{width:48px;height:48px;box-sizing:border-box;padding:2px;background:linear-gradient(145deg,#f3f1ec,#8d8a86 45%,#d9d6d0 70%,#76736f)}
+.board .disc{--saum:2px;width:48px;height:48px;background:linear-gradient(145deg,#f3f1ec,#8d8a86 45%,#d9d6d0 70%,#76736f)}
 .board .wer{display:grid;gap:1px;min-width:0}
 .board b{font-weight:600;overflow-wrap:anywhere;font-size:17px;line-height:1.25}
 .board .wert{display:grid;justify-items:center;gap:3px;min-width:52px}
@@ -134,7 +134,20 @@ body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),v
 .kick{display:grid;place-items:center;width:44px}
 .kick svg{width:24px;height:24px}
 .board+.alt{margin-top:14px}
-.disc{width:46px;height:46px;display:block;border-radius:50%;object-fit:cover}
+.disc{position:relative;flex:none;width:46px;height:46px;display:block;border-radius:50%;container-type:inline-size}
+.disc .bild.bild{position:absolute;inset:var(--saum,0px);width:calc(100% - 2*var(--saum,0px));height:calc(100% - 2*var(--saum,0px));max-width:none;aspect-ratio:auto;border-radius:inherit;object-fit:cover;animation:none}
+/* Beste Streak am Profilbild, wächst mit dem Bild */
+kopf-streak{position:absolute;left:-9cqw;bottom:-7cqw;display:flex;align-items:center;gap:.12em;height:1.5em;padding:0 .42em 0 .3em;border-radius:1em;background:#1b1210;box-shadow:0 0 0 1.5px #ffb06b,0 2px 5px #0006;color:#fff;font:700 clamp(10.500px,25cqw,21px)/1 var(--font);letter-spacing:0;text-shadow:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+kopf-streak svg{flex:none;width:.86em;height:1em}
+.podium kopf-streak{left:50%;bottom:-13cqw;translate:-50%}
+.streak{margin:0 0 16px;padding:14px 18px;border-radius:30px;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
+.streak dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+.streak dt{font-size:14px;color:var(--dim)}
+.streak dd{margin:4px 0 0;font-size:16px;font-weight:600;white-space:nowrap}
+.streak .num{display:inline-flex;align-items:center;gap:5px;margin-right:2px;font-size:32px;vertical-align:-4px}
+.streak .num svg{width:26px;height:30px}
+.streak .aus svg{filter:grayscale(1);opacity:.5}
+.streak p{margin:8px 0 0;font-size:14px;color:var(--dim)}
 .empty{padding:34px 16px;text-align:center}
 .empty h2{font-size:30px}
 header+.err{margin-bottom:12px}
