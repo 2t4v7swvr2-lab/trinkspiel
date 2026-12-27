@@ -1032,7 +1032,10 @@ sheet.addEventListener('close', () => { if (!sheet.classList.contains('lg')) ret
 
 // ---------- Spiele: Picolo ----------
 // Abstimmungen, Fragen und Aufgaben aus karten.js, ab und zu eine Höchststrafe. Eine Person liest vor (ohne Server, Stand im Speicher) oder jeder sieht die Karte am eigenen Handy.
-const DECKART = `<div class="stapel">${coaster('', '#1673c9')}${coaster('', '#c8321f', true)}${MASS}</div>`;
+const PROSTBILD = pbild('held', 340, 330, 'mask'), LEERBILD = pbild('ende', 340, 290, 'mask');
+// Alle Bilder schon beim Öffnen holen, damit später kein Deckel leer erscheint
+let cdGeladen;
+const cdVorladen = () => { cdGeladen ||= ['deckel-wahl', 'deckel-frage', 'deckel-aufgabe', 'deckel-frage-o', 'deckel-aufgabe-o', 'deckel-rot', 'deckel-blau', 'kappe', 'bier', 'schaum', 'theke', 'krug-leer', 'krug-voll', 'krug-schaum', 'ende'].map(n => { const i = new Image(); i.src = `picolo-${n}.webp`; return i; }); };
 const LENGTHS = [[20, 'Kurz'], [35, 'Normal'], [50, 'Lang']], MIX = { wahl: 5, lager: 2, quiz: 4, frage: 4, aufgabe: 6 };
 const HARD = 'Getränk leer machen oder 10 Schlucke nehmen';
 let cdLen = memo('deckel-karten-laenge') || 35;
@@ -1077,10 +1080,12 @@ function cdFace(c, a, b, solo, done) {
   const fine = !done ? '' : c.p ? cdText({ ...c, t: c.p }, a, b) : vote ? `Wer die meisten Stimmen hat, ${c.m ? `bekommt ${cdStake(c)}` : c.v ? `darf ${cdStake(c)} verteilen` : `trinkt ${cdStake(c)}`}.`
     : camp ? `Die kleinere Gruppe trinkt ${cdStake(c)}, bei Gleichstand trinken alle.` : c.a ? `Richtig? Dann verteil ${cdStake(c)}. Falsch? Dann trink selbst.` : '';
   const plain = vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe', kind = hard ? 'max' : plain, label = hard ? 'Höchststrafe' : { wahl: 'Abstimmung', frage: 'Frage', aufgabe: 'Aufgabe' }[plain];
-  const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = vote && !solo, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
-  return `<div class="pcard ${kind} ${round} ${cast.length ? 'mit' : ''}">${hard ? '' : coaster(label.toUpperCase(), { wahl: '#1673c9', frage: '#b8480a', aufgabe: '#12803f' }[kind])}<span class="ctag">${label}</span>
-    ${cast.length ? `<div class="cast">${cast.map(x => mug(x[1])).join('')}${/\bsing/i.test(c.t) && round === 'kurz' ? MIC : ''}</div>` : ''}<p class="q">${cdText(c, a, b)}</p>
-    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${inside && how ? `<p class="innen">${how}</p>` : ''}</div>
+  const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = (vote || camp) && !solo, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
+  // Unter dem Deckel liegt der Rest vom Stapel
+  const under = hard ? '' : { wahl: ['frage', 'aufgabe'], frage: ['aufgabe', 'wahl'], aufgabe: ['wahl', 'frage'] }[kind].map(coaster).join('');
+  return `<div class="stoss">${under}<div class="pcard ${kind} ${round} ${cast.length ? 'mit' : ''}">${hard ? '' : coaster(kind + (cast.length && round !== 'kurz' ? '-o' : ''))}<span class="ctag">${label}</span>
+    ${cast.length ? `<div class="cast">${cast.map(x => `<span class="mug">${mug(x[1])}</span>`).join('')}${/\bsing/i.test(c.t) && round === 'kurz' ? MIC : ''}</div>` : ''}<p class="q">${cdText(c, a, b)}</p>
+    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${inside && how ? `<p class="innen">${how}</p>` : ''}</div></div>
     ${how && !inside ? `<p class="rule">${how}</p>` : ''}${c.a && done ? `<p class="answer">${esc(c.a)}</p>` : ''}${fine ? `<p class="rule strafe" role="status">${fine}</p>` : ''}${hard ? HARDCARD : ''}
     ${c.z && !done ? `<button class="alt uhr" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}`;
 }
@@ -1112,10 +1117,11 @@ function soloStart(names) {
 function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; cdSound(c, false); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]);
   if (solo.pos === 9 && !msOff) report('picolo', solo.names.map(name => ({ name, mark: 'spiel' }))); }      // ab der zehnten Karte gilt die Partie als gespielt
 function showSolo(still = false) {
+  cdVorladen();
   const c = solo.deck[solo.pos], shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
   open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true, cdAnswer)}</div>
       <div class="foot">${cdWaits(c) && !cdAnswer ? `<button class="go" data-do="solo" data-v="answer">${cdReveal(c)}</button>` : `<button class="go" data-do="solo" data-v="next">${solo.pos + 1 < solo.deck.length ? 'Nächste Karte' : 'Fertig'}</button>`}<div class="exit"><button class="link" data-do="solo" data-v="people">Leute ändern</button><button class="link" data-do="solo" data-v="askstop">Spiel beenden</button></div></div>`
-    : `${shut}<div class="mid">${DECKART}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd', c?.m && (cdAnswer || !cdWaits(c)) ? 'bier' : 'deckel');
+    : `${shut}<div class="mid">${LEERBILD}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd', c?.m && (cdAnswer || !cdWaits(c)) ? 'bier' : 'deckel');
   sheet.classList.toggle('still', still);
 }
 let soloAt = 0;
@@ -1175,7 +1181,8 @@ async function cdDo(what, arg) {
   return true;
 }
 function cdChoose() {
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Picolo</h2><p class="dim">Abstimmungen, Fragen und Aufgaben mit euren Namen. Ab und zu trifft jemanden die Höchststrafe.</p>
+  cdVorladen();
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><div class="auftakt">${PROSTBILD}<h2>Picolo</h2></div><p class="dim center">Abstimmungen, Fragen und Aufgaben mit euren Namen. Ab und zu trifft jemanden die Höchststrafe.</p>
     <button class="mode" data-do="solo" data-v="setup">${PHONE}<b>Eine Person liest vor</b><span>Das Handy bleibt bei ihr. Es können auch Leute ohne die App mitspielen.</span></button>
     <button class="mode" data-do="cards" data-v="open">${PHONES}<b>Jeder an seinem Handy</b><span>Alle sehen dieselbe Karte und stimmen in der App ab.</span></button>
     <p class="err" id="cd-choose" role="alert"></p>`, 'game choose', 'deckel');
@@ -1233,13 +1240,14 @@ const CDVIEW = {
   },
   ende() {
     const lead = cdLead(), enough = cdIn().length > 2;
-    return `<div class="mid">${DECKART}${cd.broken ? '<h2 class="huge">Vorzeitig zu Ende</h2><p class="dim">Es sind weniger als 3 Leute übrig.</p>' : cdOver}</div><div class="foot">
+    return `<div class="mid">${LEERBILD}${cd.broken ? '<h2 class="huge">Vorzeitig zu Ende</h2><p class="dim">Es sind weniger als 3 Leute übrig.</p>' : cdOver}</div><div class="foot">
       ${enough && lead ? '<button class="go" data-do="cards" data-v="start">Noch ein Stapel</button>' : enough && cdMe() ? `<p class="dim center">${esc(nameOf(cd.host))} kann gleich den nächsten Stapel starten.</p>` : ''}
       ${lead || !cdMe() || !enough ? `<button class="${enough && lead ? 'alt' : 'go'}" data-do="cards" data-v="open">${lead && enough ? 'Leute oder Länge ändern' : 'Neues Spiel'}</button>` : ''}</div>`;
   },
-  aus: () => `<div class="mid">${DECKART}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="cards" data-v="open">Neues Spiel</button>`,
+  aus: () => `<div class="mid">${PROSTBILD}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="cards" data-v="open">Neues Spiel</button>`,
 };
 function showCd() {
+  cdVorladen();
   const y = sheet.scrollTop, key = `${cd.phase}|${cd.step}|${cd.shown}`, top = !cdOpen() || cdDrawn !== key, on = !['aus', 'ende'].includes(cd.phase), live = on && cdMe(), stop = on && (S.admin || cd.host === S.me);
   cdIdle = cdSlow(); cdDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${CDVIEW[cd.phase]()}<div class="foot"><p class="err" id="cd-err" role="alert"></p><p class="err" id="cd-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>

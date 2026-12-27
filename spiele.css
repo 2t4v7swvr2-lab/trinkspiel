@@ -18,10 +18,6 @@
 .p-bus .go{background:#fc0;color:#111}
 .gamecard>.go{position:relative}
 .gamecard>.link{z-index:2;width:auto;color:#fff3d9;font-size:15px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 4px #000c}
-.stapel{position:relative;width:170px;height:190px}
-.stapel .deckel{position:absolute;width:172px;left:24px;top:-32px;filter:drop-shadow(0 6px 8px #0008)}
-.stapel .deckel+.deckel{width:150px;left:-6px;top:84px}
-.stapel .glass{position:absolute;width:98px;left:44px;top:16px}
 
 /* Jedes Plakat ist ein 3D-Bild (1080 x 720). Links liegt ein dunkler Verlauf, damit der Text immer lesbar bleibt. */
 .art{position:absolute;inset:0;pointer-events:none}
@@ -38,16 +34,12 @@ dialog.game[data-scene]{overflow-x:hidden;--p:#fff3d9;background:var(--bg) var(-
 dialog.game h2{font:400 clamp(26px,8vw,34px)/1.12 var(--plakat);letter-spacing:0}
 dialog.game h3{font-size:19px;margin-top:8px}
 dialog.game .huge{font:400 clamp(28px,9.4vw,46px)/1.08 var(--plakat)}
-dialog.game[data-scene=deckel]{--glass:#1e0c04b8;--glass2:#1e0c04d9;--dim:#f3dcbc;--tint:30,12,4}
 dialog.game[data-scene=akte]{--glass:#04211ac7;--glass2:#04211ae0;--dim:#e6ecd9;--tint:3,24,19;background:#0c3a2c url(luegner-tisch.webp) center/cover}
 dialog.game[data-scene=akte]:has(.who-list){background:linear-gradient(#04181266,#041812d9 60%),#0c3a2c url(luegner-tisch.webp) center/cover}
 dialog.game[data-scene=verhoer]{--glass:#06181ccc;--glass2:#1b3a3fe6;--dim:#dfe6df;--tint:4,18,22;background:#0b2227 url(luegner-verhoer.webp) center top/cover}
-dialog.game[data-scene=deckel]{background:radial-gradient(circle at 0 18%,#ff3caa4d,#0000 55%),radial-gradient(circle at 100% 88%,#14beff3d,#0000 55%),#502916 url(bild-holz.svg) center/cover}
 dialog.game[data-scene=stadt]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#dcdcf4;--tint:16,16,48;background:#2b2d36 url(bild-stadt.svg) center/cover}
 dialog.game[data-scene=strasse]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#e6e6f4;--tint:16,16,48;background:#34363f url(bild-strasse.svg) center/cover}
 dialog.game[data-scene=panne]{--dim:#e6e6ee;--glass:#12131a;--glass2:#3b3e4a;--tint:20,20,26;background:repeating-linear-gradient(125deg,#111 0 22px,#fc0 22px 44px) top/100% calc(20px + var(--st)) no-repeat,linear-gradient(#fc0 0 430px,#111 430px 440px,#2b2d36 440px)}
-dialog.game[data-scene=bier]{--dim:#2b1608;--ink:#2b1608;--glass:#fff3d9;--glass2:#fff3d9;--line:#2b160826;--shine:0 4px 10px #50230038;--tint:43,22,8;background:url(bild-schaum.svg) top/100% calc(238px + var(--st)) no-repeat,radial-gradient(circle,#ffe2a0 0 3px,#0000 3.500px) 12px 20px/64px 90px,radial-gradient(circle,#ffe2a0 0 4.500px,#0000 5px) 40px 70px/110px 130px,linear-gradient(90deg,#f6a51c 0 78%,#e99615 78%)}
-dialog.game[data-scene=bar]{--glass:#1a0d24d9;--glass2:#1a0d24e6;--dim:#e3dcf2;--tint:12,7,24;background:linear-gradient(#0c071e80,#0c071e80),#120b1d url(hintergrund-nacht.webp?v=38) center top/cover}
 dialog.game[data-scene=pinnwand]{--tint:40,18,4;--dim:#fff3d9;padding-top:calc(28px + var(--st));padding-bottom:calc(30px + var(--sb));background:#7a4a1e url(luegner-kork.webp) center/100% 100%}
 dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#1f140c;--glass:#fff8e6;--glass2:#fff8e6;--line:#2a1a1226;--shine:0 5px 12px #0005;--tint:23,23,27;background:linear-gradient(#0000 30%,#ffecc447),#a89a80 url(luegner-wand.webp) center top/cover}
 .game :is(.list,.turns,details){border-radius:20px}
@@ -278,11 +270,7 @@ dialog.game .ziel-da .huge{padding:12px 20px 8px!important;border:4px solid #fff
 /* ---------- Picolo ---------- */
 .game .table{margin:0 max(-18px,50% - 50vw);padding:0 min(18px,50vw - 50%) 4px;overflow-x:clip}
 .zaehler{display:grid!important;gap:3px;align-content:center;color:#f3dcc6;font-size:14px;font-weight:600}
-.pcard{position:relative;display:grid;align-content:center;justify-items:center;justify-self:center;gap:10px;width:min(100%,370px,56dvh);aspect-ratio:1;padding:16% 15%;color:#2b1608;text-align:center;animation:flug .7s cubic-bezier(.2,.9,.3,1.1);filter:drop-shadow(0 12px 14px #0008)}
-@keyframes flug{from{transform:translate(80vw,-60vh) rotate(420deg)}}
 .game[data-scene=bier] .zaehler{color:#2b1608}
-.game[data-scene=bier]:has(.turn){background-size:100% calc(292px + var(--st)),64px 90px,110px 130px,auto}
-.game[data-scene=bier]:has(.verdict){background-size:100% calc(440px + var(--st)),64px 90px,110px 130px,auto}
 .still *{animation:none!important}
 .pcard .deckel{position:absolute;inset:0;width:100%;height:100%}
 .pcard>:not(.deckel){position:relative}
@@ -290,51 +278,29 @@ dialog.game .ziel-da .huge{padding:12px 20px 8px!important;border:4px solid #fff
 .q{font:400 clamp(20px,6.700vw,26px)/1.14 var(--plakat);letter-spacing:0}
 .q b{font-weight:400;color:#b3201b}
 .mittel .q{font-size:clamp(17px,5.300vw,21px)}
+.pcard:not(.max) .q{max-width:94%}
+.pcard.kurz.mit:not(.max) .q{max-width:85%;font-size:clamp(18px,5.900vw,23px)}
 .lang .q{font:700 clamp(14.500px,4.350vw,17.500px)/1.24 var(--font);letter-spacing:-.02em}
 .lang .q b{font-weight:800}
 .innen{font-size:15px;font-weight:600;line-height:1.25;color:#5a3a22;text-wrap:balance}
-.pcard .cast{align-items:center}
-.pcard .cast .disc{width:min(21vw,84px);height:min(21vw,84px);box-shadow:0 0 0 4px #12803f}
-.frage .cast .disc{box-shadow:0 0 0 4px #b8480a}
 .mikro{width:52px;margin-left:12px;rotate:8deg;transform-origin:30% 90%;animation:wipp 1s ease-in-out infinite}
 @keyframes wipp{50%{transform:rotate(9deg)}}
 /* Bei langen Texten sitzt das Gesicht unten auf dem Rand */
 .pcard:is(.mittel,.lang).mit{margin-bottom:22px}
-.pcard:is(.mittel,.lang) .cast{position:absolute;bottom:-20px;left:0;right:0}
-.pcard:is(.mittel,.lang) .cast .disc{width:74px;height:74px;box-shadow:0 0 0 5px #fff3d9,0 6px 12px #0006}
-.pcard:is(.mittel,.lang).mit .unten{display:none}
-.rule,.answer{justify-self:center;width:min(100%,330px);padding:13px 16px 15px;rotate:-1.500deg;background:#ffe873;color:#2b1608;text-align:center;font:700 clamp(22px,6.600vw,26px)/1.12 var(--hand);letter-spacing:0;box-shadow:0 8px 14px #0006}
-.answer{rotate:1.500deg;border-radius:0;background:#b9efc4;font-size:clamp(26px,8.500vw,34px);animation:auf .3s cubic-bezier(.2,1.2,.4,1)}
-.strafe{rotate:1deg;background:#ffb3a7;animation:auf .3s cubic-bezier(.2,1.2,.4,1)}
 .versus{font-size:17px}
 .versus b{font:400 19px/1.1 var(--plakat);color:#1059a3}
-.uhr{justify-self:center;width:auto;min-width:220px;background:#ffd60a!important;color:#231503;font-size:19px;font-weight:700}
-.turn{background:#ffd60a}
 .pcard.max{width:100%;aspect-ratio:auto;padding:0;gap:18px;filter:none;animation:none}
 .max .ctag{position:static!important;width:auto!important;height:92px!important;clip-path:none!important;color:#c01722;font:400 clamp(34px,11.800vw,48px)/1.1 var(--plakat);animation:auf .35s cubic-bezier(.2,1.2,.4,1)}
 .pcard.max .cast{position:static;margin-top:16px}
-.pcard.max .cast .disc{width:112px;height:112px;box-shadow:0 0 0 6px #fff8e6,0 8px 18px #5023004d}
 .pcard.max:not(.mit) .q{margin-top:40px}
 .pcard.max .q b{color:#8c0f1f}
 .pcard.max.mit{margin-bottom:0}
 .pcard.max.lang .q{font-size:18px;max-width:340px}
 .game[data-scene=bier] .table{align-content:start}
-.hart{display:grid;grid-template-columns:1fr 1fr;justify-self:center;width:min(100%,340px);position:relative}
-.hart span{display:grid;align-content:center;aspect-ratio:1;border:9px solid #c01722;border-radius:50%;background:#fff3d9;color:#2b1608;text-align:center;font:400 clamp(18px,6vw,24px)/1.12 var(--plakat);rotate:-5deg;box-shadow:0 8px 14px #50230059}
-.hart span:last-child{rotate:5deg;font-size:clamp(15px,5vw,20px)}
-.hart span b{font-weight:400;font-size:clamp(40px,14vw,56px);line-height:.95}
-.hart i{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;padding:9px 13px;border-radius:21px;background:#2b1608;color:#fff3d9;font:700 16px/1.2 var(--font)}
 .game[data-scene=bier] .small{font-weight:600;font-size:15px}
 :is(.cd,.cn) .who-list{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 8px}
 :is(.cd,.cn) .who-list :is(button,div),.game[data-scene=deckel] .who-list :is(button,div){grid-template-columns:1fr;justify-items:center;gap:5px;min-height:0;padding:0;border-radius:18px;background:none;box-shadow:none;text-align:center;font-size:15px}
 .game[data-scene=deckel] .who-list{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px 8px}
-:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list .mug{padding:6px;border-radius:50%;background:#fff3d9;box-shadow:0 7px 11px #0007}
-:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list .mug .disc{width:70px;height:70px}
-:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list [aria-pressed]{color:inherit;background:none}
-:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list [aria-pressed=true] .mug{box-shadow:0 0 0 5px #ffd60a,0 7px 11px #0007}
-:is(.game[data-scene=deckel],.game[data-scene=bier]) .mug i{right:-4px;top:-4px;bottom:auto;min-width:28px;height:28px;border-radius:50%;background:#ffd60a;color:#111;font-size:16px;box-shadow:none}
-.duo button{min-height:112px;border-radius:24px;background:#fff3d9;color:#1059a3;font:400 clamp(17px,5.400vw,22px)/1.12 var(--plakat);box-shadow:inset 0 0 0 7px #1673c9,0 8px 14px #0007}
-.duo [aria-pressed=true]{background:#ffd60a;color:#111}
 .verdict{padding:4px 0;background:none;box-shadow:none}
 dialog .verdict b{font:400 clamp(28px,9.200vw,44px)/1.08 var(--plakat);letter-spacing:0;color:#fff3d9;text-shadow:0 0 22px #ff3caa,0 3px 0 #0006}
 .gewaehlt{text-align:center;font:400 clamp(22px,6.600vw,28px)/1.12 var(--plakat);letter-spacing:0;color:#fff3d9}
@@ -346,25 +312,97 @@ dialog .spaet b{font-size:clamp(24px,7.600vw,34px)}
 .game[data-scene=bier] .verdict{align-content:start}
 .game[data-scene=bier] .verdict b{color:#c01722;text-shadow:none;font-size:clamp(24px,7.600vw,36px)}
 .game .table>.center{text-wrap:balance;font-weight:600}
-.theke{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;margin:0 -18px;padding:0 10px 18px;overflow-x:clip}
+.camps>div{display:grid;gap:10px;align-content:start;padding:16px 14px;border-radius:22px;background:var(--glass);box-shadow:var(--shine);overflow-wrap:anywhere}
+.camps>div>b{text-align:center;font:400 18px/1.15 var(--plakat)}
+/* Die Bilder picolo-*.webp sind in 3D gerechnet: Tresen, Bier, Schaum, Theke, Bierdeckel, Kronkorken und Krüge */
+dialog.game[data-scene=deckel]{--glass:#1c0a05c7;--glass2:#1c0a05e0;--dim:#f6e2c6;--tint:30,12,4;background:linear-gradient(#0000 74%,#1c0a05b3 88%,#1c0a05e0),#2a1208 url(picolo-tresen.webp) center/cover}
+dialog.game[data-scene=deckel]:has(.auftakt){background:#2a1208 url(picolo-tresen.webp) center/cover}
+dialog.game[data-scene=deckel]:has([data-v=toggle],[data-v=len],.who-list>div){background:linear-gradient(#1c0a0580,#1c0a05d9 70%),#2a1208 url(picolo-tresen.webp) center/cover}
+dialog.game[data-scene=bar]{--glass:#1a0d24d9;--glass2:#1a0d24e6;--dim:#e3dcf2;--tint:12,7,24;background:linear-gradient(#0c071ea6,#0c071e40 38%,#0c071eb3 80%),#120b1d url(hintergrund-nacht.webp?v=38) center top/cover}
+/* --kante: so weit reicht der Schaum herunter. Im Bild liegt seine Unterkante bei 88 % der Breite. */
+dialog.game[data-scene=bier]{--kante:calc(214px + var(--st));--dim:#2b1608;--ink:#2b1608;--glass:#fff3d9;--glass2:#fff3d9;--line:#2b160826;--shine:0 4px 10px #50230038;--tint:43,22,8;background:url(picolo-schaum.webp) 0 calc(var(--kante) - 88vw)/100% auto no-repeat,linear-gradient(#fbeed6,#fbeed6) top/100% calc(var(--kante) - 60px) no-repeat,#e8920f url(picolo-bier.webp) center/cover}
+dialog.game[data-scene=bier]:has(.turn){--kante:calc(268px + var(--st))}
+dialog.game[data-scene=bier]::before{content:"";position:fixed;z-index:-1;inset:var(--kante) 0 -360px;background:radial-gradient(circle at 35% 30%,#fff6d8 0 1px,#ffd98099 2px 3.500px,#0000 4.500px) 18px 0/97px 180px,radial-gradient(circle at 35% 30%,#fff6d8 0 2px,#ffd98080 3px 6px,#0000 7px) 60px 70px/171px 360px;animation:perlen 9s linear infinite}
+@keyframes perlen{to{transform:translateY(-360px)}}
+.game:is([data-scene=deckel],[data-scene=bar]) .go:not(:disabled){background:linear-gradient(#fffaf0,#f6dfb4);color:#2b1608;font-weight:700;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #c99a4f,0 8px 16px #0007}
+.game[data-scene=bier] .go:not(:disabled){background:linear-gradient(#4a260f,#2b1408);font-weight:700;box-shadow:inset 0 2px 0 #8a5128,inset 0 -4px 0 #160903,0 8px 16px #5023008c}
+.game:is([data-scene=deckel],[data-scene=bar]) .go:not(:disabled):active,.game[data-scene=bier] .go:not(:disabled):active{transform:translateY(2px)}
+.game[data-scene=deckel] :is(h2,h3,.dim,.link){text-shadow:0 2px 8px #000c}
+.game[data-scene=deckel] .auftakt h2{font-size:clamp(40px,14vw,60px);text-shadow:0 3px 0 #5a1a0a,0 8px 18px #000b}
+.game[data-scene=deckel] :is(.auftakt,.mid)>.mask{width:min(84vw,340px,46dvh);margin:0 0 -4px}
+.game[data-scene=deckel] .auftakt .mask{animation:none}
+.game[data-scene=deckel] .mode{background:linear-gradient(#fffaf0,#f3e2c0);color:#2a1a12;border-radius:16px;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cda766,0 10px 18px #0007}
+.game[data-scene=deckel] .mode svg{color:#c8202a}
+.game[data-scene=deckel] .mode span{color:#5a4632}
+.game[data-scene=deckel] .seg{background:#1c0a05e0;box-shadow:inset 0 2px 6px #000a,0 1px 0 #ffffff1f}
+.game[data-scene=deckel] .seg [aria-pressed=true]{background:linear-gradient(#ffe27a,#f5b81c);color:#2b1608;box-shadow:inset 0 1px 0 #fff8,inset 0 -3px 0 #b97e08,0 4px 8px #0006}
+/* Der Bierdeckel fliegt auf den Stapel */
+.stoss{position:relative;display:grid;justify-items:center}
+.stoss>.deckel{position:absolute;top:0;width:min(100%,370px,56dvh);height:auto;translate:9px 12px;rotate:24deg;filter:drop-shadow(0 10px 10px #000a)}
+.stoss>.deckel+.deckel{translate:-9px 6px;rotate:-31deg;filter:none}
+.pcard{position:relative;display:grid;align-content:center;justify-items:center;gap:10px;width:min(100%,370px,56dvh);aspect-ratio:1;padding:16% 16.500%;color:#2b1608;text-align:center;animation:flug .7s cubic-bezier(.2,.9,.3,1.1);filter:drop-shadow(0 3px 2px #0006) drop-shadow(0 12px 12px #0007)}
+@keyframes flug{from{transform:translate(80vw,-60vh) rotate(420deg) scale(1.5)}}
+/* Mit Antwort und Rechnung wird es eng, dann rückt der Deckel zusammen */
+.table:has(.answer) .stoss{zoom:.84}
+@media(max-height:700px){.stoss:not(:has(.max)){zoom:.86}.table:has(.answer) .stoss{zoom:.7}:is(.cd,.cn) .who-list{--k:84px}.game[data-scene=deckel] :is(.auftakt,.mid)>.mask{width:36dvh}.rule,.answer{padding-block:13px}}
+/* Gesichter sitzen in Kronkorken */
+:is(.cast,.game[data-scene=deckel] .who-list,.game[data-scene=bier] .who-list) .mug{display:grid;place-items:center;width:var(--k,100px);height:var(--k,100px);padding:0;background:url(picolo-kappe.webp) center/100% 100%;box-shadow:none;filter:drop-shadow(0 6px 5px #0009);transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+:is(.cast,.game[data-scene=deckel] .who-list,.game[data-scene=bier] .who-list) .mug .disc{width:68%;height:68%;font-size:calc(var(--k,100px)*.26);border-radius:50%;box-shadow:0 0 0 1.500px #7a4b0c,inset 0 2px 5px #0006}
+:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list [aria-pressed]{color:inherit;background:none}
+:is(.game[data-scene=deckel],.game[data-scene=bier]) .who-list [aria-pressed=true] .mug{transform:scale(1.08);filter:drop-shadow(0 0 3px #ffd60a) drop-shadow(0 0 12px #ffb800)}
+.game[data-scene=deckel]:not(.cn) .who-list [aria-pressed=false]{opacity:.6}
+:is(.game[data-scene=deckel],.game[data-scene=bier]) .mug i{right:4px;top:2px;bottom:auto;min-width:30px;height:30px;line-height:30px;border-radius:50%;background:linear-gradient(#35c263,#12803f);color:#fff;font-size:17px;box-shadow:inset 0 1px 0 #fff6,0 3px 5px #0007}
+.game[data-scene=deckel] .who-list span:not(.mug){text-shadow:0 1px 4px #000}
+.pcard .cast{--k:min(24vw,96px);align-items:center}
+.cast .mug+.mug{margin-left:-14px}
+/* Bei langen Texten sitzt das Gesicht unten auf dem Rand */
+.pcard:is(.mittel,.lang) .cast{--k:104px;position:absolute;bottom:-26px;left:0;right:0}
+.pcard.max .cast{--k:min(148px,18dvh);margin-top:4px}
+/* Regel, Antwort und Strafe stehen auf einem Kassenbon mit gezackten Rändern */
+.rule,.answer{position:relative;justify-self:center;width:min(100%,320px);padding:18px 18px 19px;rotate:-1.500deg;border-radius:0;background:none;box-shadow:none;isolation:isolate;color:#2b1608;text-align:center;font:700 clamp(22px,6.600vw,26px)/1.12 var(--hand);letter-spacing:0;filter:drop-shadow(0 8px 8px #0008)}
+.rule::after,.answer::after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(#0000 0 5px,#c9ac7a1f 5px 6px),linear-gradient(100deg,#f6ead0,#fffdf6 40%,#ecdcbc);--a:#0000,#000 1deg 89deg,#0000 90deg;-webkit-mask:conic-gradient(from 135deg at top,var(--a)) top/12px 51% repeat-x,conic-gradient(from -45deg at bottom,var(--a)) bottom/12px 51% repeat-x;mask:conic-gradient(from 135deg at top,var(--a)) top/12px 51% repeat-x,conic-gradient(from -45deg at bottom,var(--a)) bottom/12px 51% repeat-x}
+.answer::before,.strafe::before{display:block;margin-bottom:8px;padding-bottom:6px;border-bottom:2px dashed #2b160866;font:400 15px/1.2 var(--tipp);letter-spacing:.06em}
+.answer{rotate:1.500deg;color:#0f6b34;font-size:clamp(26px,8.500vw,34px);animation:bon .4s cubic-bezier(.2,1.1,.4,1)}
+.answer::before{content:"Antwort";color:#2b1608}
+.strafe{rotate:1deg;color:#b3121e;animation:bon .45s cubic-bezier(.2,1.1,.4,1)}
+.answer+.strafe{margin-top:-6px;animation-delay:.12s;animation-fill-mode:backwards}
+.strafe::before{content:"Rechnung";color:#2b1608}
+.strafe b{color:inherit}
+@keyframes bon{from{opacity:0;transform:translateY(-34px) scaleY(.2)}}
+.uhr{justify-self:center;width:auto;min-width:220px;background:linear-gradient(#ffe27a,#f5b81c)!important;box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #b97e08,0 8px 14px #0007;color:#231503;font-size:19px;font-weight:700}
+.turn{background:linear-gradient(#ffe27a,#f5b81c);box-shadow:inset 0 2px 0 #fff9,inset 0 -3px 0 #b97e08,0 6px 12px #0006}
+/* Höchststrafe: zwei rote Deckel im Bier */
+.hart{display:grid;grid-template-columns:1fr 1fr;justify-self:center;width:min(100%,350px);position:relative}
+.hart span{display:grid;align-content:center;aspect-ratio:1;background:url(picolo-deckel-rot.webp) center/100% 100%;color:#2b1608;text-align:center;font:400 clamp(18px,6vw,24px)/1.12 var(--plakat);rotate:-5deg;filter:drop-shadow(0 9px 9px #50230099);animation:auf .45s cubic-bezier(.2,1.4,.4,1) .15s backwards}
+.hart span:last-child{rotate:5deg;font-size:clamp(15px,5vw,20px);animation-delay:.3s}
+.hart span b{font-weight:400;font-size:clamp(40px,14vw,56px);line-height:.95;color:#c01722}
+.hart i{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;padding:9px 13px;border-radius:21px;background:linear-gradient(#4a260f,#2b1408);box-shadow:inset 0 1px 0 #8a5128,0 4px 8px #50230099;color:#fff3d9;font:700 16px/1.2 var(--font)}
+/* Zwei Lager: zwei Deckel zum Antippen */
+.duo button{aspect-ratio:1;max-width:176px;min-height:0;width:100%;padding:17%;border-radius:50%;background:url(picolo-deckel-blau.webp) center/100% 100%;color:#1059a3;font:400 clamp(16px,4.900vw,20px)/1.12 var(--plakat);box-shadow:none;filter:drop-shadow(0 9px 9px #000a);transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+.duo{justify-items:center}
+.duo button+button,.duo button+button[aria-pressed=true]{background:url(picolo-deckel-rot.webp) center/100% 100%;color:#b3121e}
+.duo button[aria-pressed=true]{background:url(picolo-deckel-blau.webp) center/100% 100%;color:#1059a3;transform:scale(1.06);filter:drop-shadow(0 0 3px #ffd60a) drop-shadow(0 0 14px #ffb800)}
+/* Theke mit den Krügen. Je mehr Stimmen, desto voller. */
+.theke{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;margin:0 -18px;padding:0 10px 26px;overflow-x:clip;background:url(picolo-theke.webp) center bottom/max(100%,390px) 190px no-repeat}
 .theke.n1{grid-template-columns:1fr}.theke.n2{grid-template-columns:1fr 1fr}
 .theke.n3>:first-child{order:2}.theke.n3>:nth-child(2){order:1}.theke.n3>:nth-child(3){order:3}
 .theke>div{display:grid;justify-items:center;grid-template-rows:auto 80px auto auto;gap:2px;position:relative;text-align:center}
-.theke>div::before{content:"";position:absolute;z-index:-1;left:-12px;right:-12px;bottom:-18px;top:calc(100% - 134px);border-top:14px solid #8a5026;background:#4d2717}
-.theke .bier{width:62%;max-width:92px;margin-bottom:6px}
-.theke .viel .bier{width:100%;max-width:150px}
-.theke .disc{width:66px;height:66px;margin-top:10px;box-shadow:0 0 0 4px #fff3d9;border-radius:50%}
-.theke b{color:#fff;font-size:16px;line-height:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.theke div>span{color:#ffd98a;font:400 16px/1.2 var(--plakat)}
-@media(max-height:700px){.theke .viel .bier{max-width:76px}.theke .bier{max-width:50px}.theke>div{grid-template-rows:auto 60px auto auto}.theke .disc{width:48px;height:48px;margin-top:8px}.theke>div::before{top:calc(100% - 114px)}.gewaehlt{font-size:20px}}
-.bier{display:block;overflow:visible}
-.voll{animation:voll 1.3s cubic-bezier(.3,.8,.3,1) .2s backwards;transform-origin:50% 250px}
-@keyframes voll{from{transform:scaleY(.08)}}
-.camps>div{display:grid;gap:10px;align-content:start;padding:16px 14px;border-radius:22px;background:var(--glass);box-shadow:var(--shine);overflow-wrap:anywhere}
-.camps .bier{width:58%;margin:0 auto}
-.camps>div>b{text-align:center;font:400 18px/1.15 var(--plakat)}
-:is(.cd,.cn) .mid .stapel{height:236px;margin:36px auto 0}
-.game[data-scene=deckel] .seg{background:#1e0c04b8}
+.theke .bier{width:86%;max-width:108px;margin-bottom:-2px;left:8%}
+.theke .viel .bier{width:122%;max-width:172px}
+.theke .disc{width:66px;height:66px;margin-top:10px;box-shadow:0 0 0 3px #f0c46a,0 0 0 4px #7a4b0c,0 6px 10px #000a;border-radius:50%}
+.theke b{color:#fff;font-size:16px;line-height:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px #000}
+.theke div>span:last-child{color:#ffd98a;font:400 16px/1.2 var(--plakat);text-shadow:0 1px 4px #000}
+@media(max-height:700px){.theke .viel .bier{max-width:100px}.theke .bier{max-width:66px}.theke>div{grid-template-rows:auto 60px auto auto}.theke .disc{width:48px;height:48px;margin-top:8px}.theke{background-size:max(100%,390px) 168px}.gewaehlt{font-size:20px}}
+/* Bier steigt im Krug: --f von 0 bis 1 */
+.bier{position:relative;display:block;aspect-ratio:200/260;filter:drop-shadow(0 8px 7px #0009)}
+.bier img{position:absolute;inset:0;width:100%;height:100%}
+.f1{--f:.1}.f2{--f:.2}.f3{--f:.3}.f4{--f:.4}.f5{--f:.5}.f6{--f:.6}.f7{--f:.7}.f8{--f:.8}.f9{--f:.9}.f10{--f:1}
+.bier .voll{clip-path:inset(calc(88% - 60%*var(--f)) 0 0 0);animation:voll 1.4s cubic-bezier(.3,.8,.3,1) .2s backwards}
+.bier .schaum{transform:translateY(calc(60%*(1 - var(--f)))) scaleX(.84);transform-origin:40% 50%;animation:schaum 1.4s cubic-bezier(.3,.8,.3,1) .2s backwards}
+.f10 .schaum{transform:none}
+@keyframes voll{from{clip-path:inset(88% 0 0 0)}}
+@keyframes schaum{from{transform:translateY(60%) scaleX(.84)}}
+.camps .bier{width:72%;left:7%;margin:0 auto}
 
 /* ---------- Pferderennen ---------- */
 /* Plakat */
