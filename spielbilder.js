@@ -1,11 +1,6 @@
 'use strict';
 // Zeichnungen für die vier Spiele. Hintergründe liegen als bild-*.svg daneben, das Aussehen steht in spiele.css.
 let artId = 0;
-// ---------- Figuren auf den Plakaten im Tab „Spiele“, absichtlich niemand aus der Gruppe ----------
-const figure = inner => `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
-const SUSPECT = figure('<path d="M0 0h100v100H0z" fill="#cdbb9c"/><path d="M8 100q2-30 30-34h24q28 4 30 34z" fill="#2b1f1a"/><ellipse cx="50" cy="43" rx="23" ry="27" fill="#2b1f1a"/><text x="50" y="57" text-anchor="middle" font-family="Siegerschrift" font-size="38" fill="#fff3d9">?</text>');
-const DRIVER = figure('<path d="M0 0h100v100H0z" fill="#8cc4ea"/><path d="M12 100q2-22 26-25h24q24 3 26 25z" fill="#1d3a6e"/><path d="M42 74h16l-8 24z" fill="#fff"/><path d="M47 78h6l3 18-6 4-6-4z" fill="#d6111e"/><path d="M27 42h46v12q0 25-23 25T27 54z" fill="#ffce6b"/><path d="M27 50h46v5q-2 9-11 9-9 0-12-9-3 9-12 9-9 0-11-9z" fill="#15192b"/><path d="M42 69q8 6 16 0" fill="none" stroke="#7a3b12" stroke-width="3" stroke-linecap="round"/><path d="M20 34q-2-20 30-21 32 1 30 21l-5 6H25z" fill="#1d3a6e"/><path d="M24 38h52l3 8q-29-7-58 0z" fill="#0e1f40"/><circle cx="50" cy="27" r="6" fill="#fc0"/>');
-const JOCKEY = figure('<path d="M0 0h100v100H0z" fill="#9fd8b4"/><path d="M12 100q2-22 26-25h24q24 3 26 25z" fill="#d6111e"/><path d="M50 76l14 24H36z" fill="#fff"/><path d="M28 42h44v12q0 25-22 25T28 54z" fill="#ffce6b"/><path d="M41 68q9 8 18 0" fill="none" stroke="#7a3b12" stroke-width="3" stroke-linecap="round"/><path d="M22 44q-2-34 28-34t28 34z" fill="#d6111e"/><path d="M41 11q9-2 18 0l4 33H37z" fill="#fff"/><path d="M20 42h60q5 0 5 4t-5 4H20q-5 0-5-4t5-4z" fill="#8c0f1f"/><path d="M29 50h42v4q-1 8-10 8-8 0-11-7-3 7-11 7-9 0-10-8z" fill="#15192b"/>');
 // ---------- Finde den Lügner ----------
 const MASK = '<svg class="mask" viewBox="0 0 124 70" aria-hidden="true"><path d="M4 6q28-10 58 2v34c-6 4-8 24-26 24C10 66 0 34 4 6z" fill="#ff9f0a"/><path d="M120 6Q92-4 62 8v34c6 4 8 24 26 24 26 0 36-32 32-60z" fill="#ff375f"/><path d="M20 32q15-16 30 2-15 14-30-2zM104 32q-15-16-30 2 15 14 30-2z" fill="#1a0d14"/></svg>';
 const LENS = '<svg class="mask lens" viewBox="0 0 124 70" aria-hidden="true"><path d="M74 44l26 20" stroke="#2b1608" stroke-width="11" stroke-linecap="round"/><circle cx="56" cy="31" r="25" fill="#cfeaf8" stroke="#ff9f0a" stroke-width="8"/><path d="M42 27q4-11 15-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
@@ -35,41 +30,8 @@ const MIC = '<svg class="mikro" viewBox="0 0 96 126" aria-hidden="true"><path d=
 const beer = f => { const top = 250 - 186 * f, h = 250 - top; return `<svg class="bier" viewBox="0 14 160 246" aria-hidden="true"><path d="M124 80c36-6 34 34 32 66-2 38-10 60-36 58" fill="none" stroke="#cfe6f2" stroke-width="13"/><path d="M14 30h112l-6 212q-1 14-14 14H34q-13 0-14-14z" fill="#dff1fa" fill-opacity=".28" stroke="#dff1fa" stroke-width="5"/>${f > 0 ? `<g class="voll"><path d="M22 ${top}h96l-4 ${h - 8}q-1 8-9 8H36q-9 0-10-8z" fill="#f6ab1d"/><path d="M96 ${top}h22l-4 ${h - 8}q-1 8-9 8h-9z" fill="#d98612"/><g fill="#ffe08a">${[[44, .8], [60, .55], [80, .7], [52, .3], [86, .35]].map(([x, y]) => `<circle cx="${x}" cy="${250 - h * y}" r="3.200"/>`).join('')}</g><path d="M14 ${top + 6}c-10-18 6-32 20-26 6-16 28-18 36-4 12-14 32-8 34 6 18-4 28 14 16 26-10 10-22 6-28 0-8 10-22 8-28 0-8 8-18 6-22 0-8 8-22 8-28-2z" fill="#fff8e6"/></g>` : ''}<path d="M34 60v150" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".45"/></svg>`; };
 
 // ---------- Pferderennen ----------
-// Vier Pferde, eins je Farbe: 0 Kreuz, 1 Pik, 2 Herz, 3 Karo. [Fell, Fell dunkel, Mähne, Trikot]
-const ROSS = [['#3a3847', '#22212b', '#0f0e15', '#19a35b'], ['#a9b4c6', '#7c889e', '#eef2f8', '#2f6fe0'], ['#9a4722', '#6f2d12', '#35130a', '#e0263c'], ['#e3b04b', '#b98327', '#fff0c9', '#8a3fd1']];
-// Gezeichnetes Pferd fürs Plakat im Tab „Spiele“. sign: Kartensymbol auf der Satteldecke, face: Gesicht des Reiters
-const horse = (h, sign, face = '') => { const [a, b, m, t] = ROSS[h], leg = (c, d, x, y, k, w = 9) => `<g class="bein ${k}"><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><path d="M${x - 5} ${y - 3}h9l3 8h-13z" fill="#17131c"/></g>`;
-  return `<span class="ross h${h}"><svg viewBox="0 -32 200 146" aria-hidden="true">${leg(b, 'M58 62L42 80 20 90', 17, 91, 'hl')}${leg(b, 'M128 64L154 76 172 92', 173, 93, 'vr')}
-    <path class="schweif" d="M42 42C22 30 10 44-4 42 4 50 8 50 2 60c14-2 30-2 44-10z" fill="${m}"/>
-    <path d="M38 50C38 34 56 31 74 35c18 4 32 3 43-4 12-8 20-20 31-26l9-10 4 11c10 4 19 13 26 23 3 6-3 12-9 10-9-2-17-7-23-7-5 11-8 23-17 32-7 8-18 9-29 7-14-3-26-2-38 0-20 3-33-6-33-21z" fill="${a}"/>
-    <path d="M44 62c14 10 34 3 56 5 14 2 26 2 34-6-6 12-16 13-27 11-14-3-26-2-38 0-12 2-21-2-25-10z" fill="${b}"/>
-    <path d="M112 34c10-10 16-25 32-32l12-4-4 10c-12 4-18 18-28 28z" fill="${m}"/><circle cx="166" cy="15" r="2.800" fill="#111"/><path d="M181 32q3 0 4-2" stroke="#111" stroke-width="2.200" fill="none" stroke-linecap="round"/>
-    <path d="M160 11l10 24M172 26q-30 12-58-2" fill="none" stroke="#17131c" stroke-width="2.600"/>
-    ${leg(a, 'M66 64L52 86 34 100', 32, 102, 'hr', 10)}${leg(a, 'M118 66L140 88 126 104', 124, 106, 'vl')}
-    <path d="M64 31q20 6 40 3l-3 34q-18 4-35 0z" fill="#fff8e6" stroke="${t}" stroke-width="3.500"/><svg x="70" y="37" width="28" height="28" viewBox="0 0 24 24" color="${h > 1 ? '#d1132f' : '#17131c'}" fill="currentColor">${sign}</svg>
-    <path d="M84 28l18 12-8 16" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M92 52l10 5" stroke="#17131c" stroke-width="7" stroke-linecap="round"/>
-    <path d="M74 28C74 10 88-4 108-6l6 14c-8 8-12 18-26 24z" fill="${t}"/><path d="M106 4l14 16 14-1" fill="none" stroke="${t}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
-    ${face ? '' : `<circle cx="114" cy="-14" r="13" fill="#f0c49b"/><path d="M99-13q0-16 15-16t15 14l8 3q-20 2-38-1z" fill="${t}"/>`}</svg>${face ? `<span class="reiter">${face}</span>` : ''}</span>`; };
+// Vier Pferde, eins je Farbe: 0 Kreuz, 1 Pik, 2 Herz, 3 Karo.
 // Gerendert, 3D: steed steht schräg (Wetten, Ziel), racer galoppiert auf der Bahn (8 Bilder nebeneinander, spiele.css schaltet weiter)
 const rider = face => face ? `<span class="reiter">${face}</span>` : '';
 const steed = (h, face = '') => `<span class="steed"><img alt="" src="pferde-held${h}.webp">${rider(face)}</span>`;
 const racer = (h, face = '') => `<span class="racer"><span><img alt="" src="pferde-lauf${h}.webp"></span>${rider(face)}</span>`;
-
-// ---------- Würfelspiel ----------
-// Plakat: Der Würfel fällt aus dem Lederbecher, daneben ein volles und ein leeres Glas
-const DICEART = (() => {
-  const glas = (x, y, k, n, voll) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="33" cy="101" rx="42" ry="8" fill="#011f22" opacity=".55"/><path d="M2 8h62l-3 82q-1 9-10 9H15q-9 0-10-9z" fill="#d9fbff" fill-opacity=".2"/>
-    ${voll ? '<path d="M7 24h52l-2.500 62q-.5 5-6 5h-35q-5.500 0-6-5z" fill="#f8b024"/><path d="M46 24h13l-2.500 62q-.5 5-6 5H44z" fill="#dd8a10"/><path d="M14 34l1.500 44" stroke="#ffe19a" stroke-width="5" stroke-linecap="round"/><g fill="#ffe08a"><circle cx="27" cy="80" r="2.400"/><circle cx="38" cy="70" r="2"/><circle cx="31" cy="38" r="2"/><circle cx="42" cy="44" r="2.400"/></g>' : '<path d="M14 24l2 54" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>'}
-    <path d="M2 8h62l-3 82q-1 9-10 9H15q-9 0-10-9z" fill="none" stroke="#e6fcff" stroke-width="3.500" stroke-linejoin="round"/><path d="M8 91h50" stroke="#e6fcff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
-    ${voll ? '<path d="M-3 24C-9 10 4 0 15 5 20-8 39-8 44 4 56-3 70 9 65 22 60 32 51 28 47 24 43 34 31 33 27 25 22 33 12 32 10 27 6 33-1 30-3 24z" fill="#fffaf0"/><path d="M47 24C43 34 31 33 27 25 22 33 12 32 10 27 6 33-1 30-3 24q6 4 12-1 8 6 17-1 10 6 20-2 10 6 19 0Q60 32 47 24z" fill="#ecd9b4"/>' : ''}
-    <text x="33" y="69" text-anchor="middle" font-family="Siegerschrift" font-size="33" fill="${voll ? '#3a1c05' : '#e6fcff'}">${n}</text></g>`;
-  const auge = (m, l, c = '#2b1608', r = 7.200) => l.map(([x, y]) => `<circle transform="${m}" cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
-  // Drei sichtbare Seiten eines Würfels mit Kantenlänge 60, jede als schräges Quadrat
-  const O = 'matrix(.867 .5 -.867 .5 0 -60)', L = 'matrix(.867 .5 0 1 -52 -30)', R = 'matrix(.867 -.5 0 1 0 0)', q = (m, f) => `<rect transform="${m}" width="60" height="60" rx="9" fill="${f}" stroke="${f}" stroke-width="3"/>`;
-  return `<svg viewBox="0 0 200 212" aria-hidden="true"><ellipse cx="112" cy="168" rx="104" ry="40" fill="none" stroke="#ffcf6a" stroke-width="2.500" opacity=".75"/><ellipse cx="112" cy="168" rx="96" ry="36" fill="none" stroke="#ffcf6a" stroke-width="1.200" opacity=".6"/>
-    ${glas(134, 84, .9, 6, false)}${glas(84, 70, .9, 5, true)}
-    <g transform="translate(122 34) rotate(118)"><path d="M-30-62h60l13 92q1 9-8 9h-70q-9 0-8-9z" fill="#a32219"/><path d="M12-62h18l13 92q1 9-8 9H18z" fill="#741410"/><path d="M-22-54l-9 76" stroke="#d8513f" stroke-width="6" stroke-linecap="round"/><ellipse cx="0" cy="33" rx="43" ry="13" fill="#c5382a"/><ellipse cx="0" cy="34" rx="35" ry="9" fill="#2c0705"/><path d="M-28-48q28 8 56 0M-40 14q40 12 80 0" fill="none" stroke="#ffd9a0" stroke-width="2.600" stroke-dasharray="6 5" stroke-linecap="round"/></g>
-    <path d="M44 66q-18 14-22 34M60 80q-12 8-16 20" fill="none" stroke="#fff3d9" stroke-width="3.500" stroke-linecap="round" opacity=".7"/>
-    <ellipse cx="62" cy="196" rx="50" ry="9" fill="#011f22" opacity=".6"/><g transform="translate(62 140) rotate(-12) scale(.86)">${q(L, '#efdfbd')}${q(R, '#d3bd92')}${q(O, '#fffaf0')}
-      ${auge(O, [[15, 15], [45, 15], [15, 30], [45, 30], [15, 45], [45, 45]])}${auge(L, [[15, 15], [45, 45], [30, 30]])}${auge(R, [[30, 30]], '#c5221a', 10)}</g></svg>`;
-})();

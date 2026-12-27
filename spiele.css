@@ -5,15 +5,12 @@
 :root{--plakat:Siegerschrift,var(--font);--tipp:Schreibmaschine,monospace;--schild:Schildschrift,var(--font);--hand:Handschrift,"Bradley Hand",cursive}
 
 /* ---------- Plakate im Tab „Spiele“ ---------- */
-.gamecard{position:relative;isolation:isolate;overflow:hidden;min-height:204px;padding:22px 20px 18px;border-radius:28px;box-shadow:var(--shine),0 12px 24px #0007;grid-template-columns:minmax(0,1fr) 42%;align-content:start;justify-items:start;gap:10px;color:#fff3d9}
+.gamecard{position:relative;isolation:isolate;overflow:hidden;min-height:236px;padding:22px 20px 20px;border-radius:28px;box-shadow:var(--shine),0 12px 24px #0007;grid-template-columns:minmax(0,1fr) 42%;align-content:start;justify-items:start;gap:10px;color:#fff3d9}
 .gamecard+.gamecard{margin-top:16px}
-#app .p-liar{background:#8c0f1f repeating-linear-gradient(115deg,#a5162a 0 44px,#0000 44px 104px)}
-#app .p-cards{background:#502916 url(bild-holz.svg) center/cover}
-#app .p-bus{background:linear-gradient(90deg,#16163df2 35%,#16163d00 75%),#1c1c4b url(bild-stadt.svg) center 60%/cover}
 .gamecard>:not(.art){grid-column:1;position:relative;z-index:1}
 .gamecard h2{font:400 clamp(28px,8.9vw,36px)/1.06 var(--plakat);letter-spacing:0;text-wrap:initial}
 .p-bus h2{color:#fc0}
-.gamecard .facts{font-weight:600;font-size:15px;line-height:1.3;text-shadow:0 1px 4px #0009}
+.gamecard .facts{max-width:min(152px,41vw);font-weight:600;font-size:15px;line-height:1.3;text-shadow:0 1px 4px #0009}
 .gamecard .live{font-size:15px;line-height:1.3;text-shadow:0 1px 4px #000c}
 .gamecard .go{position:static;width:auto;min-height:46px;margin-top:4px;padding:0 22px;border-radius:23px;background:#fff3d9;color:#2b1608;font-size:17px;font-weight:700}
 .gamecard .go::after{content:"";position:absolute;inset:-300px -400px}
@@ -21,16 +18,20 @@
 .p-bus .go{background:#fc0;color:#111}
 .gamecard>.go{position:relative}
 .gamecard>.link{z-index:2;width:auto;color:#fff3d9;font-size:15px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 4px #000c}
-.art{position:absolute;right:0;top:0;bottom:0;width:46%;pointer-events:none}
-.p-liar .polaroid{position:absolute;right:13%;top:24px;width:112px;rotate:7deg}
-.p-liar .mask{position:absolute;right:38%;top:122px;width:92px;rotate:-10deg;filter:drop-shadow(0 5px 7px #0008)}
 .stapel{position:relative;width:170px;height:190px}
 .stapel .deckel{position:absolute;width:172px;left:24px;top:-32px;filter:drop-shadow(0 6px 8px #0008)}
 .stapel .deckel+.deckel{width:150px;left:-6px;top:84px}
 .stapel .glass{position:absolute;width:98px;left:44px;top:16px}
-.p-cards .stapel{position:absolute;right:0;top:0}
-.p-bus .front{position:absolute;right:10px;bottom:10px;width:min(100%,166px)}
-.p-bus .ziel{display:none}
+
+/* Jedes Plakat ist ein 3D-Bild (1080 x 720). Links liegt ein dunkler Verlauf, damit der Text immer lesbar bleibt. */
+.art{position:absolute;inset:0;pointer-events:none}
+.art img{display:block;width:100%;height:100%;object-fit:cover;object-position:right center}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgb(var(--saum)/.82),rgb(var(--saum)/.55) 34%,rgb(var(--saum)/0) 62%)}
+/* Läuft ein Spiel, steht links mehr Text: Verlauf dichter und breiter */
+.gamecard:has(.live) .art::after{background:linear-gradient(90deg,rgb(var(--saum)/.9),rgb(var(--saum)/.8) 42%,rgb(var(--saum)/0) 76%)}
+.gamecard h2{text-shadow:0 2px 3px #0009,0 4px 18px #0008}
+.p-liar{--saum:44 16 6;background:#5a3013}.p-cards{--saum:26 4 24;background:#2a0820}.p-bus{--saum:12 8 38;background:#140d33}.p-pferd{--saum:12 10 40;background:#17123c}.p-dice{--saum:0 26 26;background:#04302e}.p-pyra{--saum:62 8 34;background:#6d1f3a}
+.gamecard.p-pyra h2{font-size:clamp(25px,7.7vw,33px)}
 
 /* ---------- Kulissen ---------- */
 dialog.game[data-scene]{overflow-x:hidden;--p:#fff3d9;background:var(--bg) var(--pic) center top/cover no-repeat}
@@ -330,15 +331,10 @@ dialog .spaet b{font-size:clamp(24px,7.600vw,34px)}
 .game[data-scene=deckel] .seg{background:#1e0c04b8}
 
 /* ---------- Pferderennen ---------- */
-/* Plakat (gezeichnet) */
-#app .p-pferd{background:linear-gradient(90deg,#0b3a22e6 30%,#0b3a2200 75%),#1b7a3e url(bild-rennbahn.svg) center 18%/cover}
+/* Plakat */
 .p-pferd h2{color:#fff}
 .p-pferd .go{background:#fff;color:#0b3a22}
-.p-pferd .ross{position:absolute;right:-26px;bottom:16px;width:230px;container-type:inline-size}
-.ross>svg{display:block;width:100%;overflow:visible}
-.ross .reiter{position:absolute;left:46%;top:-3%;width:23%}
 .reiter .disc,.who-list .reiter .disc{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%}
-.ross .reiter .disc{box-shadow:0 0 0 .8cqw #fff8e6}
 /* Im Spiel: Nachtrennen unter Flutlicht, gerenderte Bilder pferde-*.webp */
 dialog.game:is([data-scene=rennbahn],[data-scene=rennen],[data-scene=ziel]){--gold:linear-gradient(#fff3bd,#ffcf4a 45%,#e8a426 72%,#ffdf7e);--tafel:linear-gradient(#1c2742f2,#0b1122f2);--rand:inset 0 1px 0 #ffffff47,inset 0 0 0 1.500px #e0ac3f8c;
   --glass:#0d1626d9;--glass2:#1a2740e6;--dim:#d5dcf2;--tint:12,16,40;background:linear-gradient(#0a0d22a6,#0a0d2299 40%,#071314b3),#0a0f22 url(pferde-ring.webp) center top/cover}
@@ -446,10 +442,7 @@ dialog.game .sieger .huge{background:var(--gold);-webkit-background-clip:text;ba
 @media(prefers-reduced-motion:reduce){dialog *,dialog *::before,dialog *::after{animation:none!important}}
 
 /* ---------- Würfelspiel ---------- */
-#app .p-dice{background:linear-gradient(90deg,#05393fe6 30%,#05393f00 72%),radial-gradient(circle at 78% 42%,#17a39c,#0b6a6d 46%,#06454b)}
 .p-dice .go{background:#fff3d9;color:#05393f}
-.p-dice .art{width:50%;overflow:visible}
-.p-dice .art svg{position:absolute;right:-2px;top:0;width:min(100% + 14px,206px)}
 dialog.game[data-scene=filz]{--glass:#032a2ed9;--glass2:#0c484de6;--dim:#cfe9e6;--tint:3,38,42;background:linear-gradient(#04292dbf,#04292dd9 40%),#0b4a4e url(wuerfel-leer.webp) center top/cover}
 dialog.game[data-scene=tisch]{--glass:#032a2ed9;--glass2:#0c484de6;--dim:#cfe9e6;--tint:3,38,42;overflow:hidden;background:#0b4a4e}
 :is([data-scene=filz],[data-scene=tisch]) .go:not(:disabled){background:#fff3d9;color:#2b1608}
@@ -502,12 +495,7 @@ dialog.game[data-scene=tisch]{--glass:#032a2ed9;--glass2:#0c484de6;--dim:#cfe9e6
 @media(prefers-reduced-motion:reduce){:is(.wring,.wstrahl,.wbecher,.wtrink,.wglas){animation-duration:.01s!important;transition-duration:.01s!important}}
 
 /* ---------- Bieramide ---------- */
-#app .p-pyra{background:#0b6f7e;color:#fff3d9}
-.p-pyra .art{width:100%}
-.p-pyra .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center}
 .p-pyra .go{background:#fff3d9;color:#2b1608}
-.gamecard.p-pyra h2{font-size:clamp(25px,7.7vw,33px)}
-.p-pyra h2,.p-pyra .facts,.p-pyra .live{text-shadow:0 2px 4px #063f4acc}
 dialog.game:is([data-scene=wueste],[data-scene=bieramide]){--glass:#07434ed9;--glass2:#0f5f6be6;--dim:#d6efec;--tint:6,58,68}
 dialog.game[data-scene=wueste]{background:linear-gradient(#063f4ad9,#063f4ab3 60%,#4a2208b3),#0b6f7e url(bieramide-sand.webp) center bottom/cover}
 dialog.game[data-scene=bieramide]{overflow:hidden;background:#0b7f90}
