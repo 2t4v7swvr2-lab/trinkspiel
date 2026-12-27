@@ -136,7 +136,7 @@ body::after{content:"";position:absolute;width:0;height:0;background:var(--p1),v
 .board+.alt{margin-top:14px}
 .disc{position:relative;flex:none;width:46px;height:46px;display:block;border-radius:50%;container-type:inline-size}
 .disc .bild.bild{position:absolute;inset:var(--saum,0px);width:calc(100% - 2*var(--saum,0px));height:calc(100% - 2*var(--saum,0px));max-width:none;aspect-ratio:auto;border-radius:inherit;object-fit:cover;animation:none}
-/* Beste Streak rechts unten am Profilbild, steht leicht über. In den Spielen nicht zu sehen. */
+/* Streak rechts unten am Profilbild, steht leicht über. In den Spielen nicht zu sehen. */
 kopf-streak{position:absolute;right:-8cqw;bottom:-5cqw;display:flex;align-items:flex-end;color:#fff;font:750 clamp(11px,20cqw,18px)/1 var(--font);letter-spacing:0;text-shadow:0 0 2px #1a0d05,0 0 2px #1a0d05,0 0 3px #1a0d05,0 1px 3px #1a0d05;font-variant-numeric:tabular-nums;white-space:nowrap}
 kopf-streak .flamme{font-size:1.3em;margin-right:-.05em}
 :is(.game,.gamecard) kopf-streak{display:none}

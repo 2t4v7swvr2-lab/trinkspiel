@@ -144,14 +144,15 @@ function streak(id) {
   return { best: best || 0, now: last && ago < 2 ? run : 0, open: !!last && ago === 1 };   // gestern zählt noch, der Tag ist ja nicht vorbei
 }
 const FLAME = '<kopf-flamme class="flamme" aria-hidden="true">🔥</kopf-flamme>';     // das Emoji, sieht auf jedem Handy aus wie auf seiner Tastatur
-// Profilbild, rechts unten am Rand die beste Streak, in den Spielen blendet style.css sie aus. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
-const disc = p => {
+// Profilbild, rechts unten am Rand die Streak ('now' oder 'best'), in den Spielen blendet style.css sie aus. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
+const kopf = (p, which) => {
   let pic;
   if (p.pic && av[p.id]?.v === p.pic) pic = `<img class="bild" alt="" src="${av[p.id].src}">`;
   else { const [id, g] = grad(p.tone || color(p.id)); pic = `<svg class="bild" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; }
-  const { best } = streak(p.id);
-  return `<kopf-bild class="disc">${pic}${best ? `<kopf-streak aria-hidden="true">${FLAME}${best}</kopf-streak>` : ''}</kopf-bild>`;
+  const n = streak(p.id)[which];
+  return `<kopf-bild class="disc">${pic}${n ? `<kopf-streak aria-hidden="true">${FLAME}${n}</kopf-streak>` : ''}</kopf-bild>`;
 };
+const disc = p => kopf(p, 'now');         // überall die laufende Streak, nur im Profil die beste
 function ring(c, middle, label) {
   const [id, g] = grad(c), glow = `g${++gid}`;
   return `<svg class="ring ${fresh ? 'in' : ''}" viewBox="0 0 200 200" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><defs>${g}<radialGradient id="${glow}"><stop offset=".55" stop-color="${c[1]}" stop-opacity="0"/><stop offset="1" stop-color="${c[1]}" stop-opacity=".2"/></radialGradient></defs>
@@ -342,7 +343,7 @@ function profile(id) {
   if (!p) return gone(back);
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
-  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${disc(p)}<span>${CAMERA}</span></button>` : disc(p)}<div><h2>${esc(p.name)}</h2>
+  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${streakCard(id)}${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
@@ -380,7 +381,7 @@ function stageLink(p) {
 function stages() {
   const p = S.players.find(p => p.id === who), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
   if (!p) return gone(back);
-  const n = msOf(who), head = `${back}<div class="person klein">${disc(p)}<h2>${who === S.me ? 'Deine Sammlung' : `Sammlung von ${esc(p.name)}`}</h2></div>`;
+  const n = msOf(who), head = `${back}<div class="person klein">${kopf(p, 'best')}<h2>${who === S.me ? 'Deine Sammlung' : `Sammlung von ${esc(p.name)}`}</h2></div>`;
   if (!n) return `${head}<div class="empty"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
   return `${head}<h3 class="titel-kopf">Meilensteine</h3><ul class="steine">${STONES.map(([k, name, sign, steps]) => {
     const v = n[k] || 0, l = levelOf(v, steps), next = steps[l];
