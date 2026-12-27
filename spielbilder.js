@@ -32,7 +32,7 @@ const beer = f => { const top = 250 - 186 * f, h = 250 - top; return `<svg class
 // ---------- Pferderennen ----------
 // Vier Pferde, eins je Farbe: 0 Kreuz, 1 Pik, 2 Herz, 3 Karo. [Fell, Fell dunkel, Mähne, Trikot]
 const ROSS = [['#3a3847', '#22212b', '#0f0e15', '#19a35b'], ['#a9b4c6', '#7c889e', '#eef2f8', '#2f6fe0'], ['#9a4722', '#6f2d12', '#35130a', '#e0263c'], ['#e3b04b', '#b98327', '#fff0c9', '#8a3fd1']];
-// Galoppierendes Pferd mit Reiter. sign: Kartensymbol auf der Satteldecke, face: Gesicht des Reiters
+// Gezeichnetes Pferd fürs Plakat im Tab „Spiele“. sign: Kartensymbol auf der Satteldecke, face: Gesicht des Reiters
 const horse = (h, sign, face = '') => { const [a, b, m, t] = ROSS[h], leg = (c, d, x, y, k, w = 9) => `<g class="bein ${k}"><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><path d="M${x - 5} ${y - 3}h9l3 8h-13z" fill="#17131c"/></g>`;
   return `<span class="ross h${h}"><svg viewBox="0 -32 200 146" aria-hidden="true">${leg(b, 'M58 62L42 80 20 90', 17, 91, 'hl')}${leg(b, 'M128 64L154 76 172 92', 173, 93, 'vr')}
     <path class="schweif" d="M42 42C22 30 10 44-4 42 4 50 8 50 2 60c14-2 30-2 44-10z" fill="${m}"/>
@@ -45,4 +45,7 @@ const horse = (h, sign, face = '') => { const [a, b, m, t] = ROSS[h], leg = (c, 
     <path d="M84 28l18 12-8 16" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M92 52l10 5" stroke="#17131c" stroke-width="7" stroke-linecap="round"/>
     <path d="M74 28C74 10 88-4 108-6l6 14c-8 8-12 18-26 24z" fill="${t}"/><path d="M106 4l14 16 14-1" fill="none" stroke="${t}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
     ${face ? '' : `<circle cx="114" cy="-14" r="13" fill="#f0c49b"/><path d="M99-13q0-16 15-16t15 14l8 3q-20 2-38-1z" fill="${t}"/>`}</svg>${face ? `<span class="reiter">${face}</span>` : ''}</span>`; };
-const LORBEER = '<svg class="lorbeer" viewBox="0 0 260 130" aria-hidden="true"><g fill="none" stroke="#c79312" stroke-width="5" stroke-linecap="round"><path d="M122 122C60 116 20 74 24 12M138 122c62-6 102-48 98-110"/></g><g fill="#ffd60a">' + [[24, 16, -8], [27, 40, -20], [36, 63, -34], [52, 84, -48], [74, 101, -62], [98, 113, -74]].map(([x, y, r]) => `<path id="" d="M0 0c-14-4-20-14-18-26C-6-22 1-12 0 0z" transform="translate(${x} ${y}) rotate(${r})"/><path d="M0 0c14-4 20-14 18-26C6-22-1-12 0 0z" transform="translate(${x} ${y}) rotate(${r})"/><path d="M0 0c14-4 20-14 18-26C6-22-1-12 0 0z" transform="translate(${260 - x} ${y}) rotate(${-r})"/><path d="M0 0c-14-4-20-14-18-26C-6-22 1-12 0 0z" transform="translate(${260 - x} ${y}) rotate(${-r})"/>`).join('').replaceAll(' id=""', '') + '</g></svg>';
+// Gerendert, 3D: steed steht schräg (Wetten, Ziel), racer galoppiert auf der Bahn (8 Bilder nebeneinander, spiele.css schaltet weiter)
+const rider = face => face ? `<span class="reiter">${face}</span>` : '';
+const steed = (h, face = '') => `<span class="steed"><img alt="" src="pferde-held${h}.webp">${rider(face)}</span>`;
+const racer = (h, face = '') => `<span class="racer"><span><img alt="" src="pferde-lauf${h}.webp"></span>${rider(face)}</span>`;

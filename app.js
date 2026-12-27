@@ -1196,6 +1196,9 @@ sheet.addEventListener('close', () => { if (!sheet.classList.contains('cn')) ret
 const HORSES = ['Schwarzbier', 'Promille', 'Kirschlikör', 'Goldschluck'], HVALUE = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'], GOAL = 7;
 const hSuit = c => Math.floor(c / 13), hSign = h => SUIT[h][1];
 const hCard = (c, cls = '') => c == null ? card(null, cls) : `<span class="card ${hSuit(c) > 1 ? 'red' : ''} ${cls}" role="img" aria-label="${SUIT[hSuit(c)][0]} ${HVALUE[c % 13]}"><b>${HVALUE[c % 13]}</b>${suit(hSuit(c))}</span>`;
+// Bilder schon beim Setzen laden, damit im Rennen nichts nachlädt
+let hReady = false;
+const hLoad = () => { if (hReady) return; hReady = true; for (const n of ['lauf0', 'lauf1', 'lauf2', 'lauf3', 'bahn', 'kranz']) new Image().src = `pferde-${n}.webp`; };
 const hMark = (h, text = '') => `<span class="farbe ${h > 1 ? 'rot' : ''}">${suit(h)}${text}</span>`;
 // Das Rennen als Liste von Ereignissen mit Zeitpunkt. Gleiche Regeln und Zeiten wie horse_race in update-pferde.sql.
 function raceOf(track, deck) {
@@ -1219,8 +1222,8 @@ function rcCall(i) {
 }
 function raceView(mine) {
   const i = rc.i = rcAt(), e = rc.ev[i], pos = e?.pos || [0, 0, 0, 0];
-  return `<p class="led">Rennen läuft</p><div class="bahn"><div class="strecke">${rc.track.map((c, k) => hCard(k < (e?.open || 0) ? c : null)).join('')}</div>
-    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur"><span class="wer">${hMark(h)}${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span><div class="pferd k${p}" data-h="${h}">${horse(h, hSign(h), b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
+  return `<div class="bahn"><p class="led">Rennen läuft</p><div class="strecke">${rc.track.map((c, k) => hCard(k < (e?.open || 0) ? c : null)).join('')}</div>
+    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
     <div class="ansage" aria-live="polite">${rcCall(i)}</div>${mine ? `<p class="center">Du hast ${sips(mine.s)} auf ${SUIT[mine.h][0]} gesetzt.</p>` : ''}`;
 }
 // Einmal je Karte: Pferd versetzen, Karte zeigen, Ton. Die Bewegung selbst macht spiele.css.
@@ -1230,20 +1233,20 @@ setInterval(() => {
   const i = rcAt(); if (i === rc.i) return;
   rc.i = i; $('.ansage', sheet).innerHTML = rcCall(i);
   const e = rc.ev[i]; if (!e) return;
-  sheet.querySelectorAll('.pferd').forEach(p => { p.className = `pferd k${e.pos[p.dataset.h]}${+p.dataset.h === e.h ? e.back ? ' scheut' : ' dran' : ''}`; });
+  sheet.querySelectorAll('.pferd').forEach(p => { const h = +p.dataset.h, k = `k${e.pos[h]}`, on = h === e.h; p.className = `pferd ${k}${on ? e.back ? ' scheut' : ' dran' : ''}`; p.parentNode.className = `spur ${k}${on && !e.back ? ' vor' : ''}`; });
   $('.strecke .now', sheet)?.classList.remove('now');
   if (e.back) { const c = $('.strecke', sheet).children[e.open - 1]; c.outerHTML = hCard(e.c, 'new now'); }
   TON.play(i === 0 ? 'fanfare' : e.back ? 'wiehern' : e.pos[e.h] === GOAL ? 'jubel' : 'hufe');
 }, 100);
 
 // Wettschein: Pferd und Einsatz. act: „pferd“ (eigenes Handy) oder „ritt“ (ein Handy für alle)
-const betView = (act, pick, taken) => `<div class="stall">${HORSES.map((n, h) => { const b = taken.filter(x => x.h === h); return `<button data-do="${act}" data-v="horse" data-n="${h}" aria-pressed="${pick.h === h}">${horse(h, hSign(h))}<b>${hMark(h, SUIT[h][0])}</b><small>${n}</small>${b.length ? `<span class="fans">${b.slice(0, 4).map(x => mug(x.name)).join('')}${b.length > 4 ? `<i>+${b.length - 4}</i>` : ''}</span>` : ''}</button>`; }).join('')}</div>
+const betView = (act, pick, taken) => hLoad() || `<div class="stall">${HORSES.map((n, h) => { const b = taken.filter(x => x.h === h); return `<button data-do="${act}" data-v="horse" data-n="${h}" class="h${h}" aria-pressed="${pick.h === h}">${steed(h)}<b>${hMark(h, SUIT[h][0])}</b><small>${n}</small>${b.length ? `<span class="fans">${b.slice(0, 4).map(x => mug(x.name)).join('')}${b.length > 4 ? `<i>+${b.length - 4}</i>` : ''}</span>` : ''}</button>`; }).join('')}</div>
   <h3>Wie viele Schlucke setzt du?</h3><div class="einsatz">${[1, 2, 3, 4, 5].map(s => `<button data-do="${act}" data-v="stake" data-n="${s}" aria-label="${sips(s)}" aria-pressed="${pick.s === s}">${s}</button>`).join('')}</div>`;
 const hRules = `<details><summary>So geht’s</summary><ol><li><b>Setzen:</b> Jeder setzt 1 bis 5 Schlucke auf ein Pferd, also auf Kreuz, Pik, Herz oder Karo.</li>
   <li><b>Rennen:</b> Karte für Karte wird aufgedeckt. Das Pferd mit dieser Farbe rückt ein Feld vor.</li>
   <li><b>Zurück:</b> Sind alle Pferde an einer Streckenkarte vorbei, wird sie umgedreht. Das Pferd dieser Farbe muss ein Feld zurück.</li>
   <li><b>Ziel:</b> Wer auf den Sieger gesetzt hat, verteilt doppelt so viele Schlucke. Alle anderen trinken ihren Einsatz selbst.</li></ol><p>Es geht auch ohne Alkohol.</p></details>`;
-const winView = (h, face) => `<div class="sieger"><div class="podest">${LORBEER}${horse(h, hSign(h), face)}</div><h2 class="huge">${SUIT[h][0]} gewinnt!</h2><p class="dim">${HORSES[h]} ist als Erster im Ziel.</p></div>`;
+const winView = (h, face) => `<div class="sieger"><div class="podest"><img class="kranz" alt="" src="pferde-kranz.webp">${steed(h, face)}</div><h2 class="huge">${SUIT[h][0]} gewinnt!</h2><p class="dim">${HORSES[h]} ist als Erster im Ziel.</p></div>`;
 const betRows = bets => `<h3>Alle Wetten</h3><div class="list">${bets.map(b => `<div class="row"><span class="pers">${mugs(b.name)}</span><span class="wette">${hMark(b.h)}<b>${b.h === rc.win ? `verteilt ${2 * b.s}` : `trinkt ${b.s}`}</b></span></div>`).join('')}</div>`;
 
 // An einem Handy: Alle setzen nacheinander, dann liegt es in der Mitte.
@@ -1262,6 +1265,7 @@ function showRd(still = false) {
     rcLoad(`rd${rd.t0}`, rd.track, rd.deck, rd.t0, bets, () => rdDone());
     if (!rcOver()) { html = raceView(); scene = 'rennen'; }
     else {
+      scene = 'ziel';
       rdTell(); const won = bets.filter(b => b.h === rc.win), lost = bets.filter(b => b.h !== rc.win);
       html = `${winView(rc.win, won.length ? mug(won[0].name) : '')}${won.length ? `<div class="drink gut"><b>${names(won.map(b => esc(b.name)))} ${won.length === 1 ? `verteilt ${sips(2 * won[0].s)}` : 'verteilen Schlucke'}</b><span>Sucht euch aus, wer trinken muss.</span></div>` : '<div class="drink"><b>Niemand lag richtig</b><span>Alle trinken ihren Einsatz.</span></div>'}
         ${betRows([...won, ...lost])}<div class="foot"><button class="go" data-do="ritt" data-v="again">Nächstes Rennen</button><button class="alt" data-do="ritt" data-v="setup">Leute ändern</button></div>`;
@@ -1357,7 +1361,7 @@ const HZVIEW = {
     if (betting) return `<h2>Auf wen setzt du?</h2>${betView('pferd', pick, bets.filter(b => b.id !== S.me))}<div class="foot"><button class="go" data-do="pferd" data-v="bet" ${ready ? '' : 'disabled'}>${pick.h == null ? 'Wähle ein Pferd' : !pick.s ? 'Wähle deinen Einsatz' : `${sips(pick.s)} auf ${SUIT[pick.h][0]} setzen`}</button></div>${list}${hRules}`;
     const go = bets.length < 2 ? '<button class="go" disabled>Noch jemand muss setzen</button>' : !open.length || hzSlow() ? `<button class="go" data-do="pferd" data-v="start">${open.length ? 'Ohne Warten starten' : 'Rennen starten'}</button>` : '';
     return `<h2>Pferderennen</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Pferderennen“ auf „Mitspielen“.</p>
-      ${me ? `<div class="wettschein"><span>Wettschein</span>${horse(me.h, hSign(me.h), mug(nameOf(S.me)))}<b>${sips(me.s)} auf ${SUIT[me.h][0]}</b><button class="link" data-do="pferd" data-v="edit">Wette ändern</button></div>` : ''}${list}
+      ${me ? `<div class="wettschein"><span>Wettschein</span>${steed(me.h, mug(nameOf(S.me)))}<b>${sips(me.s)} auf ${SUIT[me.h][0]}</b><button class="link" data-do="pferd" data-v="edit">Wette ändern</button></div>` : ''}${list}
       <div class="foot">${!me ? hzJoin() : `${open.length ? `<p class="dim center">Wartet auf ${hzNames(open)}</p>` : ''}${hzLead() ? go : open.length ? '' : `<p class="dim center">${bets.length < 2 ? 'Noch jemand muss setzen.' : `${esc(nameOf(hz.host))} startet das Rennen.`}</p>`}`}</div>${hRules}`;
   },
   rennen() {
@@ -1374,13 +1378,13 @@ const HZVIEW = {
       ${hz.log.length ? `<h3>Verteilt</h3><div class="list">${hz.log.map(x => `<div class="row"><span>${esc(nameOf(x.from))} gibt ${esc(nameOf(x.to))}</span><b>${sips(x.s)}</b></div>`).join('')}</div>` : ''}${betRows([...won, ...bets.filter(b => b.h !== rc.win)])}
       <div class="foot">${!me ? hzJoin() : todo.length && !hzSlow() ? (me.owes ? '' : `<p class="dim center">Wartet auf ${hzNames(todo)}</p>`) : me.owes ? '' : hzLead() ? `<button class="go" data-do="pferd" data-v="next">${todo.length ? 'Ohne Warten weiter' : 'Nächstes Rennen'}</button>` : `<p class="dim center">${esc(nameOf(hz.host))} startet gleich die nächste Runde.</p>`}</div>`;
   },
-  aus: () => `<h2>Pferderennen</h2><div class="mid">${horse(2, hSign(2))}<p>Gerade läuft kein Rennen.</p></div><button class="go" data-do="pferd" data-v="open">Neues Spiel</button>`,
+  aus: () => `<h2>Pferderennen</h2><div class="mid">${steed(2)}<p>Gerade läuft kein Rennen.</p></div><button class="go" data-do="pferd" data-v="open">Neues Spiel</button>`,
 };
 function showHz() {
   const y = sheet.scrollTop, over = hzOver(), key = `${hz.phase}|${hz.step}|${over}|${hzEdit}`, top = !hzOpen() || hzDrawn !== key, on = hz.phase !== 'aus', live = on && hzMe(), stop = on && (S.admin || hz.host === S.me);
   hzIdle = hzSlow(); hzDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${HZVIEW[hz.phase]()}<div class="foot"><p class="err" id="hz-err" role="alert"></p><p class="err" id="hz-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="pferd" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="pferd" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game hz${top ? '' : ' still'}`, hz.phase === 'rennen' && !over ? 'rennen' : 'rennbahn');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="pferd" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="pferd" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game hz${top ? '' : ' still'}`, hz.phase !== 'rennen' ? 'rennbahn' : over ? 'ziel' : 'rennen');
   if (top) hzStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function hzPlay(what, b) {

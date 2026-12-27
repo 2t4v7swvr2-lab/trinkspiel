@@ -15,6 +15,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Getränkeliste: feste Sorten in `KINDS` (`app.js`) und `default_points()`, Namen und eigene Sorten je Runde in `groups.extra`. Tom benennt um und entfernt (`update-getraenke.sql`, auch in `schema.sql`). „Mische“ heißt intern `longdrink`.
 - `toene.js`: Geräusche der Spiele, auf dem Handy erzeugt (Web Audio), ohne Dateien. Ausschalten mit dem Lautsprecher im Spiel
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
+- `pferde-*.webp`: gerenderte Bilder fürs Pferderennen (Pferde, 8 Galoppbilder je Pferd, Rennbahn, Kranz, Chips). `pferde-bahn.webp` und die Maße `--u` in `spiele.css` gehören zusammen
 - `glas.css`: Glas-Look der Knöpfe, wird nach den anderen Stilen geladen
 - `spiele.css`, `spielbilder.js`, `bild-*.svg`: Aussehen, Zeichnungen und Hintergründe der vier Spiele. Welche Kulisse gilt, steht in `data-scene` am Blatt.
 - `schrift-special-elite.woff2`, `schrift-overpass.woff2`, `schrift-doto.woff2`: Schreibmaschine, Verkehrsschild und Busanzeige in den Spielen (freie Lizenzen in den `…-LIZENZ.txt` daneben)
