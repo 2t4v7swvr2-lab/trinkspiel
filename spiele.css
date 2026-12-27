@@ -300,6 +300,10 @@ dialog.game .ziel-da .huge{padding:12px 20px 8px!important;border:4px solid #fff
 .duo [aria-pressed=true]{background:#ffd60a;color:#111}
 .verdict{padding:4px 0;background:none;box-shadow:none}
 dialog .verdict b{font:400 clamp(28px,9.200vw,44px)/1.08 var(--plakat);letter-spacing:0;color:#fff3d9;text-shadow:0 0 22px #ff3caa,0 3px 0 #0006}
+.gewaehlt{text-align:center;font:400 clamp(22px,6.600vw,28px)/1.12 var(--plakat);letter-spacing:0;color:#fff3d9}
+.spaet{padding-top:10px;animation:spaet .5s cubic-bezier(.2,1.2,.4,1) 2.200s backwards}
+dialog .spaet b{font-size:clamp(24px,7.600vw,34px)}
+@keyframes spaet{from{opacity:0;transform:scale(.6)}}
 .verdict.me{background:none;color:inherit}
 .verdict.me b{color:#ffd60a;text-shadow:0 0 22px #ff9f0a,0 3px 0 #0006}
 .game[data-scene=bier] .verdict{align-content:start}
@@ -315,6 +319,7 @@ dialog .verdict b{font:400 clamp(28px,9.200vw,44px)/1.08 var(--plakat);letter-sp
 .theke .disc{width:66px;height:66px;margin-top:10px;box-shadow:0 0 0 4px #fff3d9;border-radius:50%}
 .theke b{color:#fff;font-size:16px;line-height:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .theke div>span{color:#ffd98a;font:400 16px/1.2 var(--plakat)}
+@media(max-height:700px){.theke .viel .bier{max-width:76px}.theke .bier{max-width:50px}.theke>div{grid-template-rows:auto 60px auto auto}.theke .disc{width:48px;height:48px;margin-top:8px}.theke>div::before{top:calc(100% - 114px)}.gewaehlt{font-size:20px}}
 .bier{display:block;overflow:visible}
 .voll{animation:voll 1.3s cubic-bezier(.3,.8,.3,1) .2s backwards;transform-origin:50% 250px}
 @keyframes voll{from{transform:scaleY(.08)}}

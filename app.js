@@ -1011,7 +1011,7 @@ function cdDeck(n) {
     if (k === 'quiz') return { k: 'frage', t: `{A}, ${c[0]}`, a: c[1], s: c[2] };
     const [t, p] = c[0].split(' | '), tp = p ? { t, p } : { t };          // p: die Strafe, erst nach der Antwort zu sehen
     if (k === 'max') return c[1] === 'wahl' ? { k: 'wahl', t, m: 1 } : { k: 'aufgabe', ...tp, m: 1, ...(c[1] && { z: c[1] }) };
-    return { k, ...tp, s: c[1], ...(c[2] && { z: c[2] }) };
+    return { k, ...tp, s: c[1], ...(c[2] && { z: c[2] }), ...(k === 'wahl' && Math.random() < .5 && { v: 1 }) };       // v: Wer gewählt wird, darf verteilen statt trinken
   };
   let bag = [];
   const hard = new Set(); for (let i = 0; i + 10 <= n; i += 10) hard.add(i + 3 + Math.floor(Math.random() * 7));
@@ -1037,7 +1037,7 @@ function cdFace(c, a, b, solo, done) {
   const cast = [['{A}', a], ['{B}', b]].filter(([k]) => String(c.t).includes(k)), vote = c.k === 'wahl', camp = c.k === 'lager', hard = c.m && (done || !cdWaits(c));
   const how = done ? '' : vote ? solo ? 'Zählt bis drei und zeigt alle auf jemanden.' : 'Stimmt unten ab.'
     : camp ? solo ? `Bei drei Daumen hoch für „${esc(c.o[0])}“, Daumen runter für „${esc(c.o[1])}“.` : 'Stimmt unten ab.' : '';
-  const fine = !done ? '' : c.p ? cdText({ ...c, t: c.p }, a, b) : vote ? `Wer die meisten Stimmen hat, ${c.m ? 'bekommt' : 'trinkt'} ${cdStake(c)}.`
+  const fine = !done ? '' : c.p ? cdText({ ...c, t: c.p }, a, b) : vote ? `Wer die meisten Stimmen hat, ${c.m ? `bekommt ${cdStake(c)}` : c.v ? `darf ${cdStake(c)} verteilen` : `trinkt ${cdStake(c)}`}.`
     : camp ? `Die kleinere Gruppe trinkt ${cdStake(c)}, bei Gleichstand trinken alle.` : c.a ? `Richtig? Dann verteil ${cdStake(c)}. Falsch? Dann trink selbst.` : '';
   const plain = vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe', kind = hard ? 'max' : plain, label = hard ? 'Höchststrafe' : { wahl: 'Abstimmung', frage: 'Frage', aufgabe: 'Aufgabe' }[plain];
   const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = vote && !solo, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
@@ -1112,7 +1112,7 @@ function cdTake(d) {
   const turn = old?.step !== d.step || old.phase !== d.phase, told = !turn && d.shown && !old.shown;       // told: Strafe aufgedeckt
   if (turn) { cdAnswer = false; cdClock = 0; }
   if (told && cdOpen() && d.card.m) cdSound(d.card, true);
-  if (cdOpen() && turn && old && d.phase === 'karte') cdSound(d.card, d.shown);
+  if (cdOpen() && turn && old && d.phase === 'karte') { if (d.shown) setTimeout(() => cdOpen() && cd.step === d.step && cdSound(d.card, true), 2200); else cdSound(d.card, false); }
   if (cdOpen()) { cdDraw(); if (turn && old && d.phase === 'karte' && cdMe() && (d.shown ? cdLosers().includes(S.me) : cdHits())) navigator.vibrate?.(120); }
   else if (S && !adding && (tab === 'spiele' || was !== cdOn())) render();
 }
@@ -1157,15 +1157,17 @@ function cdLosers() {
   const [x, y] = ['0', '1'].map(s => ps.filter(p => p.side === s).map(p => p.id));
   return !x.length || !y.length ? [] : x.length === y.length ? [...x, ...y] : x.length < y.length ? x : y;
 }
+// Erst stehen da die Stimmen mit den Bierkrügen, kurz danach, was das für die Gewählten heißt: trinken, verteilen oder Höchststrafe.
 function cdResult() {
-  const c = cd.card, ps = cdIn(), out = cdLosers(), who = out.map(nameOf), me = out.includes(S.me);
-  const what = c.m ? me && out.length === 1 ? 'Du bekommst die Höchststrafe' : `${names(who.map(esc))} ${out.length === 1 ? 'bekommt' : 'bekommen'} die Höchststrafe` : !out.length ? 'Alle sind sich einig, keiner trinkt' : me ? `Trink ${sips(+c.s || 1)}` : `${names(who.map(esc))} ${out.length === 1 ? 'trinkt' : 'trinken je'} ${sips(+c.s || 1)}`;
-  const also = me && !(c.m && out.length > 1) && out.length > 1 ? `Mit dir ${out.length === 2 ? 'trinkt' : 'trinken'} ${names(who.filter((_, i) => out[i] !== S.me).map(esc))}` : '';
+  const c = cd.card, ps = cdIn(), out = cdLosers(), who = out.map(nameOf), me = out.includes(S.me), one = out.length === 1, n = sips(+c.s || 1);
+  const what = c.m ? me && out.length === 1 ? 'Du bekommst die Höchststrafe' : `${names(who.map(esc))} ${out.length === 1 ? 'bekommt' : 'bekommen'} die Höchststrafe` : !out.length ? 'Alle sind sich einig, keiner trinkt' : c.v ? me ? `Du darfst ${n} verteilen` : `${names(who.map(esc))} ${one ? 'darf' : 'dürfen je'} ${n} verteilen` : me ? `Trink ${n}` : `${names(who.map(esc))} ${out.length === 1 ? 'trinkt' : 'trinken je'} ${sips(+c.s || 1)}`;
+  const also = me && !(c.m && out.length > 1) && out.length > 1 ? `${c.v ? out.length === 2 ? 'Verteilen darf auch' : 'Verteilen dürfen auch' : out.length === 2 ? 'Mit dir trinkt' : 'Mit dir trinken'} ${names(who.filter((_, i) => out[i] !== S.me).map(esc))}` : '';
   // Je mehr Stimmen, desto voller das Glas. Die ersten drei stehen an der Theke.
   const row = p => `<div class="row"><span class="pers">${mugs(nameOf(p.id))}</span><span class="zahl">${strokes(p.n)}<b class="num">${p.n}</b></span></div>`, voted = ps.filter(p => p.n).sort((a, b) => b.n - a.n), max = voted[0]?.n, rest = voted.slice(3);
   const list = c.k === 'wahl' ? `<div class="theke n${Math.min(3, voted.length)}">${voted.slice(0, 3).map(p => `<div class="${p.n === max ? 'viel' : ''}">${beer(p.n / max)}${mug(nameOf(p.id))}<b>${esc(nameOf(p.id))}</b><span>${p.n} ${p.n === 1 ? 'Stimme' : 'Stimmen'}</span></div>`).join('')}</div>${rest.length ? `<div class="list">${rest.map(row).join('')}</div>` : ''}`
     : `<div class="camps">${c.o.map((o, i) => { const g = ps.filter(p => p.side === String(i)); return `<div>${beer(g.length / Math.max(1, ps.filter(p => p.side != null).length))}<b>${esc(o)}</b>${g.map(p => `<span class="pers">${mugs(nameOf(p.id))}</span>`).join('') || '<span class="dim">niemand</span>'}</div>`; }).join('')}</div>`;
-  return `<div class="verdict ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div><p class="center">${cdText(c, '', '')}</p>${list}`;
+  const lead = c.k === 'wahl' && out.length ? `<h2 class="gewaehlt">${names(who.map(esc))} ${one ? 'hat' : 'haben'} die meisten Stimmen</h2>` : '';
+  return `<p class="center">${cdText(c, '', '')}</p>${lead}${list}<div class="verdict spaet ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div>`;
 }
 const cdLead = () => cdMe() && (cd.host === S.me || cdSlow() > 1);
 const cdJoin = () => cdIn().length < 20 ? '<button class="go" data-do="cards" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
@@ -1204,7 +1206,7 @@ function showCd() {
   const y = sheet.scrollTop, key = `${cd.phase}|${cd.step}|${cd.shown}`, top = !cdOpen() || cdDrawn !== key, on = !['aus', 'ende'].includes(cd.phase), live = on && cdMe(), stop = on && (S.admin || cd.host === S.me);
   cdIdle = cdSlow(); cdDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${CDVIEW[cd.phase]()}<div class="foot"><p class="err" id="cd-err" role="alert"></p><p class="err" id="cd-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game cn${top ? '' : ' still'}`, cd.phase !== 'karte' ? 'deckel' : cd.card.m && (cd.shown || cdAnswer || !cdWaits(cd.card)) ? 'bier' : cd.shown && ['wahl', 'lager'].includes(cd.card.k) ? 'bar' : 'deckel');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game cn${top ? '' : ' still'}`, cd.phase !== 'karte' ? 'deckel' : cd.shown && ['wahl', 'lager'].includes(cd.card.k) ? 'bar' : cd.card.m && (cd.shown || cdAnswer || !cdWaits(cd.card)) ? 'bier' : 'deckel');
   if (top) cdStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function cdPlay(what, b) {
