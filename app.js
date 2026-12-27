@@ -20,6 +20,7 @@ const ERR = {
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
   pferd_wenige: 'Es müssen mindestens 2 Leute gesetzt haben.',
+  wurf_wenige: 'Es müssen mindestens 2 Leute mitspielen.',
   liar_voll: 'Alle 20 Plätze sind belegt.', liar_wahl: 'Jemand ist ausgestiegen. Wähle noch mal.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
@@ -89,7 +90,7 @@ async function sync(force) {
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); }
-    if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll();
+    if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll();
     review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
@@ -185,7 +186,7 @@ function render() {
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   scrollTo(0, y); fresh = false; measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
@@ -576,7 +577,7 @@ function games() {
   const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
   return `${poster('p-liar', `<div class="art"><span class="polaroid">${SUSPECT}</span>${MASK}</div>`, 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
     on ? B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen') + B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
-      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${hzCard()}`;
+      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${hzCard()}${dzCard()}`;
 }
 function pickWord() {
   let used = memo('deckel-woerter') || [], free = WOERTER.filter(w => !used.includes(w[0]));
@@ -650,7 +651,7 @@ const accuse = (left, name) => left ? `Noch ${left} auswählen` : name ? `${esc(
 function setupView() {
   const all = [...S.players.map(p => p.name), ...setup.guests], n = setup.picked.length, max = maxLiars(n), min = setup.horse ? 2 : 3;
   setup.liars = Math.min(Math.max(1, setup.liars), max);
-  return `<h2>Wer spielt mit?</h2><p class="dim">${setup.cards ? 'Tippt alle an, die mitspielen. Eine Person behält das Handy und liest vor.' : setup.horse ? 'Tippt alle an, die mitspielen. In dieser Reihenfolge setzt ihr gleich.' : 'Tippt euch in der Reihenfolge an, in der ihr sitzt. So geht nachher das Handy herum.'}</p>
+  return `<h2>Wer spielt mit?</h2><p class="dim">${setup.cards ? 'Tippt alle an, die mitspielen. Eine Person behält das Handy und liest vor.' : setup.dice ? 'Tippt euch in der Reihenfolge an, in der ihr sitzt. So würfelt ihr nachher reihum.' : setup.horse ? 'Tippt alle an, die mitspielen. In dieser Reihenfolge setzt ihr gleich.' : 'Tippt euch in der Reihenfolge an, in der ihr sitzt. So geht nachher das Handy herum.'}</p>
     <div class="who-list">${all.map((name, i) => { const at = setup.picked.indexOf(name); return `<button data-do="game" data-v="toggle" data-n="${i}" aria-pressed="${at >= 0}">${mugs(name, at >= 0 && (setup.cards ? '✓' : at + 1))}</button>`; }).join('')}</div>
     <form id="g-form" autocomplete="off"><input type="text" id="g-name" maxlength="16" placeholder="Jemand ohne die App" aria-label="Name von jemandem ohne die App" enterkeyhint="done"><button aria-label="Hinzufügen">+</button></form>
     ${setup.keep || setup.horse ? '' : setup.cards ? cdLengths('solo') : `<div class="list"><div class="row"><span>Wie viele Lügner?</span><span class="step"><button data-do="game" data-v="liars" data-n="-1" aria-label="Weniger Lügner" ${setup.liars <= 1 ? 'disabled' : ''}>−</button><b>${setup.liars}</b><button data-do="game" data-v="liars" data-n="1" aria-label="Mehr Lügner" ${setup.liars >= max ? 'disabled' : ''}>+</button></span></div></div>
@@ -681,7 +682,7 @@ const VIEW = {
 };
 function showGame(top = true) {
   const y = sheet.scrollTop;
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game', setup ? setup.cards ? 'deckel' : setup.horse ? 'rennbahn' : 'akte' : { vote: 'pinnwand', end: 'wand' }[game.phase] || 'akte');
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game', setup ? setup.cards ? 'deckel' : setup.dice ? 'filz' : setup.horse ? 'rennbahn' : 'akte' : { vote: 'pinnwand', end: 'wand' }[game.phase] || 'akte');
   if (!top) sheet.scrollTop = y;
   threads();
 }
@@ -710,7 +711,7 @@ function play(what, b, extras) {
     setup = { guests, picked: old ? old.picked.filter(x => names.includes(x) || guests.includes(x)) : [nameOf(S.me)], liars: old?.liars || 1, ...extras };
     if (setup.keep) { setup.guests = [...new Set([...guests, ...solo.names.filter(x => !names.includes(x))])]; setup.picked = [...solo.names]; }
   } else setup = what === 'start' ? setup : null;
-  if (what === 'start') { const { picked, liars } = setup; if (picked.length < (setup.horse ? 2 : 3)) return; if (setup.horse) { locked = Date.now() + 500; return rdStart([...picked]); } if (setup.cards) { locked = Date.now() + 500; return soloStart([...picked]); } setup = null; deal([...picked], liars); }
+  if (what === 'start') { const { picked, liars } = setup; if (picked.length < (setup.horse ? 2 : 3)) return; if (setup.horse) { locked = Date.now() + 500; return (setup.dice ? dsStart : rdStart)([...picked]); } if (setup.cards) { locked = Date.now() + 500; return soloStart([...picked]); } setup = null; deal([...picked], liars); }
   if (what === 'again') deal(game.names, game.liars.length);
   if (what === 'hide') { if (!game.seen) return; game.seen = false; if (++game.i === game.names.length) game.phase = 'talk'; }
   if (what === 'round') { if (game.round < ROUNDS) game.round++; else { game.phase = 'vote'; game.i = 0; game.pick = []; } }
@@ -1119,7 +1120,7 @@ function soloPlay(what, b) {
   if ((what === 'setup' || what === 'people') && Date.now() - soloAt < 500) return;       // Doppeltipp auf „Fertig“
   if (what === 'setup' || what === 'people') return play('setup', null, { cards: true, keep: what === 'people' });
   if (what === 'show') { cdAnswer = false; cdClock = 0; soloAt = Date.now(); return showSolo(); }
-  if (what === 'askstop') return ask('Spiel beenden?', 'Der Rest vom Stapel verfällt.', 'Beenden', async () => { solo = null; soloKeep(); });
+  if (what === 'askstop') return ask('Spiel beenden?', 'Der Rest vom Stapel verfällt.', 'Beenden', async () => { solo = null; soloKeep(); render(); });
   if (Date.now() - soloAt < 500) return;   // Doppeltipp
   soloAt = Date.now(); cdClock = 0;
   if (what === 'answer') { const c = solo.deck[solo.pos]; cdAnswer = true; if (c.m) cdSound(c, true); return showSolo(!c.m); }
@@ -1352,7 +1353,7 @@ function rdPlay(what, b) {
   const n = +b?.dataset.n;
   if (what === 'setup') return play('setup', null, { horse: true });
   if (what === 'show') { rdPick = {}; return showRd(); }
-  if (what === 'askstop') { const run = rd.phase === 'rennen'; return ask(run ? 'Rennen beenden?' : 'Spiel beenden?', run ? 'Das Rennen wird abgebrochen und niemand muss trinken.' : 'Alle Wetten verfallen.', 'Beenden', async () => { rd = null; rdKeep(); }); }
+  if (what === 'askstop') { const run = rd.phase === 'rennen'; return ask(run ? 'Rennen beenden?' : 'Spiel beenden?', run ? 'Das Rennen wird abgebrochen und niemand muss trinken.' : 'Alle Wetten verfallen.', 'Beenden', async () => { rd = null; rdKeep(); render(); }); }
   if (what === 'horse') { rdPick.h = n; return showRd(true); }
   if (what === 'stake') { rdPick.s = n; return showRd(true); }
   if (Date.now() - rdAt < 500) return;     // Doppeltipp
@@ -1482,6 +1483,253 @@ async function hzPlay(what, b) {
   await hzDo(what, arg);
 }
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('hz')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
+// ---------- Spiele: Würfelspiel ----------
+// Sechs Gläser, ein Würfel. Leer: auffüllen und weitergeben. Voll: austrinken und sofort nochmal würfeln.
+// Der Tisch bleibt stehen und spielt nur die Unterschiede zwischen zwei Ständen ab. Ein Stand ist
+// { id, step, full: [6], stage: 'wurf' | 'leer' | 'voll', roll, again, name, next, mine, own, ps: [{ name, n }], act, note, skip }.
+// act: „wurf“ (eigenes Handy) oder „becher“ (ein Handy für alle), own: Texte mit „du“
+const GLAS = [[49, 159, 129, 289], [158, 159, 232, 289], [261, 159, 341, 289], [21, 311, 118, 456], [151, 311, 239, 456], [273, 311, 369, 456]];      // Lage im Tischbild, Punkte des 390 breiten Bildes
+const WGLUT = [0, 0, .1, .3, .55, .85, 1], OBEN = 31, UNTEN = 77;      // Röte des Tisches je volles Glas; Bierspiegel im großen Glas in Prozent
+let wReady = false;
+const wLoad = () => { if (wReady) return; wReady = true; for (const n of ['leer', 'voll', 'becher', 'held-leer', 'held-bier', 'held-schaum', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6']) new Image().src = `wuerfel-${n}.webp`; };
+const wRules = `<details><summary>So geht’s</summary><ol><li><b>Würfeln:</b> Die Zahl ist dein Glas. Am Anfang sind alle sechs leer.</li>
+  <li><b>Leer:</b> Du füllst das Glas auf, dann ist der Nächste dran.</li>
+  <li><b>Voll:</b> Du trinkst es aus und würfelst sofort nochmal, bis du ein leeres Glas triffst.</li></ol><p>Jedes Glas, das du austrinkst, ist danach leer. Mit jedem Wurf steigen also deine Chancen. Es geht auch ohne Alkohol.</p></details>`;
+const wGlasses = n => n === 1 ? '1 Glas' : `${n} Gläser`;
+let tw = null, twRun = 0, twBusy = false, twNext = null, twShake = 0, twTrink = null, twInfo = false, twAt = 0;
+const wCount = st => st.full.filter(Boolean).length;
+const wLevel = st => { const n = wCount(st); return !n ? 'Alle Gläser sind leer' : n === 6 ? 'Alle Gläser sind voll' : n === 5 ? `Nur noch die ${st.full.indexOf(false) + 1} ist leer` : n === 1 ? 'Ein Glas ist schon voll' : `${n} von 6 Gläsern sind voll`; };
+const wPause = ms => new Promise(r => setTimeout(r, calm() ? Math.min(ms, 250) : ms));
+const wOn = () => sheet.open && !!$('.tisch', sheet);
+const wButton = (t, v) => { const b = $('#w-go'); b.hidden = !t; b.disabled = false; if (t) { b.textContent = t; b.dataset.v = v; } };
+function wSize() {
+  if (!wOn()) return;
+  const t = $('.tisch', sheet), b = t.clientWidth, h = t.clientHeight, u = Math.max(b / 390, h / 844), s = $('.wszene', t);
+  s.style.setProperty('--u', `${u}px`); s.style.left = `${(b - 390 * u) / 2}px`; s.style.top = `${Math.min(0, Math.max(h - 844 * u, -70 * u))}px`;
+}
+addEventListener('resize', wSize);
+function wOpen(st) {
+  wLoad(); twRun++; twBusy = false; twNext = null; twTrink = null; twInfo = false; twShake = 0; tw = st;
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><div class="tisch"><div class="wszene"><img src="wuerfel-leer.webp" alt="">${GLAS.map(() => '<i class="wglas"></i>').join('')}<i class="wring"></i><i class="wstrahl"></i><img class="wwurf" alt="" hidden><img class="wbecher" src="wuerfel-becher.webp" alt=""></div><i class="wglut"></i>
+      <header class="wkopf"><h2 id="w-titel" aria-live="polite"></h2><p id="w-unter"></p></header>
+      <div class="wfuss"><div class="wrunde"><button data-do="${st.act}" data-v="info" aria-label="Spieler ansehen oder Spiel beenden"></button><span></span></div><p class="err" id="${st.act === 'wurf' ? 'dz-err' : 'ds-err'}" role="alert"></p><p class="err" id="dz-net" hidden>Keine Verbindung.</p><p id="w-note"></p><button class="go" id="w-go" data-do="${st.act}"></button></div>
+      <section class="wtrink" hidden><header class="wkopf"><h2 id="w-ttitel"></h2><p id="w-tunter"></p></header><b class="wnr"></b><div class="wheld"><img src="wuerfel-held-leer.webp" alt=""><img class="wbier" src="wuerfel-held-bier.webp" alt=""><img class="wschaum" src="wuerfel-held-schaum.webp" alt=""></div>
+        <div class="wfuss"><p class="err" id="w-terr" role="alert"></p><p id="w-zug"></p><button class="go" id="w-halt"></button><button class="link" data-do="${st.act}" data-v="info">Spieler oder Spiel beenden</button></div></section></div>`, `game ${st.act === 'wurf' ? 'dz' : 'ds'}`, 'tisch');
+  const s = $('.wszene', sheet);
+  s.querySelectorAll('.wglas').forEach((g, i) => { const [l, o, r, u] = GLAS[i]; for (const [k, v] of [['--x', l - 12], ['--y', o - 6], ['--w', r - l + 24], ['--h', u - o + 14]]) g.style.setProperty(k, v); });
+  wHold(); wSize(); wPaint();
+  if (st.stage === 'voll' && st.mine) wDrink();
+}
+// Texte und Knöpfe zum aktuellen Stand
+function wText() {
+  const st = tw, n = st.roll, name = st.name, mine = st.mine;
+  const [t, u, b, v] = st.stage === 'leer' ? [`Die ${n} ist leer`, st.own ? 'Auffüllen und weitergeben' : `${name} füllt auf`, `Glas ${n} auffüllen`, 'fill']
+    : st.stage === 'voll' ? [`Die ${n} ist voll!`, st.own ? 'Du musst austrinken' : `${name} muss austrinken`, '', '']
+    : [st.again ? st.own ? 'Du nochmal!' : `${name}, nochmal!` : st.own ? 'Du bist dran' : `${name} ist dran`, wLevel(st), st.again ? 'Nochmal würfeln' : 'Würfeln', 'roll'];
+  $('#w-titel').textContent = t; $('#w-titel').classList.toggle('lang', t.length > 17); $('#w-unter').textContent = u;
+  if (mine) wButton(b, v); else wButton(st.skip ? `Ohne ${name} weiter` : '', 'skip');
+  $('#w-note').textContent = mine || st.skip ? '' : st.note || '';
+  $('.wrunde button', sheet).innerHTML = `${st.ps.slice(0, 3).map(p => mug(p.name)).join('')}<b>${st.ps.length} dabei</b>`;
+  $('.wrunde span', sheet).textContent = st.next ? `Danach ${st.next}` : '';
+}
+function wPaint() {
+  const st = tw, up = st.stage === 'wurf';
+  sheet.querySelectorAll('.wglas').forEach((g, i) => { g.classList.remove('giesst'); g.classList.toggle('wvoll', st.full[i]); });
+  $('.wglut', sheet).style.opacity = WGLUT[wCount(st)]; $('.wstrahl', sheet).className = 'wstrahl';
+  const c = $('.wbecher', sheet), w = $('.wwurf', sheet); c.className = `wbecher${up ? '' : ' weg'}`; w.hidden = up; if (!up) w.src = `wuerfel-w${st.roll}.webp`;
+  wRing(); wText();
+}
+function wRing() {
+  const r = $('.wring', sheet), st = tw; if (st.stage === 'wurf') { r.className = 'wring'; return; }
+  const [l, , e, u] = GLAS[st.roll - 1]; r.style.left = `calc(${(l + e) / 2}*var(--u))`; r.style.top = `calc(${u - 24}*var(--u))`; r.className = `wring an${st.stage === 'voll' ? ' rot' : ''}`;
+}
+function wShake() { twShake = Date.now(); $('.wbecher', sheet).className = 'wbecher ruettelt'; $('#w-go').disabled = true; TON.play('wuerfeln'); }
+// Der Weg vom alten zum neuen Stand. Wer etwas verpasst hat, sieht gleich das Ergebnis.
+async function wShow(st) {
+  if (!wOn() || !tw || tw.id !== st.id) return wOpen(st);
+  if (twBusy) { twNext = st; return; }
+  const old = tw, run = twRun, off = () => run !== twRun || !wOn(), one = st.step === old.step + 1, spot = old.roll - 1; tw = st;
+  if (st.step === old.step) { if (!twShake) wText(); return; }
+  twBusy = true;
+  if (twTrink && !(st.mine && (st.stage === 'voll' || twTrink.sent))) { twTrink = null; $('.wtrink', sheet).hidden = true; }
+  if (one && old.stage === 'wurf' && st.roll && st.stage !== 'wurf') {
+    if (!twShake) wShake();
+    await wPause(Math.max(0, 980 - (Date.now() - twShake))); if (off()) return;
+    const w = $('.wwurf', sheet); w.src = `wuerfel-w${st.roll}.webp`; w.hidden = false; $('.wbecher', sheet).className = 'wbecher weg';
+    await wPause(420); if (off()) return;
+    twShake = 0; wRing(); wText(); if (st.stage === 'voll') navigator.vibrate?.(st.mine ? 120 : 0);
+    if (st.stage === 'voll' && st.mine) { await wPause(1200); if (off()) return; if (!twNext) wDrink(); }
+  } else if (one && old.stage === 'leer' && st.full[spot]) {
+    const s = $('.wstrahl', sheet), g = sheet.querySelectorAll('.wglas')[spot], [l, , r, u] = GLAS[spot];
+    $('#w-go').disabled = true; s.style.left = `calc(${(l + r) / 2}*var(--u))`; s.style.height = `calc(${u - 30}*var(--u))`; s.className = 'wstrahl an'; g.classList.add('giesst'); g.offsetWidth; g.classList.add('wvoll'); TON.play('einschenken');
+    await wPause(1500); if (off()) return; wPaint();
+  } else if (one && old.stage === 'voll' && !st.full[spot] && !twTrink) {
+    const g = sheet.querySelectorAll('.wglas')[spot]; g.classList.add('giesst'); g.offsetWidth; g.classList.remove('wvoll'); TON.play('schluck');
+    await wPause(1200); if (off()) return; wPaint();
+  } else { twShake = 0; wPaint(); if (st.stage === 'voll' && st.mine && !twTrink) wDrink(); }
+  twBusy = false;
+  if (twNext) { const n = twNext; twNext = null; wShow(n); }
+}
+// Fehlgeschlagen: zurück zum letzten sicheren Stand
+function wBack() { if (!wOn()) return; twShake = 0; if (!twBusy) wPaint(); }
+
+// Austrinken: Knopf halten, das Glas läuft leer
+function wDrink() {
+  twTrink = { n: tw.roll, rest: 1, on: false, sent: false, ok: false }; const t = tw;
+  $('.wtrink', sheet).hidden = false; $('.wnr', sheet).textContent = t.roll; wMirror();
+  $('#w-ttitel').textContent = t.own ? 'Austrinken!' : `Austrinken, ${t.name}!`; $('#w-ttitel').classList.toggle('lang', !t.own && t.name.length > 8); $('#w-tunter').textContent = `Glas ${t.roll} ist voll`; $('#w-terr').textContent = '';
+  $('#w-zug').textContent = t.again ? `Schon Glas Nummer ${t.again + 1} in diesem Zug` : 'Danach würfelst du sofort nochmal'; $('#w-halt').textContent = 'Zum Trinken gedrückt halten'; $('#w-halt').disabled = false;
+}
+function wMirror() {
+  const r = twTrink.rest, s = $('.wschaum', sheet), b = $('.wbier', sheet);
+  b.style.clipPath = `inset(${UNTEN - (UNTEN - OBEN) * r}% 0 0)`; b.style.visibility = r > 0 ? '' : 'hidden'; s.style.transform = `translateY(${(UNTEN - OBEN) * (1 - r)}%)`; s.style.opacity = Math.min(1, r * 9);
+}
+async function wEmpty() {
+  const k = twTrink, left = 7 - wCount(tw), b = $('#w-halt'); k.on = false; k.sent = true; b.disabled = true; b.textContent = 'Moment …'; $('#w-terr').textContent = '';
+  const ok = await wAct(tw.act, 'drink'); if (twTrink !== k || !wOn()) return;
+  k.ok = ok; k.sent = ok; b.disabled = false;
+  if (!ok) { $('#w-terr').textContent = ERR.netz; b.textContent = 'Nochmal versuchen'; return; }
+  $('#w-ttitel').textContent = 'Leer!'; $('#w-ttitel').classList.remove('lang'); $('#w-tunter').textContent = `Glas ${k.n} ist wieder frei`; $('#w-zug').textContent = `Chance auf ein leeres Glas: ${left} von 6`; b.textContent = 'Nochmal würfeln';
+}
+function wHold() {
+  const b = $('#w-halt'); let last = 0, gulp = 0, down = false;
+  const flow = z => {
+    const k = twTrink; if (!k?.on || !wOn()) return;
+    k.rest = Math.max(0, k.rest - Math.min(50, Math.max(0, z - last)) / 2300); last = z; wMirror();
+    if (z - gulp > 430) { gulp = z; TON.play('schluck'); }
+    if (k.rest > 0) requestAnimationFrame(flow); else wEmpty();
+  };
+  const hold = () => { const k = twTrink; down = !!k && k.rest <= 0; if (k && k.rest > 0 && !k.on) { k.on = true; last = performance.now(); gulp = 0; requestAnimationFrame(flow); } };
+  b.addEventListener('pointerdown', hold); b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') hold(); });
+  // Der Finger liegt nach dem letzten Schluck noch auf dem Knopf: Erst ein neuer Tipp würfelt
+  b.addEventListener('click', e => { const k = twTrink; if (!k || k.rest > 0 || !(down || (!e.detail && k.ok))) return; down = false; if (!k.sent) return wEmpty(); if (!k.ok) return; twTrink = null; $('.wtrink', sheet).hidden = true; wPaint(); if (tw.mine && tw.stage === 'wurf') wTap(tw.act, 'roll'); });
+  $('.wbecher', sheet).addEventListener('click', () => { if (tw.mine && tw.stage === 'wurf' && !twShake && !twBusy) wTap(tw.act, 'roll'); });
+}
+for (const g of ['pointerup', 'pointercancel', 'keyup', 'blur']) addEventListener(g, () => { if (twTrink) twTrink.on = false; });
+const wAct = (act, what) => act === 'wurf' ? dzDo(what) : dsDo(what);
+async function wTap(act, what) {
+  if (Date.now() - twAt < 350 || twBusy) return; twAt = Date.now();
+  if (what === 'roll') wShake(); else $('#w-go').disabled = true;
+  if (!await wAct(act, what)) wBack();
+}
+// Wer mitspielt und wie viel getrunken wurde, dazu Aussteigen und Beenden
+function wPeople(st, buttons) {
+  twInfo = true; twRun++; tw = null; twTrink = null;
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Am Tisch</h2><div class="list">${st.ps.map(p => `<div class="row"><span class="pers">${mugs(p.name, '', p.chief)}</span><b>${wGlasses(p.n)}</b></div>`).join('')}</div><p class="small dim center">So viele Gläser hat jeder ausgetrunken.</p>
+    <div class="foot"><button class="go" data-do="${st.act}" data-v="show">Zurück zum Tisch</button><div class="exit">${buttons}</div></div>${wRules}`, `game ${st.act === 'wurf' ? 'dz' : 'ds'}`, 'filz');
+}
+
+// An einem Handy: Es liegt in der Mitte, gewürfelt wird reihum.
+let ds = memo('deckel-wuerfel');
+const dsKeep = () => memo('deckel-wuerfel', ds), dsOn = () => !!ds;
+const dsState = () => ({ id: `ds${ds.id}`, step: ds.step, full: ds.full, stage: ds.stage, roll: ds.roll, again: ds.again, name: ds.names[ds.turn], next: ds.names[(ds.turn + 1) % ds.names.length], mine: true, own: false, act: 'becher', ps: ds.names.map((name, i) => ({ name, n: ds.n[i] })) });
+function dsStart(list) { ds = { id: Date.now(), names: list, n: list.map(() => 0), full: Array(6).fill(false), stage: 'wurf', roll: null, again: 0, turn: 0, step: 0 }; setup = null; dsKeep(); wOpen(dsState()); }
+async function dsDo(what) {
+  const i = ds.roll - 1;
+  if (what === 'roll' && ds.stage === 'wurf') { ds.roll = 1 + Math.floor(Math.random() * 6); ds.stage = ds.full[ds.roll - 1] ? 'voll' : 'leer'; }
+  else if (what === 'fill' && ds.stage === 'leer') { ds.full = ds.full.with ? ds.full.with(i, true) : ds.full.map((x, k) => k === i || x); ds.turn = (ds.turn + 1) % ds.names.length; ds.stage = 'wurf'; ds.again = 0; }
+  else if (what === 'drink' && ds.stage === 'voll') { ds.full = ds.full.map((x, k) => k !== i && x); ds.n[ds.turn]++; ds.again++; ds.stage = 'wurf'; }
+  else return false;
+  ds.step++; dsKeep(); wShow(dsState()); return true;
+}
+function dsPlay(what) {
+  if (what === 'setup') return play('setup', null, { horse: true, dice: true });
+  if (what === 'show') return wOpen(dsState());
+  if (what === 'info') return wPeople(dsState(), '<button class="link" data-do="becher" data-v="askstop">Spiel beenden</button>');
+  if (what === 'askstop') return ask('Spiel beenden?', 'Die Gläser werden abgeräumt.', 'Beenden', async () => { ds = null; dsKeep(); render(); });
+  if (what === 'roll' || what === 'fill') return wTap('becher', what);
+}
+
+// Jeder am eigenen Handy: Der Server (update-wuerfel.sql) würfelt und weiß, wer dran ist.
+let dz = null, dzFor = '', dzAt = 0, dzOff = 0, dzBusy = false, dzIdle = 0, dzLate = false, dzDrawn = '';
+const dzAge = () => dz.age + (Date.now() - dzAt) / 1000, dzSlow = () => late(dzAge(), PATIENCE);
+const dzIn = () => dz.players.filter(p => !p.gone), dzMe = () => dzIn().find(p => p.id === S.me);
+const dzOn = () => dz && dzFor === token() && dz.phase !== 'aus' && dzIn().length > 0 && dzAge() < 1800;
+const dzOpen = () => sheet.open && sheet.classList.contains('dz');
+const dzLead = () => dzMe() && (dz.host === S.me || dzSlow() > 1);
+function dzState() {
+  const ps = dzIn(), i = ps.findIndex(p => p.id === dz.turn), next = ps[(i + 1) % ps.length]?.id, mine = dz.turn === S.me, name = nameOf(dz.turn);
+  return { id: `dz${dzFor}`, step: dz.step, full: dz.full, stage: dz.stage, roll: dz.roll, again: dz.again, name, next: next === S.me ? 'du' : nameOf(next), mine, own: mine, act: 'wurf', skip: !mine && dzSlow() > 0 && dzLead(),
+    note: dzMe() ? `Wartet auf ${name}` : 'Du schaust zu', ps: ps.map(p => ({ name: nameOf(p.id), n: p.n, chief: p.id === dz.host })) };
+}
+function dzTake(d) {
+  if (!d || (dzFor === token() && dz && d.v < dz.v)) return;          // eine ältere Antwort kam später an
+  const was = dzOn(), old = dz && dzFor === token() ? dz : null;
+  dz = d; dzFor = token(); dzAt = Date.now(); dzOff = 0;
+  if (old?.v === d.v) return;
+  if (dzOpen()) dzDraw(); else if (S && !adding && (tab === 'spiele' || was !== dzOn())) render();
+}
+const dzTable = () => dz.phase === 'spiel' && !twInfo;
+// Der Tisch wird nie neu aufgebaut, nur die anderen Seiten warten, bis der Finger weg ist
+const dzDraw = () => { if (dzTable()) showDz(); else if (pressed) dzLate = true; else showDz(); };
+for (const g of ['pointerup', 'pointercancel']) document.addEventListener(g, () => setTimeout(() => { if (dzLate && dzOpen()) showDz(); dzLate = false; }, 70));
+async function dzPoll() {
+  const t = token(); if (!t || !S || document.hidden || dzBusy || Date.now() < dzOff) return;
+  dzBusy = true;
+  try { const d = await api('dice', { p_token: t, p_v: dz && dzFor === t ? dz.v : -1 }); if (t === token() && S) dzTake(d); dzLost(false); }
+  catch (e) { if (e.message === 'fehlt') dzOff = Date.now() + 60000; dzLost(e.message === 'netz'); }
+  finally { dzBusy = false; }
+  if (dzOpen() && dzIdle !== dzSlow()) dzDraw();
+}
+const dzLost = v => { const e = $('#dz-net'); if (e) e.hidden = !v; };
+setInterval(() => dzOpen() && dzPoll(), 1000); setInterval(() => dzOpen() || dzPoll(), 5000);
+document.addEventListener('visibilitychange', () => document.hidden || dzPoll());
+async function dzDo(what) {
+  if (!wOn()) sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
+  const t = token(), v = dz?.v, step = dz?.step ?? null;
+  try { const d = await api('dice_do', { p_token: t, p_do: what, p_step: step }); if (t === token() && S) dzTake(d); $('#dz-err')?.replaceChildren(); }
+  catch (e) { const m = say(e); if (dzOpen()) { if (!wOn()) showDz(); if ($('#dz-err')) $('#dz-err').textContent = m; } else if ($('#dz-choose')) { dzChoose(); $('#dz-choose').textContent = m; } else toast(m); return false; }
+  if (dzOpen() && dz.v === v) showDz();
+  return true;
+}
+function dzChoose() {
+  wLoad();
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Würfelspiel</h2><p class="dim">Sechs Gläser, ein Würfel. Leere Gläser füllst du auf, volle trinkst du aus.</p>
+    <button class="mode" data-do="becher" data-v="setup">${PHONE}<b>An einem Handy</b><span>Es liegt in der Mitte und ihr würfelt reihum. Es können auch Leute ohne die App mitspielen.</span></button>
+    <button class="mode" data-do="wurf" data-v="open">${PHONES}<b>Jeder an seinem Handy</b><span>Jeder würfelt in der eigenen App, und alle sehen denselben Tisch live.</span></button>
+    <p class="err" id="dz-choose" role="alert"></p>${wRules}`, 'game choose', 'filz');
+}
+function dzCard() {
+  const on = dzOn(), mine = on && dzMe(), n = on ? dzIn().length : 0, B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
+  return poster('p-dice', `<div class="art">${DICEART}</div>`, 'Würfel&shy;spiel', 'Ab 2 Leuten', on && doing(nameOf(dz.host), n, dz.phase === 'lobby'),
+    on ? B('go', 'wurf', mine ? 'show' : 'join', mine ? 'Weiterspielen' : 'Mitspielen') + B('link', 'becher', dsOn() ? 'show' : 'setup', dsOn() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
+      : dsOn() ? B('go', 'becher', 'show', 'Weiterspielen') + B('link', 'wurf', 'choose', 'Neues Spiel') : B('go', 'wurf', 'choose', 'Spielen'));
+}
+const dzJoin = () => dzIn().length < 20 ? '<button class="go" data-do="wurf" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
+const dzExit = () => { const stop = S.admin || dz.host === S.me; return `${dzMe() ? '<button class="link" data-do="wurf" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="wurf" data-v="askstop">Für alle beenden</button>' : ''}`; };
+const DZVIEW = {
+  lobby() {
+    const ps = dzIn(), me = dzMe();
+    return `<h2>Würfelspiel</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Würfelspiel“ auf „Mitspielen“.</p><h3>Dabei</h3><div class="who-list">${ps.map(p => `<div>${mugs(nameOf(p.id), '', p.id === dz.host)}</div>`).join('')}</div>
+      <div class="foot">${!me ? dzJoin() : ps.length < 2 ? '<button class="go" disabled>Noch jemand muss mitspielen</button>' : dzLead() ? `<button class="go" data-do="wurf" data-v="start">Mit ${ps.length} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(dz.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(me && dz.host === S.me)}</div>${wRules}`;
+  },
+  aus: () => '<h2>Würfelspiel</h2><div class="mid"><img class="wmid" src="wuerfel-w6.webp" alt=""><p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="wurf" data-v="open">Neues Spiel</button>',
+};
+function showDz() {
+  dzIdle = dzSlow();
+  if (dzTable()) return wShow(dzState());
+  if (dz.phase === 'spiel') { const y = sheet.scrollTop; wPeople(dzState(), dzExit()); if (!dzMe()) $('.foot', sheet).insertAdjacentHTML('afterbegin', dzJoin()); sheet.insertAdjacentHTML('beforeend', '<p class="err" id="dz-err" role="alert"></p>'); sheet.scrollTop = y; return; }
+  const y = sheet.scrollTop, top = !dzOpen() || dzDrawn !== dz.phase; dzDrawn = dz.phase; twInfo = false; twRun++; tw = null; twTrink = null; wLoad();
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${DZVIEW[dz.phase]()}<div class="foot"><p class="err" id="dz-err" role="alert"></p><p class="err" id="dz-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>${dz.phase === 'lobby' ? `<div class="exit">${dzExit()}</div>` : ''}</div>`, 'game dz', 'filz');
+  if (!top) sheet.scrollTop = y;
+}
+async function dzPlay(what, b) {
+  if (what === 'choose') return dzChoose();
+  if (what === 'show') { twInfo = false; return showDz(); }
+  if (what === 'info') { twInfo = true; return showDz(); }
+  if (what === 'askleave' || what === 'askstop') {
+    const all = what === 'askstop';
+    return ask(all ? 'Spiel für alle beenden?' : 'Aussteigen?', all ? 'Danach kann ein neues Spiel gestartet werden.' : 'Die anderen spielen ohne dich weiter. Du kannst später wieder einsteigen.', all ? 'Beenden' : 'Aussteigen', async () => {
+      dzTake(await api('dice_do', { p_token: token(), p_do: all ? 'stop' : 'leave' })); });
+  }
+  if ((what === 'open' || what === 'join') && !dzOpen()) { twInfo = false; b.disabled = true; if (await dzDo(what)) showDz(); else { dzOff = 0; dzPoll(); render(); } return; }
+  if (what === 'join') twInfo = false;
+  if (wOn()) return wTap('wurf', what);
+  await dzDo(what);
+}
+sheet.addEventListener('close', () => { if (!/\bd[sz]\b/.test(sheet.className)) return; twRun++; tw = null; twTrink = null; twInfo = false; twBusy = false; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Getränk eintragen ----------
 let draft = null;
@@ -1673,7 +1921,7 @@ async function saveKind(k) {
 function sorts(k) { if (!S) return; group(); (sheet.querySelector(`[data-do=rename][data-v="${k}"]`) || $('#sorten')).scrollIntoView({ block: k ? 'center' : 'start' }); }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
@@ -1688,7 +1936,7 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),

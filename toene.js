@@ -59,6 +59,17 @@ const GERAEUSCH = (() => {
       hiss(c, out, t, 1.8, 'bandpass', 1100, .6, [[.15, .5], [.9, .4], [1.75, 0]]); hiss(c, out, t, 1.8, 'bandpass', 2300, .9, [[.2, .22], [.9, .16], [1.75, 0]]);
       for (const [d, h, l] of [[0, 523, .13], [.15, 659, .13], [.3, 784, .13], [.45, 1047, .6]]) tone(c, out, t + d, l, 'triangle', h, h, [[.01, .4], [l - .03, .3], [l, 0]]);
     },
+    // Würfelspiel: Würfel im Lederbecher, dann auf den Tisch; Bier einschenken; ein Schluck
+    wuerfeln(c, out, t) {
+      for (let i = 0; i < 13; i++) { const d = i * .068 + Math.random() * .02, h = 1500 + Math.random() * 900; tone(c, out, t + d, .04, 'triangle', h, h * .7, [[.002, .3], [.035, 0]]); hiss(c, out, t + d, .05, 'bandpass', 900 + Math.random() * 500, 1.4, [[.003, .4], [.045, 0]]); }
+      hiss(c, out, t + .95, .12, 'lowpass', 900, .7, [[.003, .9], [.1, 0]]); tone(c, out, t + .95, .16, 'sine', 150, 70, [[.004, .7], [.15, 0]]);
+    },
+    einschenken(c, out, t) {
+      const f = hiss(c, out, t, 1.2, 'bandpass', 500, 1.6, [[.08, .4], [.95, .34], [1.15, 0]]); f.frequency.linearRampToValueAtTime(1500, t + 1.1);
+      for (let i = 0; i < 14; i++) { const h = 300 + i * 34 + Math.random() * 60; tone(c, out, t + .08 + i * .07, .07, 'sine', h, h * 1.5, [[.01, .26], [.06, 0]]); }
+      hiss(c, out, t + 1.05, .6, 'highpass', 4500, .7, [[.05, .2], [.55, 0]]);
+    },
+    schluck(c, out, t) { tone(c, out, t, .15, 'sine', 210, 460, [[.03, .6], [.13, 0]]); hiss(c, out, t, .1, 'lowpass', 700, .7, [[.02, .25], [.09, 0]]); },
     // Zweimal hupen: angekommen
     hupe(c, out, t) {
       const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; f.connect(out);

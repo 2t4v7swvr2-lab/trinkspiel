@@ -1,4 +1,4 @@
-/* Aussehen der vier Spiele. Welche Kulisse gerade gilt, steht in data-scene am Blatt (#sheet). */
+/* Aussehen der fünf Spiele. Welche Kulisse gerade gilt, steht in data-scene am Blatt (#sheet). */
 @font-face{font-family:Schreibmaschine;src:url(schrift-special-elite.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Schildschrift;src:url(schrift-overpass.woff2) format("woff2");font-weight:900;font-display:swap}
 @font-face{font-family:Anzeige;src:url(schrift-doto.woff2) format("woff2");font-weight:900;font-display:swap}
@@ -444,3 +444,59 @@ dialog.game .sieger .huge{background:var(--gold);-webkit-background-clip:text;ba
 
 @media(max-height:620px){.front{width:min(60vw,190px)}h2~.front{width:122px}.pcard:not(.max){width:min(100%,300px)}.akte{width:min(100%,280px)}}
 @media(prefers-reduced-motion:reduce){dialog *,dialog *::before,dialog *::after{animation:none!important}}
+
+/* ---------- Würfelspiel ---------- */
+#app .p-dice{background:linear-gradient(90deg,#05393fe6 30%,#05393f00 72%),radial-gradient(circle at 78% 42%,#17a39c,#0b6a6d 46%,#06454b)}
+.p-dice .go{background:#fff3d9;color:#05393f}
+.p-dice .art{width:50%;overflow:visible}
+.p-dice .art svg{position:absolute;right:-2px;top:0;width:min(100% + 14px,206px)}
+dialog.game[data-scene=filz]{--glass:#032a2ed9;--glass2:#0c484de6;--dim:#cfe9e6;--tint:3,38,42;background:linear-gradient(#04292dbf,#04292dd9 40%),#0b4a4e url(wuerfel-leer.webp) center top/cover}
+dialog.game[data-scene=tisch]{--glass:#032a2ed9;--glass2:#0c484de6;--dim:#cfe9e6;--tint:3,38,42;overflow:hidden;background:#0b4a4e}
+:is([data-scene=filz],[data-scene=tisch]) .go:not(:disabled){background:#fff3d9;color:#2b1608}
+[data-scene=filz] h2{text-shadow:0 2px 6px #0009}
+.wmid{width:min(70vw,250px);aspect-ratio:1;object-fit:cover;object-position:50% 82%;-webkit-mask:radial-gradient(closest-side,#000 70%,#0000);mask:radial-gradient(closest-side,#000 70%,#0000)}
+/* Der Tisch füllt den Bildschirm. --u ist ein Punkt des 390 breiten Tischbilds wuerfel-leer.webp */
+.tisch{position:fixed;inset:0;width:100%;max-width:560px;margin:auto;overflow:hidden;color:#fff3d9;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wszene{position:absolute;width:calc(390*var(--u));height:calc(844*var(--u))}
+.wszene>img{position:absolute;inset:0;width:100%;height:100%}
+.wwurf{pointer-events:none}
+.wglas{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));background:url(wuerfel-voll.webp) calc(var(--x)*-1*var(--u)) calc(var(--y)*-1*var(--u))/calc(390*var(--u)) calc(844*var(--u));clip-path:inset(94% 0 0);visibility:hidden;-webkit-mask:radial-gradient(closest-side,#000 82%,#0000) 50% 100%/100% 62% no-repeat,linear-gradient(90deg,#0000,#000 12% 88%,#0000) 50% 0/100% 70% no-repeat;mask:radial-gradient(closest-side,#000 82%,#0000) 50% 100%/100% 62% no-repeat,linear-gradient(90deg,#0000,#000 12% 88%,#0000) 50% 0/100% 70% no-repeat}
+.wglas.wvoll{visibility:visible;clip-path:inset(0)}
+.wglas.giesst{transition:clip-path 1.1s cubic-bezier(.3,.1,.5,1),visibility 1.1s}
+.wring{position:absolute;border-radius:50%;opacity:0;translate:-50% -50%;width:calc(112*var(--u));height:calc(72*var(--u));border:4px solid #ffd45e;box-shadow:0 0 26px #ffc53a,inset 0 0 18px #ffc53a99}
+.wring.an{opacity:1;animation:wpuls .55s 3 alternate}
+.wring.rot{border-color:#ff5340;box-shadow:0 0 30px #ff2a1c,inset 0 0 22px #ff2a1caa}
+@keyframes wpuls{from{scale:.86}to{scale:1.06}}
+.wstrahl{position:absolute;top:0;width:calc(7*var(--u));margin-left:calc(-3.5*var(--u));border-radius:0 0 6px 6px;background:linear-gradient(90deg,#c96f00,#ffc23d 45%,#e08a00);transform-origin:top;scale:1 0}
+.wstrahl.an{animation:wstrahl 1.15s linear}
+@keyframes wstrahl{0%{scale:1 0}12%,86%{scale:1 1;opacity:1}100%{scale:1 1;opacity:0}}
+.wbecher{scale:.88;transform-origin:50% 78%;transition:transform .5s cubic-bezier(.5,0,.8,.5),opacity .25s .28s;-webkit-mask:linear-gradient(#000 83%,#0000 90%),linear-gradient(90deg,#0000 9%,#000 22% 78%,#0000 97%);-webkit-mask-composite:source-in;mask:linear-gradient(#000 83%,#0000 90%) intersect,linear-gradient(90deg,#0000 9%,#000 22% 78%,#0000 97%)}
+.wbecher.weg{transform:translate(38%,-34%) rotate(38deg);opacity:0;pointer-events:none}
+.wbecher.ruettelt{animation:wruettel .16s infinite alternate ease-in-out}
+@keyframes wruettel{from{transform:translate(-3.5%,-.6%) rotate(-5deg)}to{transform:translate(3.5%,-2%) rotate(5deg)}}
+.wglut{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse 75% 52% at 50% 50%,#0000 45%,#c4121699 100%),linear-gradient(#a8101830,#0000 26%)}
+.wkopf{position:absolute;display:block;margin:0;inset:calc(14px + var(--st)) 116px auto 18px;text-shadow:0 2px 8px #000b;pointer-events:none}
+.wkopf h2{flex:none}
+.wkopf h2.lang{font-size:clamp(20px,5.8vw,24px)}
+.wkopf p{margin-top:5px;font-size:16px;font-weight:600;line-height:1.25}
+.wfuss{position:absolute;display:grid;gap:8px;inset:auto 18px calc(20px + var(--sb));text-align:center;text-shadow:0 1px 5px #000c}
+.wfuss .go{text-shadow:none;box-shadow:0 8px 20px #0007;min-height:58px;font-weight:700}
+.wfuss .go:disabled{opacity:.55}
+#w-note:empty{display:none}#w-note{min-height:58px;display:grid;place-items:center;border-radius:29px;background:#032a2ed9;font-weight:600}
+.wrunde{display:flex;justify-content:space-between;align-items:end;gap:120px;font-size:14px;font-weight:600}
+.wrunde button{display:flex;align-items:center;flex:none;padding:4px 12px 4px 5px;border-radius:22px;background:#032a2ed9}
+.wrunde .disc{width:30px;height:30px;margin-right:-11px;box-shadow:0 0 0 2px #032a2e}
+.wrunde button b{margin-left:18px;font-size:14px}
+.wrunde span{overflow-wrap:anywhere;text-align:right;line-height:1.2}
+.wrunde kopf-streak{display:none}
+.wtrink{position:absolute;inset:0;background:radial-gradient(circle at 50% 54%,#cf3420,#7d1016 46%,#2c0509 95%);animation:wkommt .4s cubic-bezier(.2,1.2,.4,1)}
+@keyframes wkommt{from{scale:1.12;opacity:0}}
+.wnr{position:absolute;inset:16% 0 auto;text-align:center;font:400 min(112vw,480px)/1 var(--plakat);color:#5f0a10;opacity:.75}
+.wheld{position:absolute;left:50%;top:47%;height:min(72%,640px);aspect-ratio:700/1240;translate:-50% -50%;filter:drop-shadow(0 26px 22px #1a0205aa)}
+.wheld img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#w-zug{font-weight:600}
+#w-halt{touch-action:none;font-size:clamp(16px,4.7vw,18px)}
+.wtrink .wfuss{bottom:calc(6px + var(--sb));gap:6px}
+.wtrink .link{color:#ffdcd0}
+@media(max-width:350px),(max-height:700px){.wrunde{gap:40px}.wrunde .disc,.wrunde span{display:none}.wrunde button{padding:0 12px;min-height:38px}.wrunde button b{margin:0}.wfuss{bottom:calc(14px + var(--sb))}}
+@media(prefers-reduced-motion:reduce){:is(.wring,.wstrahl,.wbecher,.wtrink,.wglas){animation-duration:.01s!important;transition-duration:.01s!important}}

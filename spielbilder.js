@@ -54,3 +54,22 @@ const horse = (h, sign, face = '') => { const [a, b, m, t] = ROSS[h], leg = (c, 
 const rider = face => face ? `<span class="reiter">${face}</span>` : '';
 const steed = (h, face = '') => `<span class="steed"><img alt="" src="pferde-held${h}.webp">${rider(face)}</span>`;
 const racer = (h, face = '') => `<span class="racer"><span><img alt="" src="pferde-lauf${h}.webp"></span>${rider(face)}</span>`;
+
+// ---------- Würfelspiel ----------
+// Plakat: Der Würfel fällt aus dem Lederbecher, daneben ein volles und ein leeres Glas
+const DICEART = (() => {
+  const glas = (x, y, k, n, voll) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="33" cy="101" rx="42" ry="8" fill="#011f22" opacity=".55"/><path d="M2 8h62l-3 82q-1 9-10 9H15q-9 0-10-9z" fill="#d9fbff" fill-opacity=".2"/>
+    ${voll ? '<path d="M7 24h52l-2.500 62q-.5 5-6 5h-35q-5.500 0-6-5z" fill="#f8b024"/><path d="M46 24h13l-2.500 62q-.5 5-6 5H44z" fill="#dd8a10"/><path d="M14 34l1.500 44" stroke="#ffe19a" stroke-width="5" stroke-linecap="round"/><g fill="#ffe08a"><circle cx="27" cy="80" r="2.400"/><circle cx="38" cy="70" r="2"/><circle cx="31" cy="38" r="2"/><circle cx="42" cy="44" r="2.400"/></g>' : '<path d="M14 24l2 54" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>'}
+    <path d="M2 8h62l-3 82q-1 9-10 9H15q-9 0-10-9z" fill="none" stroke="#e6fcff" stroke-width="3.500" stroke-linejoin="round"/><path d="M8 91h50" stroke="#e6fcff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    ${voll ? '<path d="M-3 24C-9 10 4 0 15 5 20-8 39-8 44 4 56-3 70 9 65 22 60 32 51 28 47 24 43 34 31 33 27 25 22 33 12 32 10 27 6 33-1 30-3 24z" fill="#fffaf0"/><path d="M47 24C43 34 31 33 27 25 22 33 12 32 10 27 6 33-1 30-3 24q6 4 12-1 8 6 17-1 10 6 20-2 10 6 19 0Q60 32 47 24z" fill="#ecd9b4"/>' : ''}
+    <text x="33" y="69" text-anchor="middle" font-family="Siegerschrift" font-size="33" fill="${voll ? '#3a1c05' : '#e6fcff'}">${n}</text></g>`;
+  const auge = (m, l, c = '#2b1608', r = 7.200) => l.map(([x, y]) => `<circle transform="${m}" cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
+  // Drei sichtbare Seiten eines Würfels mit Kantenlänge 60, jede als schräges Quadrat
+  const O = 'matrix(.867 .5 -.867 .5 0 -60)', L = 'matrix(.867 .5 0 1 -52 -30)', R = 'matrix(.867 -.5 0 1 0 0)', q = (m, f) => `<rect transform="${m}" width="60" height="60" rx="9" fill="${f}" stroke="${f}" stroke-width="3"/>`;
+  return `<svg viewBox="0 0 200 212" aria-hidden="true"><ellipse cx="112" cy="168" rx="104" ry="40" fill="none" stroke="#ffcf6a" stroke-width="2.500" opacity=".75"/><ellipse cx="112" cy="168" rx="96" ry="36" fill="none" stroke="#ffcf6a" stroke-width="1.200" opacity=".6"/>
+    ${glas(134, 84, .9, 6, false)}${glas(84, 70, .9, 5, true)}
+    <g transform="translate(122 34) rotate(118)"><path d="M-30-62h60l13 92q1 9-8 9h-70q-9 0-8-9z" fill="#a32219"/><path d="M12-62h18l13 92q1 9-8 9H18z" fill="#741410"/><path d="M-22-54l-9 76" stroke="#d8513f" stroke-width="6" stroke-linecap="round"/><ellipse cx="0" cy="33" rx="43" ry="13" fill="#c5382a"/><ellipse cx="0" cy="34" rx="35" ry="9" fill="#2c0705"/><path d="M-28-48q28 8 56 0M-40 14q40 12 80 0" fill="none" stroke="#ffd9a0" stroke-width="2.600" stroke-dasharray="6 5" stroke-linecap="round"/></g>
+    <path d="M44 66q-18 14-22 34M60 80q-12 8-16 20" fill="none" stroke="#fff3d9" stroke-width="3.500" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="62" cy="196" rx="50" ry="9" fill="#011f22" opacity=".6"/><g transform="translate(62 140) rotate(-12) scale(.86)">${q(L, '#efdfbd')}${q(R, '#d3bd92')}${q(O, '#fffaf0')}
+      ${auge(O, [[15, 15], [45, 15], [15, 30], [45, 30], [15, 45], [45, 45]])}${auge(L, [[15, 15], [45, 45], [30, 30]])}${auge(R, [[30, 30]], '#c5221a', 10)}</g></svg>`;
+})();
