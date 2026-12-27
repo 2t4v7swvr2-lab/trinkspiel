@@ -149,6 +149,10 @@ dialog.game .schild{display:flex;align-items:center;gap:14px;margin-top:4px;padd
 .schild .card{flex:none;width:52px;margin:-16px 0 -4px;rotate:-7deg;border-radius:8px;gap:1px}
 .schild .card b{font-size:22px}
 .schild small{display:block;margin-top:3px;font-size:16px}
+.game.bus .pyr~.who-list button{position:relative}
+.game.bus .who-list em{position:absolute;top:4px;right:4px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:#fc0;color:#111;font:900 17px/30px var(--schild);text-align:center}
+.teilen{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+.teilen .alt:disabled{opacity:.45}
 .meine{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
 .meine h3{margin:0;max-width:70px;font-size:16px}
 .meine .hand{max-width:230px;margin:0}
