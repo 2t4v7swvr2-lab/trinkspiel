@@ -40,7 +40,7 @@ dialog:not(.game) :is(.kinds,.icons) [aria-pressed=true]::after{padding:2.5px}
 .react [aria-pressed=true]{text-shadow:none}
 /* Spiele-Plakate */
 .gamecard .go:active{background:none}
-.p-liar .go{--g-farbe:#ffffff24}.p-cards .go{--g-farbe:#ffffff1f}.p-bus .go{--g-farbe:#ffcc0059}
+.p-liar .go{--g-farbe:#ffffff24}.p-cards .go{--g-farbe:#ffffff1f}.p-bus .go{--g-farbe:#ffcc0059}.p-pferd .go{--g-farbe:#ffffff24}
 .gamecard .go::before{box-shadow:var(--g-tief),inset 0 0 0 1px #ffffff40}
 /* Beim Drücken wölbt sich das Glas und leuchtet */
 :is(.pill,.alt,.go,.shoot):active{transform:scale(1.02)}

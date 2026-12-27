@@ -43,6 +43,22 @@ const GERAEUSCH = (() => {
     },
     // Haltegong: eine Haltestelle geschafft
     gong(c, out, t) { for (const [d, h] of [[0, 1047], [.16, 1319]]) { tone(c, out, t + d, .7, 'sine', h, h, [[.005, .4], [.68, 0]]); tone(c, out, t + d, .3, 'sine', h * 2.76, h * 2.76, [[.003, .09], [.28, 0]]); } },
+    // Pferderennen: Trompete zum Start, Hufschlag je Karte, Wiehern beim Zurückgehen, Jubel im Ziel
+    fanfare(c, out, t) {
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; f.connect(out);
+      for (const [d, h, l] of [[0, 392, .1], [.12, 523, .1], [.24, 659, .1], [.36, 784, .22], [.6, 659, .1], [.72, 784, .5]]) tone(c, f, t + d, l, 'sawtooth', h, h, [[.015, .34], [l - .03, .26], [l, 0]]);
+    },
+    hufe(c, out, t) { for (const [d, h] of [[0, 620], [.09, 520], [.18, 680], [.42, 620], [.51, 520], [.6, 680]]) { tone(c, out, t + d, .07, 'triangle', h, h * .6, [[.003, .5], [.06, 0]]); hiss(c, out, t + d, .04, 'bandpass', 1500, 1.5, [[.002, .3], [.035, 0]]); } },
+    wiehern(c, out, t) {
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .8; f.connect(out);
+      const steps = new Float32Array(120); for (let i = 0; i < 120; i++) { const x = i / 119; steps[i] = 1250 - 780 * x + 130 * Math.sin(x * 62) * (1 - x * .4); }
+      const o = c.createOscillator(), g = gain(c, f); o.type = 'sawtooth'; o.frequency.setValueCurveAtTime(steps, t, .9); o.connect(g);
+      env(g, t, [[.05, .5], [.5, .4], [.9, 0]]); o.start(t); o.stop(t + .92);
+    },
+    jubel(c, out, t) {
+      hiss(c, out, t, 1.8, 'bandpass', 1100, .6, [[.15, .5], [.9, .4], [1.75, 0]]); hiss(c, out, t, 1.8, 'bandpass', 2300, .9, [[.2, .22], [.9, .16], [1.75, 0]]);
+      for (const [d, h, l] of [[0, 523, .13], [.15, 659, .13], [.3, 784, .13], [.45, 1047, .6]]) tone(c, out, t + d, l, 'triangle', h, h, [[.01, .4], [l - .03, .3], [l, 0]]);
+    },
     // Zweimal hupen: angekommen
     hupe(c, out, t) {
       const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; f.connect(out);

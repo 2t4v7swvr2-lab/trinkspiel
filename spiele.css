@@ -1,4 +1,4 @@
-/* Aussehen der drei Spiele. Welche Kulisse gerade gilt, steht in data-scene am Blatt (#sheet). */
+/* Aussehen der vier Spiele. Welche Kulisse gerade gilt, steht in data-scene am Blatt (#sheet). */
 @font-face{font-family:Schreibmaschine;src:url(schrift-special-elite.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Schildschrift;src:url(schrift-overpass.woff2) format("woff2");font-weight:900;font-display:swap}
 @font-face{font-family:Anzeige;src:url(schrift-doto.woff2) format("woff2");font-weight:900;font-display:swap}
@@ -314,6 +314,90 @@ dialog .verdict b{font:400 clamp(28px,9.200vw,44px)/1.08 var(--plakat);letter-sp
 .camps>div>b{text-align:center;font:400 18px/1.15 var(--plakat)}
 :is(.cd,.cn) .mid .stapel{height:236px;margin:36px auto 0}
 .game[data-scene=deckel] .seg{background:#1e0c04b8}
+
+/* ---------- Pferderennen ---------- */
+#app .p-pferd{background:linear-gradient(90deg,#0b3a22e6 30%,#0b3a2200 75%),#1b7a3e url(bild-rennbahn.svg) center 18%/cover}
+.p-pferd h2{color:#fff}
+.p-pferd .go{background:#fff;color:#0b3a22}
+.p-pferd .ross{position:absolute;right:-26px;bottom:16px;width:230px}
+dialog.game:is([data-scene=rennbahn],[data-scene=rennen]){--glass:#0a3520e0;--glass2:#14502fe6;--dim:#dcf3e2;--tint:7,40,24;background:#1b7a3e url(bild-rennbahn.svg) center/cover}
+dialog.game[data-scene=rennbahn]{background:linear-gradient(#072a1cf2 0,#072a1ce0 170px,#072a1c80 260px),#1b7a3e url(bild-rennbahn.svg) center/cover}
+.ross{position:relative;display:block;container-type:inline-size}
+.ross>svg{display:block;width:100%;overflow:visible}
+.reiter{position:absolute;left:46%;top:-3%;width:23%}
+.reiter .disc,.who-list .reiter .disc{width:100%;height:auto;aspect-ratio:1;box-shadow:0 0 0 .8cqw #fff8e6;border-radius:50%}
+.farbe{display:inline-flex;align-items:center;gap:5px}
+.farbe svg{flex:none;width:22px;height:22px;padding:3px;box-sizing:border-box;border-radius:5px;background:#fffdf6;color:#17131c}
+.farbe.rot svg{color:#d1132f}
+/* Wetten */
+.stall{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stall button{position:relative;display:grid;justify-items:start;gap:1px;padding:16px 12px 10px;overflow:hidden;border-radius:20px;background:linear-gradient(#0000 0 62%,#1b7a3e 62%),#2f9e57;box-shadow:inset 0 0 0 2px #ffffff40,0 8px 14px #0005;color:#fff;text-align:left}
+.stall button[aria-pressed=true]{box-shadow:inset 0 0 0 5px #ffd60a,0 8px 14px #0005}
+.stall .ross{width:88%;justify-self:center;margin:2px 0 4px}
+.stall b{font:400 20px/1.2 var(--plakat)}
+.stall small{font-size:14px;font-weight:600;color:#e4f7ea}
+.fans{position:absolute;right:8px;top:8px;display:flex}
+.fans .disc{width:28px;height:28px;margin-left:-8px;box-shadow:0 0 0 2px #fff8e6;border-radius:50%}
+.fans i{align-self:center;margin-left:4px;font:700 13px/1 var(--font)}
+.einsatz{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.einsatz button{justify-self:center;width:min(100%,60px);height:auto;aspect-ratio:1;border:4px dashed #fff8e6;border-radius:50%;background:#0b5a2f;color:#fff;font:400 24px/1 var(--plakat);box-shadow:0 5px 10px #0005}
+.einsatz [aria-pressed=true]{border-style:solid;background:#ffd60a;color:#2b1608}
+.ritt .voter{width:calc(100% - 108px);margin-bottom:4px;gap:10px;padding:12px}
+dialog.ritt .voter h2{font-size:clamp(17px,5.200vw,22px)}
+.wettschein{display:grid;justify-items:center;gap:6px;justify-self:center;width:min(100%,320px);padding:18px 16px 6px;rotate:-1.500deg;background:radial-gradient(circle at 0 50%,#0000 9px,#fff8e6 10px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 9px,#fff8e6 10px) right/51% 100% no-repeat;color:#2a1a12;filter:drop-shadow(0 8px 10px #0006)}
+.wettschein>span:first-child{font:400 16px/1 var(--tipp);letter-spacing:.12em;text-transform:uppercase;color:#8c0f1f}
+.wettschein .ross{width:74%;margin-top:4px}
+.wettschein b{font:400 clamp(20px,6.400vw,25px)/1.15 var(--plakat);text-align:center}
+.wettschein .link{color:#0c5c34;font-weight:600;min-height:44px}
+/* Rennen: --k ist das Feld, 0 am Start, 7 im Ziel. Die Nase steht genau unter der Streckenkarte. */
+.bahn{--pw:min(25vw,15dvh,130px);--feld:calc((100cqw - var(--pw) - 26px)/7);position:relative;margin:4px max(-18px,50% - 50vw) 0;container-type:inline-size}
+.strecke{display:flex;height:calc(var(--feld)*1.500 + 10px)}
+.strecke .card{position:absolute;top:0;width:calc((100cqw - var(--pw) - 26px)/7 - 5px);border-radius:6px;gap:0;translate:-50% 0}
+.strecke .card b{font-size:clamp(13px,4vw,18px)}
+.strecke .card.back{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70' preserveAspectRatio='none'%3E%3Crect width='50' height='70' rx='8' fill='%23fff3d9'/%3E%3Crect x='4' y='4' width='42' height='62' rx='5' fill='%230c5c34'/%3E%3Cpath d='M17 50C9 36 11 19 25 19s16 17 8 31' fill='none' stroke='%23fff3d9' stroke-width='6'/%3E%3C/svg%3E") center/100% 100%;box-shadow:0 3px 6px #0006}
+.strecke .card:nth-child(1){left:calc(var(--sp)*1 + var(--an))}.strecke .card:nth-child(2){left:calc(var(--sp)*2 + var(--an))}.strecke .card:nth-child(3){left:calc(var(--sp)*3 + var(--an))}
+.strecke .card:nth-child(4){left:calc(var(--sp)*4 + var(--an))}.strecke .card:nth-child(5){left:calc(var(--sp)*5 + var(--an))}.strecke .card:nth-child(6){left:calc(var(--sp)*6 + var(--an))}
+.bahn>*{--an:calc(var(--pw) + 4px);--sp:calc((100cqw - var(--pw) - 26px)/7)}
+.spur{position:relative;height:clamp(76px,11.800dvh,112px);border-top:4px solid #fff;background:linear-gradient(90deg,#ffffff1f 0 2px,#0000 2px) var(--an) 0/var(--sp) 100%,#2a8f4d}
+.spur:nth-child(odd){background-color:#217f42}
+.spur:last-child{border-bottom:4px solid #fff}
+.spur::after{content:"";position:absolute;top:0;bottom:0;left:calc(var(--sp)*7 + var(--an) - 6px);width:14px;background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/14px 14px}
+.spur .wer{position:absolute;right:34px;top:5px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 50px);overflow:hidden;white-space:nowrap;font-size:13px;font-weight:600;color:#eefaf1;text-shadow:0 1px 2px #0008}
+.spur .farbe svg{width:19px;height:19px;padding:2px}
+.pferd{position:absolute;z-index:1;left:0;bottom:3px;width:var(--pw);transform:translateX(calc(var(--k)*var(--sp) + 4px));transition:transform 1.1s cubic-bezier(.35,0,.3,1)}
+.k0{--k:0}.k1{--k:1}.k2{--k:2}.k3{--k:3}.k4{--k:4}.k5{--k:5}.k6{--k:6}.k7{--k:7}
+.bein{transform-box:view-box}
+.pferd .ross{animation:galopp .5s ease-in-out infinite}
+.hl,.hr{transform-origin:62px 62px}.vr,.vl{transform-origin:122px 64px}
+.pferd .hl{animation:hinten .5s ease-in-out infinite}.pferd .hr{animation:hinten .5s ease-in-out -.12s infinite}
+.pferd .vr{animation:vorne .5s ease-in-out infinite}.pferd .vl{animation:vorne .5s ease-in-out -.14s infinite}
+.pferd:not(.dran,.scheut) :is(.ross,.bein){animation-duration:.8s}
+@keyframes galopp{50%{transform:translateY(-5%) rotate(-2deg)}}
+@keyframes hinten{50%{transform:rotate(-52deg)}}
+@keyframes vorne{50%{transform:rotate(48deg)}}
+.dran .ross>svg{filter:drop-shadow(0 0 5px #ffd60a)}
+.scheut .ross{animation:scheut .7s ease-in-out 2}
+@keyframes scheut{40%{transform:rotate(-20deg) translateY(-8%)}}
+.ansage{display:flex;align-items:center;gap:16px;min-height:104px;margin-top:6px;padding:10px 16px;border-radius:20px;background:#fff8e6;color:#2a1a12;box-shadow:0 8px 16px #0005}
+.ansage .card{flex:none;width:60px;border-radius:9px}
+.ansage .card b{font-size:25px}
+.ansage>span>b{display:block;font:400 clamp(21px,6.600vw,27px)/1.12 var(--plakat)}
+.ansage small{display:block;margin-top:3px;font-size:16px;color:#5a4632}
+.ansage .start{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#e0263c;color:#fff;font:400 42px/1 var(--plakat)}
+.game[data-scene=rennen] p.center{font-weight:600;text-align:center}
+/* Ziel */
+.sieger{display:grid;justify-items:center;gap:6px;padding-top:34px;text-align:center}
+.podest{position:relative;width:min(76vw,300px,40dvh);padding:0 0 16px}
+.podest .ross{width:78%;margin:0 auto}
+.lorbeer{position:absolute;left:-4%;bottom:0;width:108%;overflow:visible}
+.podest .ross{position:relative;z-index:1}
+dialog.game .sieger .huge{color:#ffd60a;text-shadow:0 3px 0 #0006}
+:is(.ritt,.hz) .drink b{font:400 clamp(22px,7vw,28px)/1.15 var(--plakat)}
+.drink.gut{border-color:#12803f}
+.wette{display:flex;align-items:center;gap:10px}
+.geben .mug i{background:#ffd60a;color:#111}
+.geben button:disabled{opacity:1}
+.hz .mid .ross{width:min(64vw,250px);margin-top:30px}
 
 @media(max-height:620px){.front{width:min(60vw,190px)}h2~.front{width:122px}.pcard:not(.max){width:min(100%,300px)}.akte{width:min(100%,280px)}}
 @media(prefers-reduced-motion:reduce){dialog *,dialog *::before,dialog *::after{animation:none!important}}

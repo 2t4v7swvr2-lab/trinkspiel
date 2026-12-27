@@ -17,6 +17,7 @@ const SIGNS = {      // i: Farbe des Zeichens, h: Farbe der Aussparungen
   detektiv: i => `<path d="M35 44q1-16 8-16 7 4 14 0 7 0 8 16z" fill="${i}"/><ellipse cx="50" cy="45" rx="25" ry="4.500" fill="${i}"/><g fill="${i}"><circle cx="40" cy="59" r="8"/><circle cx="60" cy="59" r="8"/></g><path d="M44 57q6-4 12 0" fill="none" stroke="${i}" stroke-width="3.500"/>`,
   lupe: i => `<circle cx="46" cy="46" r="14" fill="none" stroke="${i}" stroke-width="6"/><path d="M58 58l11 11" stroke="${i}" stroke-width="9" stroke-linecap="round"/><path d="M39 45q1-6 7-7" fill="none" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
   bus: (i, h) => `<path d="M33 64h9v5q0 3-3 3h-3q-3 0-3-3zM58 64h9v5q0 3-3 3h-3q-3 0-3-3zM25 41h4v10h-4zM71 41h4v10h-4z" fill="${i}"/><rect x="30" y="29" width="40" height="38" rx="7" fill="${i}"/><rect x="35" y="37" width="30" height="14" rx="3" fill="${h}"/><circle cx="38" cy="59" r="3.200" fill="${h}"/><circle cx="62" cy="59" r="3.200" fill="${h}"/>`,
+  hufeisen: (i, h) => `<path d="M37 70C24 52 28 29 50 29s26 23 13 41" fill="none" stroke="${i}" stroke-width="11"/><path d="M29 70h13M58 70h13" stroke="${i}" stroke-width="6"/><g fill="${h}"><circle cx="34" cy="56" r="2.300"/><circle cx="33.500" cy="45" r="2.300"/><circle cx="40" cy="35" r="2.300"/><circle cx="60" cy="35" r="2.300"/><circle cx="66.500" cy="45" r="2.300"/><circle cx="66" cy="56" r="2.300"/></g>`,
   klee: (i, h) => `<g fill="${i}">${[0, 90, 180, 270].map(a => `<path d="M49 48C38 42 33 34 39 29q6-4 10 2 4-6 10-2c6 5 1 13-10 19z" transform="rotate(${a} 49 48)"/>`).join('')}</g><path d="M36 35l26 26M62 35L36 61" stroke="${h}" stroke-width="2.400"/><path d="M50 50q4 14 14 21" fill="none" stroke="${i}" stroke-width="4.500" stroke-linecap="round"/>`,
 };
 // Rand mit 21 Zacken wie beim echten Kronkorken
@@ -35,6 +36,7 @@ const STONES = [      // Zähler vom Server, Name, Zeichen, Stufen von Bronze bi
   ['luegner', 'Finde den Lügner', 'maske', [5, 25, 50, 100, 200]],
   ['bus', 'Busfahrer', 'lenkrad', [5, 25, 50, 100, 200]],
   ['picolo', 'Picolo', 'karten', [5, 25, 50, 100, 200]],
+  ['pferde', 'Pferderennen', 'hufeisen', [5, 25, 50, 100, 200]],
 ];
 const BADGES = [      // Zähler, Name, wofür, Zeichen, nötige Anzahl, Lackfarbe
   ['luege', 'Meisterlügner', 'Dreimal als Lügner davongekommen', 'detektiv', 3, ['#ff6a5c', '#c3142c']],
