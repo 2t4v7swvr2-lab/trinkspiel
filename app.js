@@ -535,7 +535,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 // Profilbild zum Namen. Wer die App nicht hat, bekommt den Anfangsbuchstaben in einer festen Farbe.
 const mug = name => disc(S?.players.find(p => p.name === name) || { name, tone: COLORS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length] });
-const mugs = (name, mark) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${esc(name)}</span>`;
+const mugs = (name, mark, admin) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${esc(name)}${chief(admin)}</span>`;
 
 // Ein Plakat je Spiel. Ein Tipp irgendwo darauf drückt den weißen Knopf.
 const poster = (cls, art, title, facts, live, buttons) => `<section class="gamecard stack ${cls}">${art}<h2>${title}</h2><p class="${live ? 'live' : 'facts'}">${live || facts}</p>${buttons}</section>`;
@@ -707,9 +707,15 @@ const suitOf = c => Math.floor(c / 8) % 4, suit = s => `<svg viewBox="0 0 24 24"
 const card = (c, cls = '') => c == null ? `<span class="card back ${cls}" role="img" aria-label="verdeckte Karte"></span>` : `<span class="card ${suitOf(c) > 1 ? 'red' : ''} ${cls}" role="img" aria-label="${SUIT[suitOf(c)][0]} ${VALUES[c % 8]}"><b>${VALUE[c % 8]}</b>${suit(suitOf(c))}</span>`;
 const sips = n => n === 1 ? '1 Schluck' : `${n} Schlucke`;
 const PATIENCE = 20;                      // so lange wartet das Spiel auf jemanden, siehe update-bus.sql
+// Admin eines Spiels ist, wer als Erstes in der Lobby war (steigt er aus, der Nächste). Nur er startet, geht weiter und überspringt Leute.
+// Meldet sich der Admin 3 Minuten nicht, dürfen die anderen aushelfen, damit niemand festsitzt.
+const AWAY = 180, late = (age, wait) => age > Math.max(AWAY, wait) ? 2 : age > wait ? 1 : 0;
+const chief = on => on ? '<small class="chef">Admin</small>' : '';
+const chiefNote = on => on ? '<p class="small dim center">Du bist Admin: Du startest, machst weiter und kannst das Spiel jederzeit beenden.</p>' : '';
 const pyrRow = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 12 ? 3 : n <= 14 ? 4 : 5;
-let bus = null, busFor = '', busAt = 0, busOff = 0, busBusy = false, busOpen = false, busIdle = false, busDrawn = '', busStepAt = 0;
+let bus = null, busFor = '', busAt = 0, busOff = 0, busBusy = false, busOpen = false, busIdle = 0, busDrawn = '', busStepAt = 0;
 const busAge = () => bus.age + (Date.now() - busAt) / 1000;
+const busSlow = () => late(busAge(), PATIENCE), busLead = () => bus.host === S.me || busSlow() > 1;
 const busMe = () => bus.players.find(p => p.id === S.me && !p.gone);
 const busOn = () => bus && busFor === token() && !['aus', 'ende'].includes(bus.phase) && bus.players.some(p => !p.gone) && busAge() < 1800;
 function busTake(d) {
@@ -732,7 +738,7 @@ async function busPoll() {
   try { const d = await api('bus', { p_token: t, p_v: bus && busFor === t ? bus.v : -1 }); if (t === token() && S) busTake(d); busLost(false); }
   catch (e) { if (e.message === 'fehlt') busOff = Date.now() + 60000; busLost(e.message === 'netz'); }
   finally { busBusy = false; }
-  if (busOpen && bus && busIdle !== busAge() > PATIENCE) busShow();
+  if (busOpen && bus && busIdle !== busSlow()) busShow();
 }
 const busLost = v => { const e = $('#bus-net'); if (e) e.hidden = !v; };
 setInterval(() => busOpen && busPoll(), 1500); setInterval(() => busOpen || busPoll(), 5000);
@@ -768,11 +774,11 @@ const who1 = id => S.players.find(p => p.id === id) || { id, name: 'Jemand' };
 const names = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a.at(-1)}`;
 // Weiter geht es, wenn alle fertig sind. Hängt jemand 20 Sekunden, dürfen die anderen ohne ihn weiter.
 function busNext(text) {
-  const open = bus.players.filter(p => !p.gone && p.owes > 0), idle = busAge() > PATIENCE, lead = bus.host === S.me;
+  const open = bus.players.filter(p => !p.gone && p.owes > 0), idle = busSlow(), lead = busLead();
   if (!busMe()) return '';
   if (open.length) { const n = names((open.length > 3 ? open.slice(0, 2) : open).map(p => p.id === S.me ? 'dich' : esc(nameOf(p.id))).concat(open.length > 3 ? [`${open.length - 2} andere`] : []));
-    return `<p class="dim center">Wartet auf ${n}</p>${idle && !open.some(p => p.id === S.me) ? `<button class="alt" data-do="bus" data-v="next">Ohne Warten weiter</button>` : ''}`; }
-  return lead || idle ? `<button class="go" data-do="bus" data-v="next">${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
+    return `<p class="dim center">Wartet auf ${n}</p>${idle && lead && !open.some(p => p.id === S.me) ? `<button class="alt" data-do="bus" data-v="next">Ohne Warten weiter</button>` : ''}`; }
+  return lead ? `<button class="go" data-do="bus" data-v="next">${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
 }
 const busRules = `<details><summary>So geht’s</summary><ol>
   <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke: unten 1, ganz oben 5.</li>
@@ -788,12 +794,12 @@ function busAsk(r, h) {
 }
 const BUSVIEW = {
   lobby() {
-    const ps = bus.players, me = busMe(), lead = bus.host === S.me || busAge() > PATIENCE, n = ps.length;
+    const ps = bus.players, me = busMe(), lead = busLead(), n = ps.length;
     return `<h2>Busfahrer</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei Busfahrer auf „Mitspielen“.</p>
-      <div class="who-list bank"><p class="led">Bitte einsteigen</p>${ps.map(p => `<div>${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></div>`).join('')}</div>${busRules}
+      <div class="who-list bank"><p class="led">Bitte einsteigen</p>${ps.map(p => `<div>${disc(who1(p.id))}<span>${esc(nameOf(p.id))}${chief(p.id === bus.host)}</span></div>`).join('')}</div>${busRules}
       ${!me ? n < 12 ? '<button class="go" data-do="bus" data-v="join">Mitspielen</button>' : '<p class="dim center">Alle 12 Plätze sind belegt.</p>'
         : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
-        : lead ? `<button class="go" data-do="bus" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(bus.host))} startet das Spiel.</p>`}`;
+        : lead ? `<button class="go" data-do="bus" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(bus.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(me && bus.host === S.me)}`;
   },
   pyramide() {
     const me = busMe(), c = bus.pyr[bus.shown - 1], row = pyrRow(bus.shown), hit = x => x % 8 === c % 8, gave = bus.log.filter(x => x.k === bus.step && x.from);
@@ -808,7 +814,7 @@ const BUSVIEW = {
       <h3>Karten übrig</h3><div class="list">${bus.players.filter(p => !p.gone).sort((a, b) => b.cards - a.cards).map(p => `<div class="row"><span>${esc(nameOf(p.id))}</span><b class="num">${p.cards}</b></div>`).join('')}</div>`;
   },
   bus() {
-    const mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), can = busMe() && (mine || busAge() > PATIENCE), n = bus.line.length, c = bus.line[n - 1], q = bus.crash ? [] : busAsk(n + 1, bus.line), left = bus.players.find(p => p.id === bus.driver);
+    const mine = bus.driver === S.me, name = esc(nameOf(bus.driver)), can = busMe() && (mine || busSlow() && busLead()), n = bus.line.length, c = bus.line[n - 1], q = bus.crash ? [] : busAsk(n + 1, bus.line), left = bus.players.find(p => p.id === bus.driver);
     const face = disc(who1(bus.driver)), quit = mine && bus.fails > 4 ? '<button class="alt" data-do="bus" data-v="leave">Genug gefahren, aufhören</button>' : '';
     if (bus.crash) return `<h2>Falsch<br>abgebogen!</h2><div class="unfall"><div class="hand">${bus.line.map((x, i) => card(x, i === n - 1 ? 'no new' : '')).join('')}</div><span class="warn"><b>1</b>Schluck</span></div>${busSide(face, riders())}
       <div class="drink" role="status"><b>${mine ? 'Trink' : `${name} trinkt`} ${sips(1)}</b><span>Falsch bei Karte ${n}, zurück an den Anfang</span></div>${route(0)}
@@ -816,7 +822,7 @@ const BUSVIEW = {
     const start = !bus.fails && !n;
     return `<p class="led">Fahrt ${bus.fails + 1}</p>${start ? `<h2 class="center">${mine ? 'Du fährst Bus!' : `${name} fährt Bus`}</h2><p class="dim center">${left?.cards ? `${left.cards} ${left.cards === 1 ? 'Karte' : 'Karten'} übrig, mehr hatte niemand.` : 'Niemand hatte Karten übrig, das Los hat entschieden.'}</p>${busFront(face, riders())}` : ROAD}
       ${route(n)}<div class="tafel">${n ? `<div class="hand">${bus.line.map((x, i) => card(x, i === n - 1 ? 'new' : '')).join('')}</div>` : ''}<h3>${q[0]}</h3></div>
-      ${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Ihr könnt aushelfen.</p>`}<div class="guess f${n + 1}">${q[1]}</div>` : `<p class="dim center">${name} überlegt …</p>`}
+      ${can ? `${mine ? '' : `<p class="dim center">${name} reagiert nicht. Du kannst aushelfen.</p>`}<div class="guess f${n + 1}">${q[1]}</div>` : `<p class="dim center">${name} überlegt …</p>`}
       ${start ? '' : `<div class="cockpit">${WHEEL}<span class="tacho"><b>${left?.drunk ?? 0}</b>${left?.drunk === 1 ? 'Schluck' : 'Schlucke'}</span><span class="spiegel">${face}</span></div>`}${quit}`;
   },
   ende() {
@@ -829,8 +835,8 @@ const BUSVIEW = {
   aus: () => `<h2>Busfahrer</h2><div class="mid">${busFront(disc(who1(S.me)), [], 'Pause')}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="bus" data-v="open">Neues Spiel</button>`,
 };
 function showBus() {
-  const y = sheet.scrollTop, idle = busIdle = busAge() > PATIENCE, key = `${bus.phase}|${bus.step}`, live = busMe() && !['aus', 'ende'].includes(bus.phase), stop = !['aus', 'ende'].includes(bus.phase) && (S.admin || bus.host === S.me);
-  const same = busDrawn === `${key}|${bus.v}`, top = !busDrawn.startsWith(`${key}|`); busOpen = true; busDrawn = `${key}|${bus.v}`;
+  const y = sheet.scrollTop, key = `${bus.phase}|${bus.step}`, live = busMe() && !['aus', 'ende'].includes(bus.phase), stop = !['aus', 'ende'].includes(bus.phase) && (S.admin || bus.host === S.me);
+  const same = busDrawn === `${key}|${bus.v}`, top = !busDrawn.startsWith(`${key}|`); busOpen = true; busIdle = busSlow(); busDrawn = `${key}|${bus.v}`;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${BUSVIEW[bus.phase]()}<p class="err" id="bus-err" role="alert"></p><p class="err" id="bus-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
     ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="bus" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="bus" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}`, `game bus${same ? ' still' : ''}`, bus.phase !== 'bus' ? 'stadt' : bus.crash ? 'panne' : bus.fails || bus.line.length ? 'strasse' : 'stadt');
   busOpen = true; if (top) busStepAt = Date.now(); else sheet.scrollTop = y;
@@ -854,8 +860,8 @@ sheet.addEventListener('close', () => { if (!busOpen && !sheet.classList.contain
 // ---------- Spiele: Finde den Lügner, jeder am eigenen Handy ----------
 // Der Server verteilt Wort und Rollen (update-luegner.sql). Jedes Handy bekommt nur, was die eigene Person wissen darf.
 const PHONES = line('<rect x="3" y="7" width="9" height="15" rx="2.500"/><rect x="16" y="7" width="9" height="15" rx="2.500"/>'), PHONE = line('<rect x="8.500" y="4" width="11" height="20" rx="3"/>');
-let lg = null, lgFor = '', lgAt = 0, lgOff = 0, lgBusy = false, lgIdle = false, lgLate = false, lgDrawn = '', lgStepAt = 0, lgSeen = false, lgPick = [];
-const lgAge = () => lg.age + (Date.now() - lgAt) / 1000, lgSlow = () => lgAge() > lg.wait;
+let lg = null, lgFor = '', lgAt = 0, lgOff = 0, lgBusy = false, lgIdle = 0, lgLate = false, lgDrawn = '', lgStepAt = 0, lgSeen = false, lgPick = [];
+const lgAge = () => lg.age + (Date.now() - lgAt) / 1000, lgSlow = () => late(lgAge(), lg.wait);
 const lgMe = () => lg.players.find(p => p.id === S.me && !p.gone), lgIn = () => lg.players.filter(p => !p.gone);
 const lgOn = () => lg && lgFor === token() && !['aus', 'ende'].includes(lg.phase) && lgIn().length > 0 && lgAge() < 1800;
 const lgOpen = () => sheet.open && sheet.classList.contains('lg');
@@ -897,13 +903,13 @@ function choose() {
     <p class="err" id="lg-choose" role="alert"></p>`, 'game choose', 'akte');
 }
 const lgList = () => lg.players.map(p => ({ name: nameOf(p.id), n: p.n, liar: p.liar, gone: p.gone }));
-const lgPeople = () => `<div class="who-list">${lgIn().map(p => `<div>${mugs(nameOf(p.id), p.ready && '✓')}</div>`).join('')}</div>`;
+const lgPeople = () => `<div class="who-list">${lgIn().map(p => `<div>${mugs(nameOf(p.id), p.ready && '✓', p.id === lg.host)}</div>`).join('')}</div>`;
 // Hängt jemand, dürfen die anderen nach einer Weile ohne ihn weiter
 function lgWaiting() {
   const open = lgIn().filter(p => !p.ready), who = open.length > 3 ? [...open.slice(0, 2).map(p => esc(nameOf(p.id))), `${open.length - 2} andere`] : open.map(p => esc(nameOf(p.id)));
-  return `<p class="dim center">Wartet auf ${names(who)}</p>${lgMe()?.ready && lgSlow() ? '<button class="alt" data-do="liar" data-v="next">Ohne Warten weiter</button>' : ''}`;
+  return `<p class="dim center">Wartet auf ${names(who)}</p>${lgMe()?.ready && lgSlow() && lgLead() ? '<button class="alt" data-do="liar" data-v="next">Ohne Warten weiter</button>' : ''}`;
 }
-const lgLead = () => lgMe() && (lg.host === S.me || lgSlow());
+const lgLead = () => lgMe() && (lg.host === S.me || lgSlow() > 1);
 const LGVIEW = {
   lobby() {
     const n = lg.players.length, me = lgMe(), max = maxLiars(n), k = Math.min(lg.k, max), lead = lgLead();
@@ -912,7 +918,7 @@ const LGVIEW = {
       ${lead ? `<p class="small dim">${liarsText(max + 1)} gehen ab ${2 * max + 3} Leuten.</p>` : ''}
       ${!me ? n < 20 ? '<button class="go" data-do="liar" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`
         : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
-        : lead ? `<button class="go" data-do="liar" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(lg.host))} startet das Spiel.</p>`}`;
+        : lead ? `<button class="go" data-do="liar" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(lg.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(me && lg.host === S.me)}`;
   },
   wort() {
     const me = lgMe();
@@ -1068,8 +1074,8 @@ function soloPlay(what, b) {
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('cd')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // Jeder am eigenen Handy: Der Server (update-karten.sql) verwahrt den Stapel, lost aus, wen es trifft, und zählt die Stimmen.
-let cd = null, cdFor = '', cdAt = 0, cdOff = 0, cdBusy = false, cdIdle = false, cdLate = false, cdDrawn = '', cdStepAt = 0;
-const cdAge = () => cd.age + (Date.now() - cdAt) / 1000, cdSlow = () => cdAge() > cd.wait;
+let cd = null, cdFor = '', cdAt = 0, cdOff = 0, cdBusy = false, cdIdle = 0, cdLate = false, cdDrawn = '', cdStepAt = 0;
+const cdAge = () => cd.age + (Date.now() - cdAt) / 1000, cdSlow = () => late(cdAge(), cd.wait);
 const cdMe = () => cd.players.find(p => p.id === S.me && !p.gone), cdIn = () => cd.players.filter(p => !p.gone);
 const cdOn = () => cd && cdFor === token() && !['aus', 'ende'].includes(cd.phase) && cdIn().length > 0 && cdAge() < 1800;
 const cdOpen = () => sheet.open && sheet.classList.contains('cn');
@@ -1136,26 +1142,26 @@ function cdResult() {
     : `<div class="camps">${c.o.map((o, i) => { const g = ps.filter(p => p.side === String(i)); return `<div>${beer(g.length / Math.max(1, ps.filter(p => p.side != null).length))}<b>${esc(o)}</b>${g.map(p => `<span class="pers">${mugs(nameOf(p.id))}</span>`).join('') || '<span class="dim">niemand</span>'}</div>`; }).join('')}</div>`;
   return `<div class="verdict ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div><p class="center">${cdText(c, '', '')}</p>${list}`;
 }
-const cdLead = () => cdMe() && (cd.host === S.me || cdSlow());
+const cdLead = () => cdMe() && (cd.host === S.me || cdSlow() > 1);
 const cdJoin = () => cdIn().length < 20 ? '<button class="go" data-do="cards" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
 const CDVIEW = {
   lobby() {
     const n = cdIn().length, lead = cdLead();
     return `<h2>Picolo</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Picolo“ auf „Mitspielen“. Später einsteigen geht auch.</p>
-      <div class="who-list">${cdIn().map(p => `<div>${mugs(nameOf(p.id))}</div>`).join('')}</div>${lead ? cdLengths('cards') : ''}
+      <div class="who-list">${cdIn().map(p => `<div>${mugs(nameOf(p.id), '', p.id === cd.host)}</div>`).join('')}</div>${lead ? cdLengths('cards') : ''}
       ${!cdMe() ? cdJoin() : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
-        : lead ? `<button class="go" data-do="cards" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(cd.host))} startet das Spiel.</p>`}`;
+        : lead ? `<button class="go" data-do="cards" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(cd.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(cd.host === S.me)}`;
   },
   karte() {
     const c = cd.card, me = cdMe(), vote = c.k === 'wahl' || c.k === 'lager', head = cdCount(cd.pos + 1, cd.n);
-    const next = me ? `<button class="go" data-do="cards" data-v="next">${cd.pos + 1 < cd.n ? 'Nächste Karte für alle' : 'Fertig'}</button>` : cdJoin();
+    const next = me && !cdLead() ? `<p class="dim center">${esc(nameOf(cd.host))} deckt die nächste Karte auf.</p>` : me ? `<button class="go" data-do="cards" data-v="next">${cd.pos + 1 < cd.n ? 'Nächste Karte für alle' : 'Fertig'}</button>` : cdJoin();
     if (vote && cd.shown) return `${head}<div class="table">${cdResult()}</div>${next}`;
     if (!vote) return `${head}<div class="table">${me && cdHits() ? '<p class="turn">Du bist dran!</p>' : ''}${cdFace(c, nameOf(cd.who[0]), nameOf(cd.who[1]), false, me && cdHits())}</div>${next}`;
     const open = cdIn().filter(p => !p.ready).map(p => esc(nameOf(p.id))), who = open.length > 3 ? [...open.slice(0, 2), `${open.length - 2} andere`] : open;
     const B = (v, html, cls = '') => `<button class="${cls}" data-do="cards" data-v="vote" data-n="${esc(v)}" aria-pressed="${cd.mine === v}">${html}</button>`;
     return `${head}<div class="table">${cdFace(c, '', '', false)}
       ${!me ? '' : c.k === 'lager' ? `<div class="duo">${c.o.map((o, i) => B(String(i), esc(o))).join('')}</div>` : `<div class="who-list">${cdIn().map(p => B(p.id, mugs(nameOf(p.id), cd.mine === p.id && '✓'))).join('')}</div>`}</div>
-      <div class="foot">${!me ? cdJoin() : `<p class="dim center">${cd.mine == null ? 'Tippt an, wen oder was ihr wählt.' : `Wartet auf ${names(who)}`}</p>${cd.mine != null && cdSlow() ? '<button class="alt" data-do="cards" data-v="next">Ohne Warten auflösen</button>' : ''}`}</div>`;
+      <div class="foot">${!me ? cdJoin() : `<p class="dim center">${cd.mine == null ? 'Tippt an, wen oder was ihr wählt.' : `Wartet auf ${names(who)}`}</p>${cd.mine != null && cdSlow() && cdLead() ? '<button class="alt" data-do="cards" data-v="next">Ohne Warten auflösen</button>' : ''}`}</div>`;
   },
   ende() {
     const lead = cdLead(), enough = cdIn().length > 2;
@@ -1184,7 +1190,7 @@ async function cdPlay(what, b) {
       cdTake(await api('cards_do', { p_token: token(), p_do: all ? 'stop' : 'leave' })); });
   }
   if ((what === 'open' || what === 'join') && !cdOpen()) { b.disabled = true; if (await cdDo(what)) showCd(); else { cdOff = 0; cdPoll(); render(); } return; }
-  // Alle dürfen weitermachen. Wer im selben Moment tippt, in dem schon die nächste Karte kommt, überspringt sie nicht.
+  // Ein Doppeltipp überspringt keine Karte.
   if (['next', 'vote', 'start'].includes(what) && Date.now() - cdStepAt < (what === 'next' ? 1000 : 500)) return;
   await cdDo(what, what === 'start' ? JSON.stringify(cdDeck(cdLen)) : arg);
 }
@@ -1254,16 +1260,17 @@ let rd = memo('deckel-pferde'), rdPick = {}, rdAt = 0;
 const rdKeep = () => memo('deckel-pferde', rd);
 const rdOn = () => rd && (rd.phase === 'wetten' || !rd.told);
 function rdStart(list) { rd = { names: list, bets: [], phase: 'wetten' }; rdPick = {}; setup = null; rdKeep(); showRd(); }
+const rdStop = (t, cls = 'link') => `<button class="${cls}" data-do="ritt" data-v="askstop">${t}</button>`;
 function showRd(still = false) {
   const y = sheet.scrollTop, n = rd.names.length, i = rd.bets.length, shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
   const bets = rd.bets.map(([h, s], k) => ({ name: rd.names[k], h, s })); let html, scene = 'rennbahn';
   if (rd.phase === 'wetten') {
     const name = rd.names[i];
     html = `<div class="voter">${mug(name)}<div><h2>${esc(name)}, auf wen setzt du?</h2><p>Wette ${i + 1} von ${n}</p></div></div>${betView('ritt', rdPick, bets)}
-      <div class="foot"><button class="go" data-do="ritt" data-v="bet" ${rdPick.h == null || !rdPick.s ? 'disabled' : ''}>${rdPick.h == null ? 'Wähle ein Pferd' : !rdPick.s ? 'Wähle deinen Einsatz' : i + 1 < n ? `Gesetzt, weiter mit ${esc(rd.names[i + 1])}` : 'Gesetzt, Rennen starten'}</button>${i ? `<button class="link" data-do="ritt" data-v="undo">Wette von ${esc(rd.names[i - 1])} ändern</button>` : hRules}</div>`;
+      <div class="foot"><button class="go" data-do="ritt" data-v="bet" ${rdPick.h == null || !rdPick.s ? 'disabled' : ''}>${rdPick.h == null ? 'Wähle ein Pferd' : !rdPick.s ? 'Wähle deinen Einsatz' : i + 1 < n ? `Gesetzt, weiter mit ${esc(rd.names[i + 1])}` : 'Gesetzt, Rennen starten'}</button>${i ? `<button class="link" data-do="ritt" data-v="undo">Wette von ${esc(rd.names[i - 1])} ändern</button>` : ''}<div class="exit">${rdStop('Spiel beenden')}</div>${i ? '' : hRules}</div>`;
   } else {
     rcLoad(`rd${rd.t0}`, rd.track, rd.deck, rd.t0, bets, () => rdDone());
-    if (!rcOver()) { html = raceView(); scene = 'rennen'; }
+    if (!rcOver()) { html = `${raceView()}<div class="foot"><div class="exit">${rdStop('Rennen beenden', 'alt')}</div></div>`; scene = 'rennen'; }
     else {
       scene = 'ziel';
       rdTell(); const won = bets.filter(b => b.h === rc.win), lost = bets.filter(b => b.h !== rc.win);
@@ -1280,6 +1287,7 @@ function rdPlay(what, b) {
   const n = +b?.dataset.n;
   if (what === 'setup') return play('setup', null, { horse: true });
   if (what === 'show') { rdPick = {}; return showRd(); }
+  if (what === 'askstop') { const run = rd.phase === 'rennen'; return ask(run ? 'Rennen beenden?' : 'Spiel beenden?', run ? 'Das Rennen wird abgebrochen und niemand muss trinken.' : 'Alle Wetten verfallen.', 'Beenden', async () => { rd = null; rdKeep(); }); }
   if (what === 'horse') { rdPick.h = n; return showRd(true); }
   if (what === 'stake') { rdPick.s = n; return showRd(true); }
   if (Date.now() - rdAt < 500) return;     // Doppeltipp
@@ -1296,8 +1304,8 @@ function rdPlay(what, b) {
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('ritt')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // Jeder am eigenen Handy: Der Server (update-pferde.sql) sammelt die Wetten, mischt und gibt den Startzeitpunkt vor.
-let hz = null, hzFor = '', hzAt = 0, hzOff = 0, hzBusy = false, hzIdle = false, hzLate = false, hzDrawn = '', hzStepAt = 0, hzPick = {}, hzGive = {}, hzEdit = false;
-const hzAge = () => hz.age + (Date.now() - hzAt) / 1000, hzSlow = () => hzAge() > PATIENCE;
+let hz = null, hzFor = '', hzAt = 0, hzOff = 0, hzBusy = false, hzIdle = 0, hzLate = false, hzDrawn = '', hzStepAt = 0, hzPick = {}, hzGive = {}, hzEdit = false;
+const hzAge = () => hz.age + (Date.now() - hzAt) / 1000, hzSlow = () => late(hzAge(), PATIENCE);
 const hzMe = () => hz.players.find(p => p.id === S.me && !p.gone), hzIn = () => hz.players.filter(p => !p.gone);
 const hzOver = () => hz.phase === 'rennen' && (hzRace(), rcOver());
 const hzOn = () => hz && hzFor === token() && hz.phase !== 'aus' && hzIn().length > 0 && hzAge() < (hz.phase === 'rennen' ? 180 : 1800);
@@ -1350,19 +1358,19 @@ function hzCard() {
     on ? B('go', 'pferd', mine ? 'show' : 'join', mine ? 'Weiterspielen' : 'Mitspielen') + B('link', 'ritt', rdOn() ? 'show' : 'setup', rdOn() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
       : rdOn() ? B('go', 'ritt', 'show', 'Weiterspielen') + B('link', 'pferd', 'choose', 'Neues Spiel') : B('go', 'pferd', 'choose', 'Spielen'));
 }
-const hzLead = () => hzMe() && (hz.host === S.me || hzSlow());
+const hzLead = () => hzMe() && (hz.host === S.me || hzSlow() > 1);
 const hzJoin = () => hzIn().length < 20 ? '<button class="go" data-do="pferd" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
 const hzNames = ps => names((ps.length > 3 ? ps.slice(0, 2) : ps).map(p => p.id === S.me ? 'dich' : esc(nameOf(p.id))).concat(ps.length > 3 ? [`${ps.length - 2} andere`] : []));
 const hzLeft = me => me.owes - Object.values(hzGive).reduce((a, n) => a + n, 0);
 const HZVIEW = {
   wetten() {
     const me = hzMe(), ps = hzIn(), bets = hzBets(), open = ps.filter(p => p.h == null), betting = me && (me.h == null || hzEdit), pick = { h: hzPick.h ?? me?.h, s: hzPick.s ?? me?.s }, ready = pick.h != null && pick.s;
-    const list = `<h3>Dabei</h3><div class="who-list">${ps.map(p => `<div>${mugs(nameOf(p.id), p.h != null && '✓')}</div>`).join('')}</div>`;
+    const list = `<h3>Dabei</h3><div class="who-list">${ps.map(p => `<div>${mugs(nameOf(p.id), p.h != null && '✓', p.id === hz.host)}</div>`).join('')}</div>`;
     if (betting) return `<h2>Auf wen setzt du?</h2>${betView('pferd', pick, bets.filter(b => b.id !== S.me))}<div class="foot"><button class="go" data-do="pferd" data-v="bet" ${ready ? '' : 'disabled'}>${pick.h == null ? 'Wähle ein Pferd' : !pick.s ? 'Wähle deinen Einsatz' : `${sips(pick.s)} auf ${SUIT[pick.h][0]} setzen`}</button></div>${list}${hRules}`;
     const go = bets.length < 2 ? '<button class="go" disabled>Noch jemand muss setzen</button>' : !open.length || hzSlow() ? `<button class="go" data-do="pferd" data-v="start">${open.length ? 'Ohne Warten starten' : 'Rennen starten'}</button>` : '';
     return `<h2>Pferderennen</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Pferderennen“ auf „Mitspielen“.</p>
       ${me ? `<div class="wettschein"><span>Wettschein</span>${steed(me.h, mug(nameOf(S.me)))}<b>${sips(me.s)} auf ${SUIT[me.h][0]}</b><button class="link" data-do="pferd" data-v="edit">Wette ändern</button></div>` : ''}${list}
-      <div class="foot">${!me ? hzJoin() : `${open.length ? `<p class="dim center">Wartet auf ${hzNames(open)}</p>` : ''}${hzLead() ? go : open.length ? '' : `<p class="dim center">${bets.length < 2 ? 'Noch jemand muss setzen.' : `${esc(nameOf(hz.host))} startet das Rennen.`}</p>`}`}</div>${hRules}`;
+      <div class="foot">${!me ? hzJoin() : `${open.length ? `<p class="dim center">Wartet auf ${hzNames(open)}</p>` : ''}${hzLead() ? go : open.length ? '' : `<p class="dim center">${bets.length < 2 ? 'Noch jemand muss setzen.' : `${esc(nameOf(hz.host))} ist Admin und startet das Rennen.`}</p>`}`}${chiefNote(me && hz.host === S.me)}</div>${hRules}`;
   },
   rennen() {
     const me = hzMe(), mine = me?.h != null ? me : null;
@@ -1384,7 +1392,7 @@ function showHz() {
   const y = sheet.scrollTop, over = hzOver(), key = `${hz.phase}|${hz.step}|${over}|${hzEdit}`, top = !hzOpen() || hzDrawn !== key, on = hz.phase !== 'aus', live = on && hzMe(), stop = on && (S.admin || hz.host === S.me);
   hzIdle = hzSlow(); hzDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${HZVIEW[hz.phase]()}<div class="foot"><p class="err" id="hz-err" role="alert"></p><p class="err" id="hz-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="pferd" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="pferd" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game hz${top ? '' : ' still'}`, hz.phase !== 'rennen' ? 'rennbahn' : over ? 'ziel' : 'rennen');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="pferd" data-v="askleave">Aussteigen</button>' : ''}${stop ? `<button class="${hz.phase === 'rennen' && !over ? 'alt' : 'link'}" data-do="pferd" data-v="askstop">${hz.phase === 'rennen' && !over ? 'Rennen beenden' : 'Für alle beenden'}</button>` : ''}</div>` : ''}</div>`, `game hz${top ? '' : ' still'}`, hz.phase !== 'rennen' ? 'rennbahn' : over ? 'ziel' : 'rennen');
   if (top) hzStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function hzPlay(what, b) {
@@ -1398,7 +1406,8 @@ async function hzPlay(what, b) {
   if (what === 'reset') { hzGive = {}; return showHz(); }
   if (what === 'askleave' || what === 'askstop') {
     const all = what === 'askstop';
-    return ask(all ? 'Spiel für alle beenden?' : 'Aussteigen?', all ? 'Danach kann ein neues Spiel gestartet werden.' : 'Die anderen spielen ohne dich weiter. Du kannst später wieder einsteigen.', all ? 'Beenden' : 'Aussteigen', async () => {
+    const run = all && hz.phase === 'rennen' && !hzOver();
+    return ask(run ? 'Rennen für alle beenden?' : all ? 'Spiel für alle beenden?' : 'Aussteigen?', run ? 'Das Rennen wird abgebrochen und niemand muss trinken.' : all ? 'Danach kann ein neues Spiel gestartet werden.' : 'Die anderen spielen ohne dich weiter. Du kannst später wieder einsteigen.', all ? 'Beenden' : 'Aussteigen', async () => {
       hzTake(await api('horse_do', { p_token: token(), p_do: all ? 'stop' : 'leave' })); });
   }
   if ((what === 'open' || what === 'join') && !hzOpen()) { b.disabled = true; if (await hzDo(what)) showHz(); else { hzOff = 0; hzPoll(); render(); } return; }

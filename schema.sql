@@ -1833,6 +1833,10 @@ begin
     update deckel.horse set phase = 'wetten', step = step + 1, track = '{}', deck = '{}', winner = null, started_at = null, ends_at = null, log = '[]' where group_id = g;
   else raise exception 'bus_zug';
   end if;
+  -- Mitten im Rennen beendet: Es zaehlt nicht fuer die Rangliste (at = Startzeit, beides now() beim Start)
+  if h.phase = 'rennen' and not done and (select phase from deckel.horse where group_id = g) = 'aus' then
+    delete from deckel.results where group_id = g and game = 'pferde' and at = h.started_at;
+  end if;
   update deckel.horse set v = v + 1, changed_at = now() where group_id = g;
   return deckel.horse_view(g, m.id);
 end $$;
