@@ -38,23 +38,27 @@ dialog.game[data-scene]{overflow-x:hidden;--p:#fff3d9;background:var(--bg) var(-
 dialog.game h2{font:400 clamp(26px,8vw,34px)/1.12 var(--plakat);letter-spacing:0}
 dialog.game h3{font-size:19px;margin-top:8px}
 dialog.game .huge{font:400 clamp(28px,9.4vw,46px)/1.08 var(--plakat)}
-dialog.game:is([data-scene=akte],[data-scene=deckel]){--glass:#1e0c04b8;--glass2:#1e0c04d9;--dim:#f3dcbc;--tint:30,12,4;background:radial-gradient(ellipse 80% 55% at 50% 46%,#ffcd7838,#1e0c0466 62%,#0a0402d9),#502916 url(bild-holz.svg) center/cover}
+dialog.game[data-scene=deckel]{--glass:#1e0c04b8;--glass2:#1e0c04d9;--dim:#f3dcbc;--tint:30,12,4}
+dialog.game[data-scene=akte]{--glass:#04211ac7;--glass2:#04211ae0;--dim:#e6ecd9;--tint:3,24,19;background:#0c3a2c url(luegner-tisch.webp) center/cover}
+dialog.game[data-scene=akte]:has(.who-list){background:linear-gradient(#04181266,#041812d9 60%),#0c3a2c url(luegner-tisch.webp) center/cover}
+dialog.game[data-scene=verhoer]{--glass:#06181ccc;--glass2:#1b3a3fe6;--dim:#dfe6df;--tint:4,18,22;background:#0b2227 url(luegner-verhoer.webp) center top/cover}
 dialog.game[data-scene=deckel]{background:radial-gradient(circle at 0 18%,#ff3caa4d,#0000 55%),radial-gradient(circle at 100% 88%,#14beff3d,#0000 55%),#502916 url(bild-holz.svg) center/cover}
 dialog.game[data-scene=stadt]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#dcdcf4;--tint:16,16,48;background:#2b2d36 url(bild-stadt.svg) center/cover}
 dialog.game[data-scene=strasse]{--glass:#12123ad9;--glass2:#34365ee6;--dim:#e6e6f4;--tint:16,16,48;background:#34363f url(bild-strasse.svg) center/cover}
 dialog.game[data-scene=panne]{--dim:#e6e6ee;--glass:#12131a;--glass2:#3b3e4a;--tint:20,20,26;background:repeating-linear-gradient(125deg,#111 0 22px,#fc0 22px 44px) top/100% calc(20px + var(--st)) no-repeat,linear-gradient(#fc0 0 430px,#111 430px 440px,#2b2d36 440px)}
 dialog.game[data-scene=bier]{--dim:#2b1608;--ink:#2b1608;--glass:#fff3d9;--glass2:#fff3d9;--line:#2b160826;--shine:0 4px 10px #50230038;--tint:43,22,8;background:url(bild-schaum.svg) top/100% calc(238px + var(--st)) no-repeat,radial-gradient(circle,#ffe2a0 0 3px,#0000 3.500px) 12px 20px/64px 90px,radial-gradient(circle,#ffe2a0 0 4.500px,#0000 5px) 40px 70px/110px 130px,linear-gradient(90deg,#f6a51c 0 78%,#e99615 78%)}
 dialog.game[data-scene=bar]{--glass:#1a0d24d9;--glass2:#1a0d24e6;--dim:#e3dcf2;--tint:12,7,24;background:linear-gradient(#0c071e80,#0c071e80),#120b1d url(hintergrund-nacht.webp?v=38) center top/cover}
-dialog.game[data-scene=pinnwand]{--tint:40,18,4;--dim:#2a1204;background:#b5804a url(bild-kork.svg);box-shadow:inset 0 0 0 8px #5f3214}
-dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#4a3d2c;--glass:#fff8e6;--glass2:#fff8e6;--line:#2a1a1226;--shine:0 3px 8px #0003;--tint:23,23,27;background:repeating-linear-gradient(#0000 0 54px,#8d836f 54px 57px,#0000 57px 111px,#8d836f 111px 112px) #d9d0bd}
+dialog.game[data-scene=pinnwand]{--tint:40,18,4;--dim:#fff3d9;padding-top:calc(28px + var(--st));padding-bottom:calc(30px + var(--sb));background:#7a4a1e url(luegner-kork.webp) center/100% 100%}
+dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#1f140c;--glass:#fff8e6;--glass2:#fff8e6;--line:#2a1a1226;--shine:0 5px 12px #0005;--tint:23,23,27;background:linear-gradient(#0000 30%,#ffecc447),#a89a80 url(luegner-wand.webp) center top/cover}
 .game :is(.list,.turns,details){border-radius:20px}
 .game .exit .link,.game .foot .dim{text-shadow:none}
 .game .deckel{display:block}
 .game[data-scene=wand] .go,.game[data-scene=bier] .go{background:#2b1608;color:#fff3d9}
 .game[data-scene=wand] .alt,.game[data-scene=bier] .alt{background:#fff8e6;color:#2b1608;box-shadow:inset 0 0 0 2px #2b1608}
 .game[data-scene] .go:disabled{background:#1b120dcc;color:#d9c9b4}
-.game :is([data-scene=wand],[data-scene=bier]) .err,.game[data-scene=wand] .err,.game[data-scene=bier] .err,.game[data-scene=pinnwand] .err{color:#9c0d17}
-.game[data-scene=pinnwand] .link{color:#2a1204;font-weight:600}
+.game :is([data-scene=wand],[data-scene=bier]) .err,.game[data-scene=wand] .err,.game[data-scene=bier] .err{color:#9c0d17}
+.game[data-scene=pinnwand] .err{color:#fff3d9}
+.game[data-scene=pinnwand] .link{color:#fff3d9;font-weight:600}
 .game .center>*{margin-inline:auto}
 .game .stack>.center:nth-child(4){justify-self:center}
 .polaroid{display:block;padding:7% 7% 0;border-radius:3px;background:#fffaf0;color:#2a1a12;box-shadow:0 8px 16px #0007}
@@ -65,40 +69,67 @@ dialog.game[data-scene=wand]{--ink:#2a1a12;--dim:#4a3d2c;--glass:#fff8e6;--glass
 .striche .quer{stroke:#e0412f}
 
 /* ---------- Finde den Lügner ---------- */
-.mid>.mask{width:min(58vw,220px);filter:drop-shadow(0 12px 16px #0008)}
-.akte{position:relative;justify-self:center;width:min(100%,326px,58dvh);aspect-ratio:334/372;margin-top:4px}
-.mappe{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 16px 22px #0009)}
-.akte .polaroid{position:absolute;left:8%;top:19%;width:42%;rotate:-5deg}
-.clip{position:absolute;left:24%;top:12%;width:8%}
-.akte .tippen{position:absolute;left:56%;top:22%;right:5%;color:#3d2410;font:400 clamp(13px,3.9vw,16px)/1.5 var(--tipp);letter-spacing:0}
-.geheim{position:absolute;right:6%;top:51%;padding:8px 10px 5px;border:4px solid #b3201b;border-radius:8px;rotate:-9deg;color:#b3201b;text-align:center;text-transform:uppercase;font:400 clamp(17px,5.6vw,23px)/1 var(--plakat)}
-.finger{position:absolute;left:50%;bottom:5%;translate:-50% 0;width:84px;height:84px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffd60a,0 8px 20px #0008;touch-action:none;-webkit-touch-callout:none}
-.finger svg{display:block;width:56px;margin:auto}
-.finger::after{content:"";position:absolute;inset:-4px;border:4px solid #ffd60a;border-radius:50%;animation:puls 1.8s ease-out infinite}
-@keyframes puls{to{transform:scale(1.4);opacity:0}}
+/* Die Bilder luegner-*.webp sind in 3D gerechnet: Schreibtisch, Verhörraum, Pinnwand, Wand, Vorhang und die Gegenstände */
+.game:is([data-scene=akte],[data-scene=verhoer],[data-scene=pinnwand],[data-scene=wand]) .go:not(:disabled){background:linear-gradient(#fffaf0,#f6dfb4);color:#2b1608;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #c99a4f,0 8px 16px #0007}
+.game:is([data-scene=pinnwand],[data-scene=wand]) .go:not(:disabled){background:linear-gradient(#e0303a,#b30f1b);color:#fff;box-shadow:inset 0 2px 0 #ff8a86,inset 0 -4px 0 #7c0710,0 8px 16px #0006}
+.game:is([data-scene=akte],[data-scene=verhoer],[data-scene=pinnwand]) .go:disabled{background:#10110ecc;color:#e8dcc6}
+.game[data-scene=akte] :is(h2,.dim,.halten){text-shadow:0 2px 8px #000a}
+img.mask{display:block;height:auto}
+.auftakt{display:grid;justify-items:center;padding-top:42px;text-align:center}
+.auftakt .mask,.mid>.mask{width:min(74vw,300px);margin:-10px 0 -14px;filter:drop-shadow(0 14px 14px #000a)}
+.auftakt .mask{animation:schwebt 4.5s ease-in-out infinite alternate}
+@keyframes schwebt{from{transform:rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
+dialog.game .auftakt h2{font-size:clamp(30px,9.600vw,42px);color:#fff3d9;text-shadow:0 3px 0 #0a1c15,0 8px 18px #000b}
+.auftakt+.dim{text-align:center;text-wrap:balance}
+.game[data-scene=akte] .mode{background:linear-gradient(#fffaf0,#f3e2c0);color:#2a1a12;border-radius:16px;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #cda766,0 10px 18px #0007}
+.game[data-scene=akte] .mode svg{color:#b3121e}
+.game[data-scene=akte] .mode span{color:#5a4632}
+.game[data-scene=akte] .who-list [aria-pressed=true]{background:linear-gradient(#fffaf0,#f3e2c0);color:#2a1a12;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #cda766,0 5px 10px #0005}
+.akte{position:relative;justify-self:center;width:min(100%,340px,54dvh);aspect-ratio:340/396;margin-top:4px;filter:drop-shadow(0 20px 20px #000a)}
+.mappe{position:absolute;inset:0;width:100%;height:100%}
+.akte .polaroid{position:absolute;left:6%;top:19%;width:43%;rotate:-5deg}
+.clip{position:absolute;left:23%;top:12.500%;width:8%;filter:drop-shadow(1px 3px 2px #0006)}
+.akte .tippen{position:absolute;left:56%;top:23.200%;right:5%;color:#3d2410;font:400 clamp(11px,3.500vw,14px)/1.4 var(--tipp);letter-spacing:0;white-space:nowrap;rotate:1.200deg}
+.finger{position:absolute;left:50%;top:75%;translate:-50% -50%;width:36%;aspect-ratio:1;border-radius:50%;touch-action:none;-webkit-touch-callout:none}
+.siegel{display:block;width:100%;height:100%;filter:drop-shadow(0 7px 6px #3a0c0099);transition:transform .12s;pointer-events:none}
+.finger:active .siegel{transform:scale(.93)}
+.finger::after{content:"";position:absolute;inset:4%;border:3px solid #fff3d9;border-radius:50%;animation:puls 1.8s ease-out infinite}
+@keyframes puls{from{opacity:.9}to{transform:scale(1.4);opacity:0}}
 [data-hold],[data-hold] *,.offen{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 .halten{display:grid;gap:2px;text-align:center}
 .halten b{font-size:19px}
-.offen{position:fixed;inset:0;z-index:3;display:grid;align-content:center;justify-items:center;gap:20px;padding:calc(20px + var(--st)) 22px calc(20px + var(--sb));color:#fff;text-align:center;font-size:18px;font-weight:500;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 36%,#a5162a 0 15deg,#8c0f1f 15deg 30deg)}
-.offen .mask{width:min(56vw,230px,30dvh);filter:drop-shadow(0 12px 16px #28000899);animation:auf .3s cubic-bezier(.2,1.2,.4,1)}
-dialog.game .offen h2{font-size:clamp(34px,12.500vw,58px);color:#fff3d9}
+.offen{position:fixed;inset:0;z-index:3;display:grid;align-content:center;justify-items:center;gap:16px;padding:calc(20px + var(--st)) 22px calc(20px + var(--sb));color:#fff;text-align:center;font-size:18px;font-weight:500;text-shadow:0 2px 6px #2a0006;pointer-events:none;background:#7d0714 url(luegner-vorhang.webp) center/cover;animation:oeffnet .3s ease-out}
+@keyframes oeffnet{from{clip-path:circle(8% at 50% 62%)}to{clip-path:circle(120% at 50% 62%)}}
+.offen .mask{width:min(78vw,320px,42dvh);margin-bottom:-8px;filter:drop-shadow(0 18px 16px #1c0004b3);animation:auf .4s cubic-bezier(.2,1.2,.4,1)}
+dialog.game .offen h2{font-size:clamp(34px,12.500vw,58px);color:#fff3d9;text-shadow:0 3px 0 #4d030c,0 10px 20px #1c0004}
 .offen p{max-width:330px;text-wrap:balance}
 .offen .small{color:#ffe1e2}
 @keyframes auf{from{transform:scale(.5) rotate(-12deg)}}
-.zettel{display:grid;gap:4px;width:min(100%,320px);padding:26px 18px 24px;rotate:-3deg;background:#fff8e6;color:#8c0f1f;clip-path:polygon(0 5%,5% 1%,11% 5%,17% 0,24% 5%,31% 1%,38% 5%,45% 0,52% 5%,59% 1%,66% 5%,73% 0,80% 5%,87% 1%,94% 5%,100% 2%,100% 96%,94% 100%,87% 95%,80% 100%,73% 95%,66% 99%,59% 95%,52% 100%,45% 95%,38% 99%,31% 95%,24% 100%,17% 95%,10% 100%,4% 95%,0 99%)}
+.zettel{display:grid;align-content:center;gap:4px;width:min(100%,336px);min-height:172px;padding:34px 26px 26px;rotate:-2.500deg;background:url(luegner-zettel.webp) center/100% 100%;color:#8c0f1f;text-shadow:none;filter:drop-shadow(0 12px 10px #1c000499)}
 .zettel span{font:400 17px/1.2 var(--tipp);letter-spacing:0;color:#5a4632}
 .zettel b{font:700 clamp(46px,16vw,66px)/1.02 var(--hand);letter-spacing:0;overflow-wrap:anywhere;hyphens:auto}
 .zettel b.lang{font-size:clamp(34px,11vw,46px)}
-.game[data-scene=akte] .turns{background:#fff8e6;color:#2a1a12;--line:#2a1a1226;--dim:#8c0f1f;box-shadow:0 8px 16px #0006;border-radius:4px}
-.game[data-scene=akte] .turns li::before{font-family:var(--tipp)}
-.voter{position:relative;justify-self:start;width:calc(100% - 58px);gap:12px;padding:14px;rotate:-1.200deg;background:#fff8e6;color:#2a1a12;box-shadow:0 6px 12px #0005}
-.voter .disc{width:54px;height:54px}
-dialog.game .voter h2{font-size:clamp(20px,6vw,25px)}
-.voter p{margin-top:4px;font:400 15px/1.25 var(--tipp);letter-spacing:0}
-.pinnwand{position:relative;grid-template-columns:repeat(2,min(38vw,136px));justify-content:space-evenly;gap:30px 14px;padding:8px 0 26px}
-.pinnwand.viele{grid-template-columns:repeat(3,min(27vw,112px));gap:28px 10px}
+/* Verhör: Die Lampe hängt oben im Bild, darunter liegt das Protokoll */
+.game[data-scene=verhoer]>.stack{padding-top:max(0px,min(38vw,18dvh) - var(--st))}
+.game[data-scene=verhoer]>.stack>p.dim:first-of-type{position:absolute;left:max(18px,50% - 262px);top:calc(22px + var(--st));max-width:120px;font:400 15px/1.3 var(--tipp);letter-spacing:0}
+.game[data-scene=verhoer]>.stack>h2,.game[data-scene=verhoer]>.stack>h2+p{text-align:center;text-wrap:balance;text-shadow:0 2px 8px #000}
+.game[data-scene=verhoer] h2{color:#fff3d9}
+.game[data-scene=verhoer] .turns{padding:4px 18px 6px;border-radius:3px;background:repeating-linear-gradient(#0000 0 5px,#c9ac7a14 5px 6px),linear-gradient(170deg,#fffaf0,#f1dfba);color:#2a1a12;--line:#2a1a1233;--dim:#a81624;box-shadow:0 14px 24px #000a}
+.game[data-scene=verhoer] .turns::before{content:"Vernehmungsprotokoll";display:block;padding:12px 0 8px;border-bottom:2px solid #2a1a12;font:400 17px/1 var(--tipp);letter-spacing:0}
+.game[data-scene=verhoer] .turns li{min-height:52px}
+.game[data-scene=verhoer] .turns li::before{font-family:var(--tipp)}
+.game[data-scene=verhoer] .turns li:first-child::after{content:"fängt an";flex:none;margin-left:auto;padding:4px 9px 3px;border:2px solid #b3121e;border-radius:6px;rotate:-4deg;color:#b3121e;font:400 14px/1 var(--tipp);letter-spacing:0}
+/* Abstimmung an der Pinnwand */
+.voter{position:relative;justify-self:start;width:calc(100% - 98px);gap:12px;padding:13px 12px 11px;rotate:-1.200deg;background:linear-gradient(170deg,#fffaf0,#f3e2c0);color:#2a1a12;box-shadow:0 8px 14px #0007}
+.voter .disc{width:50px;height:50px}
+dialog.game .voter h2{font-size:clamp(18px,5.400vw,23px)}
+.voter p{margin-top:4px;font:400 14px/1.25 var(--tipp);letter-spacing:0}
+.pinnwand{position:relative;grid-template-columns:repeat(2,min(38vw,140px));justify-content:space-evenly;gap:30px 14px;padding:12px 0 26px}
+.pinnwand.viele{grid-template-columns:repeat(3,min(26vw,112px));gap:28px 10px}
 .pinnwand button,.pinnwand button[aria-pressed]{position:relative;display:block;min-height:0;padding:0;border-radius:3px;background:none;box-shadow:none;color:inherit}
-.pinnwand .polaroid{rotate:-4deg}
+.pinnwand .polaroid,.akte .polaroid{background:linear-gradient(165deg,#fffdf6,#eadfc8);box-shadow:inset 0 0 0 1px #fff9,0 2px 3px #0006,0 12px 18px #0008}
+.pinnwand .polaroid{rotate:-4deg;transition:transform .2s}
+.pinnwand [aria-pressed=true] .polaroid{transform:scale(1.05)}
 .pinnwand button:nth-of-type(2n) .polaroid{rotate:3.500deg}
 .pinnwand button:nth-of-type(3n) .polaroid{rotate:-2deg}
 .pinnwand:not(.viele) button:nth-of-type(2n){top:14px}
@@ -107,28 +138,33 @@ dialog.game .voter h2{font-size:clamp(20px,6vw,25px)}
 .kringel path{stroke-dasharray:1}
 .kringel.neu path{animation:kringel .5s ease-out}
 @keyframes kringel{from{stroke-dashoffset:1}}
-.pinnwand button>i{position:absolute;z-index:3;left:-6px;bottom:-25px;padding:2px 9px 5px;rotate:-6deg;background:#d3202a;color:#fff;font:700 23px/1 var(--hand);letter-spacing:0}
+.pinnwand button>i{position:absolute;z-index:3;left:-6px;bottom:-25px;padding:2px 9px 5px;rotate:-6deg;background:#c81420;box-shadow:0 4px 7px #0006;color:#fff;font:700 23px/1 var(--hand);letter-spacing:0}
 .faden{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke-linecap:round}
-.faden path{stroke:#d3202a;stroke-width:3}
-.faden path:first-child{stroke:#0004;translate:2px 5px}
-.faden g{stroke:none;fill:#e5322d;filter:drop-shadow(1px 3px 1px #0006)}
-.faden circle+circle{fill:#fffb}
-.geheimnis{text-align:center;font-weight:600;color:#2a1204}
-.game .go.rot:not(:disabled){background:#c81a25;color:#fff}
-dialog.game .stempel{justify-self:start;max-width:calc(100% - 106px);margin:6px 0 4px;padding:12px 14px 8px!important;rotate:-6deg;border:6px solid #c01722;border-radius:12px;background:#fff8e6e0;color:#c01722;text-align:center;text-transform:uppercase;hyphens:none;font-size:clamp(22px,8.2vw,42px);animation:stempel .45s cubic-bezier(.2,1.4,.4,1) .35s backwards}
+.faden path{stroke:#c1121c;stroke-width:3.500}
+.faden path:first-child{stroke:#0006;translate:3px 7px}
+.faden path:nth-child(3){stroke:#ff7a70;stroke-width:1.300;stroke-dasharray:3 4}
+.faden image{filter:drop-shadow(3px 5px 2px #0007)}
+.geheimnis{text-align:center;font-weight:600;color:#fff3d9;text-shadow:0 1px 4px #000c,0 0 10px #0008}
+/* Auflösung vor der Messwand. Wer erwischt wurde, sitzt hinter Gittern. */
+dialog.game .stempel{justify-self:start;max-width:calc(100% - 106px);margin:6px 0 4px;padding:12px 14px 8px!important;rotate:-6deg;border:6px solid #c01722;border-radius:12px;outline:2px solid #c01722;outline-offset:-13px;background:#fff8e6e8;box-shadow:0 8px 16px #0005;color:#c01722;text-align:center;text-transform:uppercase;hyphens:none;overflow-wrap:normal;font-size:clamp(18px,11.4vw - 18px,40px);animation:stempel .45s cubic-bezier(.2,1.4,.4,1) .35s backwards}
+@media(max-width:350px){dialog.game[data-scene=wand] .stempel{padding-inline:9px!important;outline-offset:-11px}}
 @keyframes stempel{from{transform:scale(3);opacity:0}}
 .fahndung{display:grid;justify-items:center;gap:18px 14px;margin:6px 0}
 .fahndung.viele{grid-template-columns:repeat(2,1fr)}
-.fahndung figure{display:grid;justify-items:center;width:100%;max-width:260px;margin:0}
-.fahndung .disc{width:min(56vw,220px,30dvh);height:auto;aspect-ratio:1;border-radius:8px;border:6px solid #fffaf0;box-shadow:0 10px 20px #0005;background:#cdbb9c}
-.fahndung.viele .disc{width:82%}
-.fahndung figcaption{display:grid;gap:3px;justify-items:center;width:100%;margin-top:-26px;padding:14px 8px 12px;border:4px solid #fff3d9;border-radius:8px;background:#17171b;color:#fff3d9;text-align:center;box-shadow:0 8px 16px #0006;position:relative}
+.fahndung figure{display:grid;justify-items:center;width:100%;max-width:264px;margin:0}
+.zelle{position:relative;width:min(58vw,230px,30dvh);aspect-ratio:1;overflow:hidden;border:7px solid #fffaf0;border-radius:4px;box-shadow:0 14px 24px #0008;background:#cdbb9c}
+.fahndung.viele .zelle{width:86%}
+.zelle .disc{display:block;width:100%;height:100%;border-radius:0}
+.gitter{position:absolute;left:-3%;top:-4%;width:106%;height:112%;filter:drop-shadow(5px 6px 4px #0009);animation:faellt .5s cubic-bezier(.5,0,.8,.6) .8s backwards}
+@keyframes faellt{0%{transform:translateY(-112%)}78%{transform:none}88%{transform:translateY(-5%)}}
+.fahndung figcaption{display:grid;gap:3px;justify-items:center;width:100%;margin-top:-24px;padding:15px 8px 13px;border:5px solid #7a4a22;border-radius:6px;background:repeating-linear-gradient(#0000 0 6px,#0007 6px 8px),#24242a;color:#fff3d9;text-align:center;box-shadow:inset 0 2px 6px #000,0 0 0 1px #3a1f0b,0 10px 18px #0008;position:relative}
 .fahndung b{max-width:100%;overflow-wrap:anywhere;font:400 clamp(19px,6.500vw,30px)/1.05 var(--plakat)}
 .fahndung.viele b{font-size:clamp(15px,4.700vw,21px)}
 .fahndung span{font:400 15px/1.3 var(--tipp);letter-spacing:0}
-.fahndung em{font-style:normal;font-weight:700;font-size:16px;color:#ffd60a}
+.fahndung em{margin-top:3px;padding:3px 11px;border-radius:5px;background:#ffd60a;color:#1b1408;font-style:normal;font-weight:700;font-size:15px}
+.fahndung em.zu{background:#c81420;color:#fff}
 .beweise{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.beweise p{padding:12px 12px 8px;rotate:-1.500deg;background:#fff8e6;box-shadow:0 5px 10px #0004}
+.beweise p{padding:14px 13px 9px;rotate:-1.500deg;background:linear-gradient(170deg,#fffaf0,#f3e2c0);box-shadow:0 7px 12px #0005}
 .beweise p+p{rotate:1.500deg}
 .beweise span{display:block;font:400 14px/1.2 var(--tipp);letter-spacing:0}
 .beweise b{font:700 clamp(25px,8.500vw,36px)/1.05 var(--hand);letter-spacing:0;color:#1d5c3f;overflow-wrap:anywhere;hyphens:auto}

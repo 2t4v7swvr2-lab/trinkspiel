@@ -3,9 +3,12 @@
 let artId = 0;
 // ---------- Finde den Lügner ----------
 const MASK = '<svg class="mask" viewBox="0 0 124 70" aria-hidden="true"><path d="M4 6q28-10 58 2v34c-6 4-8 24-26 24C10 66 0 34 4 6z" fill="#ff9f0a"/><path d="M120 6Q92-4 62 8v34c6 4 8 24 26 24 26 0 36-32 32-60z" fill="#ff375f"/><path d="M20 32q15-16 30 2-15 14-30-2zM104 32q-15-16-30 2 15 14 30-2z" fill="#1a0d14"/></svg>';
+const MASKE = '<img class="mask" src="luegner-maske.webp" width="270" height="190" alt="" draggable="false">';
 const LENS = '<svg class="mask lens" viewBox="0 0 124 70" aria-hidden="true"><path d="M74 44l26 20" stroke="#2b1608" stroke-width="11" stroke-linecap="round"/><circle cx="56" cy="31" r="25" fill="#cfeaf8" stroke="#ff9f0a" stroke-width="8"/><path d="M42 27q4-11 15-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
-const FINGER = '<svg viewBox="0 0 48 48" fill="none" stroke="#b3201b" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M10 20c2-8 8-12 14-12s12 4 14 11M9 29c2-3 1-12 8-14 8-3 15 2 16 9 0 5 0 9-2 13M15 35c4-5 3-9 4-13 2-5 9-4 9 2 0 6-1 11-5 16M24 24c0 6-2 10-6 14M38 26c0 4 0 6-1 9"/></svg>';
-const FOLDER = '<svg class="mappe" viewBox="0 0 334 430" preserveAspectRatio="none" aria-hidden="true"><path d="M10 26Q10 8 26 8h104q12 0 18 10l8 14h152q16 0 16 16v360H10z" fill="#b9822f"/><path d="M22 34h290v370H22z" fill="#fff8e6"/><path d="M4 62q0-14 14-14h298q14 0 14 14v350q0 14-14 14H18q-14 0-14-14z" fill="#e3b05c"/><path d="M4 62q0-14 14-14h298q14 0 14 14v5q0-14-14-14H18Q4 53 4 67z" fill="#f4cd86"/><path d="M4 396v16q0 14 14 14h298q14 0 14-14v-16q0 12-14 12H18q-14 0-14-12z" fill="#c08a37"/></svg>';
+const LUPE = '<img class="mask" src="luegner-lupe.webp" width="270" height="190" alt="" draggable="false">';
+const FINGER = '<img class="siegel" src="luegner-siegel.webp" width="120" height="120" alt="" draggable="false">';
+const GITTER = '<img class="gitter" src="luegner-gitter.webp" width="240" height="260" alt="" draggable="false">';
+const FOLDER = '<img class="mappe" src="luegner-akte.webp" width="340" height="396" alt="" draggable="false">';
 const CLIP = '<svg class="clip" viewBox="0 0 26 64" aria-hidden="true"><path d="M7 54V16a7 7 0 0 1 14 0v34a4 4 0 0 1-8 0V20" fill="none" stroke="#d6dde6" stroke-width="3.500" stroke-linecap="round"/></svg>';
 const RINGS = '<svg class="kringel" viewBox="0 0 160 170" preserveAspectRatio="none" aria-hidden="true"><path d="M96 8C30 0 6 46 10 102c4 52 34 66 88 60 52-6 58-44 50-98C141 14 110-4 74 12" pathLength="1" fill="none" stroke="#d3202a" stroke-width="6" stroke-linecap="round"/></svg>';
 // Strichliste: je fünf Striche ein Bündel

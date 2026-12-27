@@ -601,19 +601,22 @@ function endView(list, k, word, hint, broken) {
   const all = list.filter(x => !x.gone).reduce((a, x) => a + x.n, 0);
   return `<h2 class="huge stempel">${broken ? 'Vorzeitig zu Ende' : c === k ? 'Erwischt!' : c ? `${c} von ${k} erwischt` : k === 1 ? 'Der Lügner gewinnt!' : 'Die Lügner gewinnen!'}</h2>
     ${broken ? '<p class="dim">Es sind zu viele Leute ausgestiegen oder kein Lügner ist mehr dabei.</p>' : ''}
-    <div class="fahndung ${liars.length > 1 ? 'viele' : ''}">${liars.map(x => `<figure>${mug(x.name)}<figcaption><b>${esc(x.name)}</b><span>hat gelogen</span>${broken || x.gone ? '' : `<span>${x.n} von ${all} Stimmen</span>`}${broken && !x.gone ? '' : `<em>${x.gone ? 'ausgestiegen' : isCaught(x, list, k) ? 'erwischt' : 'entkommen'}</em>`}</figcaption></figure>`).join('')}</div>
+    <div class="fahndung ${liars.length > 1 ? 'viele' : ''}">${liars.map(x => `<figure><div class="zelle">${mug(x.name)}${!broken && !x.gone && isCaught(x, list, k) ? GITTER : ''}</div><figcaption><b>${esc(x.name)}</b><span>hat gelogen</span>${broken || x.gone ? '' : `<span>${x.n} von ${all} Stimmen</span>`}${broken && !x.gone ? '' : `<em class="${!x.gone && isCaught(x, list, k) ? 'zu' : ''}">${x.gone ? 'ausgestiegen' : isCaught(x, list, k) ? 'erwischt' : 'entkommen'}</em>`}</figcaption></figure>`).join('')}</div>
     <div class="beweise"><p><span>Geheimes Wort</span><b>${esc(word)}</b></p><p><span>Hinweis</span><b>${esc(hint)}</b></p></div>
     ${broken ? '' : `<h3>Stimmen</h3><div class="list">${list.filter(x => !x.gone).sort((x, y) => y.n - x.n).map(x => `<div class="row"><span class="pers">${mugs(x.name)}</span><span class="zahl">${strokes(x.n)}<b class="num">${x.n}</b></span></div>`).join('')}</div>
     <p class="small dim">Bei Gleichstand kommt der Lügner davon.</p>`}`;
 }
 // Was eine Person über das Wort erfährt
 // Beide Zettel haben dieselbe Farbe, damit niemand von weitem sieht, wer lügt.
-const secret = (liar, word, hint, k) => `${liar ? MASK : LENS}<h2>${liar ? 'Du lügst!' : 'Du weißt es!'}</h2><div class="zettel"><span>${liar ? 'Dein einziger Hinweis:' : 'Das geheime Wort:'}</span><b class="${(liar ? hint : word).length > 11 ? 'lang' : ''}">${esc(liar ? hint : word)}</b></div><p>${liar
+const secret = (liar, word, hint, k) => `${liar ? MASKE : LUPE}<h2>${liar ? 'Du lügst!' : 'Du weißt es!'}</h2><div class="zettel"><span>${liar ? 'Dein einziger Hinweis:' : 'Das geheime Wort:'}</span><b class="${(liar ? hint : word).length > 11 ? 'lang' : ''}">${esc(liar ? hint : word)}</b></div><p>${liar
   ? `Tu so, als kennst du das Wort.${k > 1 ? ` Außer dir ${k === 2 ? 'lügt noch jemand' : `lügen noch ${k - 1}`}.` : ' Alle anderen wissen Bescheid.'}`
   : `Verrate es nicht. ${k === 1 ? 'Eine Person kennt' : `${k} Leute kennen`} es nicht.`}</p><p class="small">Loslassen klappt die Akte zu.</p>`;
 // Die geschlossene Akte einer Person. Der Zettel ist nur zu sehen, solange der Finger auf dem Knopf liegt.
-const folder = (name, act, facts) => `<div class="akte">${FOLDER}<span class="polaroid">${mug(name)}<b>${esc(name)}</b></span>${CLIP}<p class="tippen">${facts}</p><span class="geheim">Streng<br>geheim</span>
-  <button class="finger" data-hold="${act}" aria-label="Akte öffnen, gedrückt halten">${FINGER}</button></div><p class="halten"><b id="halt">Gedrückt halten zum Öffnen</b><span class="dim">Alle anderen schauen weg.</span></p>`;
+const folder = (name, act, facts) => (vorladen(), `<div class="akte">${FOLDER}<span class="polaroid">${mug(name)}<b>${esc(name)}</b></span>${CLIP}<p class="tippen">${facts}</p>
+  <button class="finger" data-hold="${act}" aria-label="Akte öffnen, gedrückt halten">${FINGER}</button></div><p class="halten"><b id="halt">Gedrückt halten zum Öffnen</b><span class="dim">Alle anderen schauen weg.</span></p>`);
+// Bilder für das Öffnen schon holen, solange die Akte zu ist. Immer beide, damit das Laden nichts verrät.
+let geladen;
+const vorladen = () => { geladen ||= ['vorhang', 'zettel', 'maske', 'lupe'].map(n => { const i = new Image(); i.src = `luegner-${n}.webp`; return i; }); };
 let liftAt = 0, dropAt = 0;
 function lift(b) {
   cover(); const mine = b.dataset.hold === 'game', e = document.createElement('div');
@@ -643,7 +646,7 @@ function threads() {
   const box = $('.pinnwand', sheet); if (!box) return;
   const at = [...box.querySelectorAll('button')].map(b => [b.offsetLeft + b.offsetWidth / 2, b.offsetTop + 5]);
   const d = at.map(([x, y], i) => i ? `Q${(x + at[i - 1][0]) / 2} ${Math.max(y, at[i - 1][1]) + 14 - Math.abs(y - at[i - 1][1]) / 2} ${x} ${y}` : `M${x} ${y}`).join('');
-  box.insertAdjacentHTML('beforeend', `<svg class="faden" aria-hidden="true"><path d="${d}"/><path d="${d}"/>${at.map(([x, y]) => `<g><circle cx="${x}" cy="${y}" r="8"/><circle cx="${x - 2.5}" cy="${y - 3}" r="2.400"/></g>`).join('')}</svg>`);
+  box.insertAdjacentHTML('beforeend', `<svg class="faden" aria-hidden="true"><path d="${d}"/><path d="${d}"/><path d="${d}"/>${at.map(([x, y]) => `<image href="luegner-nadel.webp" x="${x - 14}" y="${y - 15}" width="28" height="28"/>`).join('')}</svg>`);
 }
 addEventListener('resize', () => { const f = $('.faden', sheet); if (f) { f.remove(); threads(); } });
 const suspects = (list, act, picked) => `<div class="who-list pinnwand ${list.length > 8 ? 'viele' : ''}">${list.map(([id, name]) => { const on = picked.includes(id); return `<button data-do="${act}" data-v="pick" data-n="${esc(id)}" aria-pressed="${on}"><span class="polaroid">${mug(name)}<b>${esc(name)}</b></span>${on ? `${RINGS.replace('kringel', picked.at(-1) === id ? 'kringel neu' : 'kringel')}<i>verdächtig!</i>` : ''}</button>`; }).join('')}</div>`;
@@ -677,13 +680,13 @@ const VIEW = {
       ${suspects(game.names.map((n, i) => [i, n]).filter(([i]) => i !== game.i), 'game', game.pick)}<p class="geheimnis">Die anderen schauen weg. Aufgelöst wird erst, wenn alle abgestimmt haben.</p>
       <button class="go rot" data-do="game" data-v="cast" ${left ? 'disabled' : ''}>${accuse(left, k === 1 && game.names[game.pick[0]])}</button>`;
   },
-  tally: () => `<div class="mid">${MASK}<h2 class="huge">Alle haben abgestimmt</h2><p class="dim">Legt das Handy in die Mitte.</p></div><button class="go" data-do="game" data-v="solve">Auflösen</button>`,
+  tally: () => `<div class="mid">${MASKE}<h2 class="huge">Alle haben abgestimmt</h2><p class="dim">Legt das Handy in die Mitte.</p></div><button class="go" data-do="game" data-v="solve">Auflösen</button>`,
   end: () => `${endView(gameList(), game.liars.length, game.word, game.hint)}
       <button class="go" data-do="game" data-v="again">Noch mal mit denselben Leuten</button><button class="alt" data-do="game" data-v="setup">Leute oder Lügner ändern</button>`,
 };
 function showGame(top = true) {
   const y = sheet.scrollTop;
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game', setup ? setup.cards ? 'deckel' : setup.dice ? 'filz' : setup.horse ? 'rennbahn' : 'akte' : { vote: 'pinnwand', end: 'wand' }[game.phase] || 'akte');
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${setup ? setupView() : VIEW[game.phase]()}`, 'game', setup ? setup.cards ? 'deckel' : setup.dice ? 'filz' : setup.horse ? 'rennbahn' : 'akte' : { talk: 'verhoer', vote: 'pinnwand', end: 'wand' }[game.phase] || 'akte');
   if (!top) sheet.scrollTop = y;
   threads();
 }
@@ -950,7 +953,7 @@ async function lgDo(what, arg) {
   return true;
 }
 function choose() {
-  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><h2>Finde den Lügner</h2><p class="dim">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><div class="auftakt">${MASKE}<h2>Finde den Lügner</h2></div><p class="dim center">Alle kennen das geheime Wort, nur die Lügner nicht. Sie bekommen bloß einen Hinweis und müssen so tun, als wüssten sie Bescheid.</p>
     <button class="mode" data-do="game" data-v="setup">${PHONE}<b>An einem Handy</b><span>Das Handy geht reihum. Es können auch Leute ohne die App mitspielen.</span></button>
     <button class="mode" data-do="liar" data-v="open">${PHONES}<b>Jeder an seinem Handy</b><span>Jeder sieht sein Wort in der eigenen App und stimmt dort ab.</span></button>
     <p class="err" id="lg-choose" role="alert"></p>`, 'game choose', 'akte');
@@ -1000,13 +1003,13 @@ const LGVIEW = {
       ${enough && lead ? '<button class="go" data-do="liar" data-v="again">Noch mal mit denselben Leuten</button>' : enough && lgMe() ? `<p class="dim center">${esc(nameOf(lg.host))} kann gleich die nächste Partie starten.</p>` : ''}
       ${lead || !lgMe() || !enough ? `<button class="${enough && lead ? 'alt' : 'go'}" data-do="liar" data-v="open">${lead ? 'Leute oder Lügner ändern' : 'Neues Spiel'}</button>` : ''}`;
   },
-  aus: () => `<h2>Finde den Lügner</h2><div class="mid">${MASK}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="liar" data-v="open">Neues Spiel</button>`,
+  aus: () => `<h2>Finde den Lügner</h2><div class="mid">${MASKE}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="liar" data-v="open">Neues Spiel</button>`,
 };
 function showLg() {
   const y = sheet.scrollTop, key = `${lg.phase}|${lg.step}`, top = !lgOpen() || lgDrawn !== key, live = lgMe() && !['aus', 'ende'].includes(lg.phase), stop = !['aus', 'ende'].includes(lg.phase) && (S.admin || lg.host === S.me);
   lgIdle = lgSlow(); lgDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${LGVIEW[lg.phase]()}<div class="foot"><p class="err" id="lg-err" role="alert"></p><p class="err" id="lg-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="liar" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="liar" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, 'game lg', lg.phase === 'wahl' && lgMe() && !lgMe().ready ? 'pinnwand' : lg.phase === 'ende' ? 'wand' : 'akte');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="liar" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="liar" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, 'game lg', lg.phase === 'wahl' && lgMe() && !lgMe().ready ? 'pinnwand' : lg.phase === 'ende' ? 'wand' : lg.phase === 'runde' ? 'verhoer' : 'akte');
   threads();
   if (top) lgStepAt = Date.now(); else sheet.scrollTop = y;
 }

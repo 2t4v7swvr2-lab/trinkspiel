@@ -7,6 +7,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `config.js`: Adresse und öffentlicher Schlüssel des Supabase-Projekts
 - `woerter.js`: Wörter und Hinweise für das Spiel „Finde den Lügner“ (Tab „Spiele“), dieselbe Liste steht in `update-luegner.sql`
 - Spiel „Finde den Lügner“: an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-luegner.sql`, auch in `schema.sql`)
+- `luegner-*.webp`: 3D-Bilder zu „Finde den Lügner“ (Schreibtisch, Akte, Vorhang, Pinnwand und so weiter)
 - Spiel „Busfahrer“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bus.sql`, auch in `schema.sql`)
 - Spiel „Picolo“ (Tab „Spiele“): Karten in `karten.js`, eine Person liest vor (ohne Server) oder jeder am eigenen Handy über die Datenbank (`update-karten.sql`, auch in `schema.sql`). Neue Karten brauchen keine Änderung an der Datenbank.
 - Spiel „Pferderennen“ (Tab „Spiele“): an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-pferde.sql`, auch in `schema.sql`). Regeln und Zeiten stehen doppelt: `raceOf()` in `app.js` und `horse_race` in der Datenbank müssen gleich bleiben.
