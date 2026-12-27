@@ -90,7 +90,7 @@ async function sync(force) {
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); }
-    if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll();
+    if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
     review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
@@ -187,7 +187,7 @@ function render() {
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   scrollTo(0, y); fresh = false; measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
@@ -578,7 +578,7 @@ function games() {
   const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
   return `${poster('p-liar', `<div class="art"><span class="polaroid">${SUSPECT}</span>${MASK}</div>`, 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
     on ? B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen') + B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
-      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${hzCard()}${dzCard()}`;
+      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${pyCard()}${hzCard()}${dzCard()}`;
 }
 function pickWord() {
   let used = memo('deckel-woerter') || [], free = WOERTER.filter(w => !used.includes(w[0]));
@@ -1582,8 +1582,8 @@ function wDrink() {
   $('#w-ttitel').textContent = t.own ? 'Austrinken!' : `Austrinken, ${t.name}!`; $('#w-ttitel').classList.toggle('lang', !t.own && t.name.length > 8); $('#w-tunter').textContent = `Glas ${t.roll} ist voll`; $('#w-terr').textContent = '';
   $('#w-zug').textContent = t.again ? `Schon Glas Nummer ${t.again + 1} in diesem Zug` : 'Danach würfelst du sofort nochmal'; $('#w-halt').textContent = 'Zum Trinken gedrückt halten'; $('#w-halt').disabled = false;
 }
-function wMirror() {
-  const r = twTrink.rest, s = $('.wschaum', sheet), b = $('.wbier', sheet);
+function wMirror(r = twTrink.rest) {
+  const s = $('.wschaum', sheet), b = $('.wbier', sheet);
   b.style.clipPath = `inset(${UNTEN - (UNTEN - OBEN) * r}% 0 0)`; b.style.visibility = r > 0 ? '' : 'hidden'; s.style.transform = `translateY(${(UNTEN - OBEN) * (1 - r)}%)`; s.style.opacity = Math.min(1, r * 9);
 }
 async function wEmpty() {
@@ -1731,6 +1731,220 @@ async function dzPlay(what, b) {
   await dzDo(what);
 }
 sheet.addEventListener('close', () => { if (!/\bd[sz]\b/.test(sheet.className)) return; twRun++; tw = null; twTrink = null; twInfo = false; twBusy = false; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
+// ---------- Spiele: Bieramide ----------
+// Jeder am eigenen Handy. Der Server (update-bieramide.sql) mischt, deckt auf und zählt. Jeder behält seine 4 Karten bis zum Schluss.
+const PYROW = [1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5];       // Reihe der n-ten Karte, zugleich die Schlucke. 1 und 3 trinken, 2 und 4 verteilen, 5 exen
+const PYNAME = [['1. Reihe', '1 trinken'], ['2. Reihe', '2 verteilen'], ['3. Reihe', '3 trinken'], ['4. Reihe', '4 verteilen'], ['Spitze', 'Glas exen']];
+// Lage der Glasstufen in bieramide-leer.webp und -voll.webp. Einheit ist eine Kartenbreite, das Bild ist 6,6 breit und 9,2 hoch. r zählt ab 0.
+const pyY = v => (8.35 - v) / 9.2 * 100, pyX = x => (x + 3.3) / 6.6 * 100, pyLow = r => -.751 + 1.6 * r, pyHalf = r => ((5 - r) * 1.1 + .26) / 2, pyBack = r => (r + 1) * 1.458 + (2.9 - .55 * r) * .259 + .29;
+const PYWAIT = 2500, PYFLIP = 800;        // so lange ist Weiter gesperrt, so lange dauert das Umdrehen
+let py = null, pyFor = '', pyAt = 0, pyOff = 0, pyBusy = false, pyIdle = 0, pyLate = false, pyDrawn = '', pyInfo = false, pySeen = null, pyStepAt = 0, pyTimer = 0, pyDrink = null, pySplit = { step: -1, n: {} }, pyReady = false;
+const pyAge = () => py.age + (Date.now() - pyAt) / 1000, pySlow = () => late(pyAge(), PATIENCE);
+const pyIn = () => py.players.filter(p => !p.gone), pyMe = () => pyIn().find(p => p.id === S.me);
+const pyOn = () => py && pyFor === token() && !['aus', 'ende'].includes(py.phase) && pyIn().length > 0 && pyAge() < 1800;
+const pyOpen = () => sheet.open && sheet.classList.contains('py');
+const pyLead = () => pyMe() && (py.host === S.me || pySlow() > 1);
+const pyTable = () => py.phase === 'spiel' && !pyInfo;
+const pyLoad = () => { if (pyReady) return; pyReady = true; for (const n of ['bieramide-leer', 'bieramide-voll', 'bieramide-schaum', 'bieramide-sand', 'wuerfel-held-leer', 'wuerfel-held-bier', 'wuerfel-held-schaum']) new Image().src = `${n}.webp`; };
+function pyTake(d) {
+  if (!d || (pyFor === token() && py && d.v < py.v)) return;          // eine ältere Antwort kam später an
+  const was = pyOn(), old = py && pyFor === token() ? py : null;
+  py = d; pyFor = token(); pyAt = Date.now(); pyOff = 0;
+  if (old?.v === d.v) return;
+  if (old?.step !== d.step) pyStepAt = Date.now();
+  if (pyOpen()) { pyDraw(); if (old?.phase === 'spiel' && d.phase === 'ende' && pyMe() && !calm()) confetti(sheet); }
+  else if (S && !adding && (tab === 'spiele' || was !== pyOn())) render();
+}
+const pyDraw = () => { if (pressed) pyLate = true; else showPy(); };
+for (const g of ['pointerup', 'pointercancel']) document.addEventListener(g, () => setTimeout(() => { if (pyLate && pyOpen()) showPy(); pyLate = false; }, 70));
+async function pyPoll() {
+  const t = token(); if (!t || !S || document.hidden || pyBusy || Date.now() < pyOff) return;
+  pyBusy = true;
+  try { const d = await api('pyra', { p_token: t, p_v: py && pyFor === t ? py.v : -1 }); if (t === token() && S) pyTake(d); pyLost(false); }
+  catch (e) { if (e.message === 'fehlt') pyOff = Date.now() + 60000; pyLost(e.message === 'netz'); }
+  finally { pyBusy = false; }
+  if (pyOpen() && py && pyIdle !== pySlow()) pyDraw();
+}
+const pyLost = v => { const e = $('#py-net'); if (e) e.hidden = !v; };
+setInterval(() => pyOpen() && pyPoll(), 1200); setInterval(() => pyOpen() || pyPoll(), 5000);
+document.addEventListener('visibilitychange', () => document.hidden || pyPoll());
+async function pyDo(what, arg) {
+  sheet.querySelectorAll(pyScene() ? '.ptun button' : '.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
+  const t = token(), v = py?.v;
+  try { const d = await api('pyra_do', { p_token: t, p_do: what, p_arg: arg ?? null, p_step: py?.step ?? null }); if (t === token() && S) pyTake(d); $('#py-err')?.replaceChildren(); }
+  catch (e) { const m = say(e); if (pyOpen()) { showPy(true); if ($('#py-err')) $('#py-err').textContent = m; } else toast(m); return false; }
+  if (pyOpen() && py.v === v) showPy(true);
+  return true;
+}
+function pyCard() {
+  const on = pyOn(), mine = on && pyMe(), n = on ? pyIn().length : 0, lobby = on && py.phase === 'lobby';
+  return poster('p-pyra', '<div class="art"><img src="bieramide-plakat.webp" alt=""></div>', 'Bieramide', 'Ab 3 Leuten', on && doing(nameOf(py.host), n, lobby),
+    `<button class="go" data-do="pyra" data-v="${on && (mine || !lobby) ? 'show' : on ? 'join' : 'open'}">${!on ? 'Spielen' : mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen'}</button>`);
+}
+const pyRules = `<details><summary>So geht’s</summary><ol>
+  <li><b>Karten:</b> Jeder bekommt 4 Karten und behält sie bis zum Schluss. Dieselbe Karte kann dich also mehrmals treffen.</li>
+  <li><b>Aufdecken:</b> 15 Karten, einzeln von unten nach oben. Hast du den gleichen Wert, passiert etwas. 1. Reihe: 1 trinken. 2. Reihe: 2 verteilen. 3. Reihe: 3 trinken. 4. Reihe: 4 verteilen. Spitze: Glas exen.</li>
+  <li><b>Doppelt:</b> Hast du den Wert zweimal, zählt er auch doppelt, nur geext wird höchstens einmal. Beim Verteilen darfst du aufteilen.</li></ol>
+  <p>Gespielt wird mit 7 bis Ass. Ab 5 Leuten kommen zwei Kartenspiele zusammen. Es geht auch ohne Alkohol.</p></details>`;
+const pyExit = () => `<div class="exit">${pyMe() ? '<button class="link" data-do="pyra" data-v="askleave">Aussteigen</button>' : ''}${S.admin || py.host === S.me ? '<button class="link" data-do="pyra" data-v="askstop">Für alle beenden</button>' : ''}</div>`;
+const pyList = () => `<div class="list">${[...py.players].filter(p => !p.gone || p.drunk || p.given).sort((a, b) => !!b.ex - !!a.ex || b.drunk - a.drunk).map(p => `<div class="row"><span class="pers">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}${chief(p.id === py.host)}<small class="pgab">${p.given} verteilt${p.ex ? ', Glas geext' : ''}</small></span></span><b>${sips(p.drunk)}</b></div>`).join('')}</div>`;
+const PYVIEW = {
+  lobby() {
+    const ps = pyIn(), n = ps.length, me = pyMe();
+    return `<h2>Bieramide</h2><p class="dim">Alle öffnen die App, gehen auf „Spiele“ und tippen bei „Bieramide“ auf „Mitspielen“.</p><h3>Dabei</h3><div class="who-list">${ps.map(p => `<div>${mugs(nameOf(p.id), '', p.id === py.host)}</div>`).join('')}</div>
+      <div class="foot">${!me ? n < 12 ? '<button class="go" data-do="pyra" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.bus_voll}</p>`
+        : n < 3 ? `<button class="go" disabled>Noch ${3 - n} ${n === 2 ? 'Person fehlt' : 'Leute fehlen'}</button>`
+        : pyLead() ? `<button class="go" data-do="pyra" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(py.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(me && py.host === S.me)}</div>${pyRules}${pyExit()}`;
+  },
+  spiel: () => `<h2>An der Bieramide</h2>${pyList()}<div class="foot"><button class="go" data-do="pyra" data-v="show">Zurück zum Spiel</button>${pyExit()}</div>${pyRules}`,
+  ende: () => `<div class="center stack"><img class="pvoll" src="bieramide-voll.webp" alt=""><h2 class="huge">Die Bieramide ist voll</h2></div>${pyList()}<p class="small dim center">Die Schlucke zählen nicht für die Rangliste.</p><button class="go" data-do="pyra" data-v="open">Neues Spiel</button>`,
+  aus: () => '<h2>Bieramide</h2><div class="mid"><img class="pvoll" src="bieramide-voll.webp" alt=""><p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="pyra" data-v="open">Neues Spiel</button>',
+};
+function showPy(force) {
+  pyIdle = pySlow();
+  if (pyTable()) return pyPaint(force);
+  const y = sheet.scrollTop, key = `${py.phase}|${pyInfo}`, top = !pyOpen() || pyDrawn !== key; pyLeave(); pyDrawn = key; pyLoad();
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${PYVIEW[py.phase]()}<p class="err" id="py-err" role="alert"></p><p class="err" id="py-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>`, 'game py', 'wueste');
+  if (!top) sheet.scrollTop = y;
+}
+
+// Das Spielfeld wird einmal aufgebaut und dann nur noch verändert, sonst würden Bier und Karten springen
+const pyScene = () => sheet.open && $('.pfeld', sheet);
+const pyLeave = () => { clearTimeout(pyTimer); pySeen = null; pyDrink = null; };
+function pyLevel(n) {                      // n Karten sind offen: So hoch steht das Bier, volle Stufen haben Schaum
+  let r = 0, m = n; while (r < 5 && m >= 5 - r) m -= 5 - r++;
+  const b = $('.pbier', sheet), k = $('.pkante', sheet);
+  if (r === 5) { b.style.clipPath = 'polygon(0% 100%,0% 0%,0% 0%,0% 0%,100% 0%,100% 0%,100% 0%,100% 100%)'; k.style.opacity = 0; return; }
+  const side = r ? pyY(pyBack(r - 1)) : 100, l = pyX(-pyHalf(r) - .02), e = pyX(pyHalf(r) + .02), y = m ? pyY(pyLow(r) + .12 + 1.2 * m / (5 - r)) : r ? pyY(pyLow(r) + .3) : 100;
+  b.style.clipPath = `polygon(0% 100%,0% ${side}%,${l}% ${side}%,${l}% ${y}%,${e}% ${y}%,${e}% ${side}%,100% ${side}%,100% 100%)`;
+  k.style.left = `${pyX(-pyHalf(r) + .06)}%`; k.style.width = `${(2 * pyHalf(r) - .12) / 6.6 * 100}%`; k.style.top = `${y}%`; k.style.opacity = m ? 1 : 0;
+}
+function pyBuild() {
+  pyLoad(); pyLeave(); pyDrawn = '';
+  open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button><div class="pfeld"><i class="psonne"></i><i class="psand"></i>
+      <div class="pbau"><i class="pschatten"></i><img src="bieramide-leer.webp" alt=""><img class="pbier" src="bieramide-voll.webp" alt=""><i class="pkante"></i>${PYROW.map(r => `<div class="pk${r === 5 ? ' pex' : r % 2 ? '' : ' pgibt'}"><div class="pdreh"><span class="card prueck" role="img" aria-label="Verdeckt, ${PYNAME[r - 1].join(', ')}"><i>${r === 5 ? 'EX' : r}</i></span></div></div>`).join('')}</div>
+      <header class="pkopf"><h2></h2><p></p><button data-do="pyra" data-v="info" aria-label="Spieler ansehen oder Spiel beenden"></button></header>
+      <footer class="pfuss"><p class="err" id="py-err" role="alert"></p><p class="err" id="py-net" hidden>Keine Verbindung.</p><div class="ptafel" aria-live="polite"><h3></h3><p></p></div><div class="phand" aria-label="Deine Karten"></div><div class="ptun"></div></footer>
+      <section class="wtrink pexen" hidden><header class="wkopf"><h2></h2><p></p></header><div class="wheld"><img src="wuerfel-held-leer.webp" alt=""><img class="wbier" src="wuerfel-held-bier.webp" alt=""><img class="wschaum" src="wuerfel-held-schaum.webp" alt=""></div>
+        <div class="wfuss"><p class="err" role="alert"></p><button class="go" id="py-halt"></button><button class="link" data-do="pyra" data-v="info">Spieler oder Spiel beenden</button></div></section></div>`, 'game py', 'bieramide');
+  let i = 0; for (let r = 0; r < 5; r++) for (let j = 0; j < 5 - r; j++) { const k = sheet.querySelectorAll('.pk')[i++]; k.style.left = `${pyX((j - (4 - r) / 2) * 1.1 - .5)}%`; k.style.top = `${pyY(pyLow(r) + 1.43)}%`; }
+  pyHold();
+}
+// Eine Karte umdrehen: Die Vorderseite kommt erst jetzt ins Bild
+function pyFlip(i) { const k = sheet.querySelectorAll('.pk')[i]; if (k.classList.contains('poffen')) return; k.firstChild.insertAdjacentHTML('afterbegin', card(py.cards[i])); k.offsetWidth; k.classList.add('poffen'); }
+function pyPaint(force) {
+  const n = py.shown, first = !pyScene() || !pySeen || pySeen.id !== pyFor || n < pySeen.n, fresh = first && !n;
+  if (first) pyBuild();
+  const f = $('.pfeld', sheet), one = !first && n === pySeen.n + 1, now = Date.now();
+  if (first || n !== pySeen.n) {
+    if (!one) f.classList.add('pstill');
+    for (let i = 0; i < n; i++) pyFlip(i);
+    sheet.querySelectorAll('.pk').forEach((k, i) => k.classList.toggle('pjetzt', i === n - 1)); pyLevel(n);
+    if (one) TON.play('einschenken'); else { f.offsetWidth; f.classList.remove('pstill'); }
+    pySeen = { id: pyFor, n, until: one && !calm() ? now + PYFLIP : 0, text: '', mine: '' };
+  }
+  const [t, u] = PYNAME[(PYROW[n - 1] || 1) - 1], h = $('.pkopf', sheet); h.children[0].textContent = t; h.children[1].textContent = u; h.children[2].textContent = `${pyIn().length} dabei`;
+  clearTimeout(pyTimer);
+  if (now < pySeen.until) { $('.ptun', sheet).replaceChildren(); pySeen.tun = ''; pyCards(false); pyTimer = setTimeout(() => pyScene() && py.phase === 'spiel' && pyDraw(), pySeen.until - now + 20); return; }
+  pyPanel(); pyCards(true, fresh); pyButtons(force);
+  const me = pyMe();
+  if (me?.ex === false && !pyDrink) { if (first || pySeen.ex) pyExen(); else { pySeen.ex = true; pyTimer = setTimeout(() => pyScene() && pyDraw(), 1300); } }
+  else if (pyDrink && !pyDrink.sent && me?.ex !== false) { pyDrink = null; $('.pexen', sheet).hidden = true; }
+}
+const pyNames = ps => { const a = ps.map(p => p.id === S.me ? 'du' : nameOf(p.id)); return names(a.length > 3 ? [...a.slice(0, 2), `${a.length - 2} andere`] : a); };
+const pyDoes = (ps, one, more) => ps.length > 1 ? `${ps.length} Leute ${more}` : `${nameOf(ps[0].id)} ${one}`;
+// „2 von Leo, 1 von Paul“, bei vielen Leuten nur noch die Zahl, sonst passt es nicht auf die Tafel
+const pyFrom = l => { const m = {}; for (const x of l) m[x.from] = (m[x.from] || 0) + x.s; const a = Object.entries(m); return a.length > 3 ? `von ${a.length} Leuten` : a.map(([id, s]) => `${s} von ${nameOf(id)}`).join(', '); };
+const pyEach = a => a.length > 4 ? `${a.slice(0, 3).map(([id, s]) => `${nameOf(id)} ${s}`).join(', ')} und ${a.length - 3} andere` : a.map(([id, s]) => `${nameOf(id)} ${s}`).join(', ');
+const pyTo = l => { const m = {}; for (const x of l) m[x.to] = (m[x.to] || 0) + x.s; return pyEach(Object.entries(m)); };
+const pyShare = () => { if (pySplit.step !== py.step) pySplit = { step: py.step, n: {} }; for (const id in pySplit.n) if (!pyIn().some(p => p.id === id)) delete pySplit.n[id]; return pySplit.n; };
+const pyLeft = () => pyMe().owes - Object.values(pyShare()).reduce((a, x) => a + x, 0);
+// Überschrift, Text und Farbe der Tafel: Was heißt die offene Karte für mich?
+function pyText() {
+  const me = pyMe(), n = py.shown, c = py.cards[n - 1], r = PYROW[n - 1], have = n && HAVE[c % 8], hit = pyIn().filter(p => p.hits && p.id !== S.me), now = py.log.filter(x => x.k === py.step), mine = now.filter(x => x.to === S.me);
+  if (!n) return me ? ['Deine 4 Karten', 'Sie bleiben bis zum Schluss. Rot heißt trinken, Blau verteilen.', ''] : ['Gleich geht es los', 'Rot heißt trinken, Blau heißt verteilen.', ''];
+  const old = me && py.log.filter(x => x.to === S.me && x.k === py.step - 1), missed = old?.length ? `Eben für dich: ${sips(old.reduce((a, x) => a + x.s, 0))}` : '', nobody = [`Niemand hat ${have}`, missed || 'Glück gehabt.', ''];
+  if (r === 5) return me?.ex === false ? ['Du musst exen!', hit.length ? `${pyNames(hit)} auch` : `Du hast ${have}`, 'trink'] : me?.ex ? ['Respekt!', 'Dein Glas ist leer.', '']
+    : hit.length ? [`${pyDoes(hit, 'muss', 'müssen')} exen!`, missed || (hit.length > 1 ? pyNames(hit) : `${nameOf(hit[0].id)} hat ${have}`), 'trink'] : ['Niemand muss exen', missed || `Niemand hat ${have}.`, ''];
+  if (r % 2) {
+    const all = pyEach(hit.map(p => [p.id, p.hits * r]));
+    return me?.hits ? [`Trink ${sips(me.hits * r)}`, `Du hast ${have}${['', '', ' zweimal', ' dreimal', ' viermal'][me.hits]}`, 'trink'] : hit.length ? [pyDoes(hit, 'trinkt', 'trinken'), missed || (hit.length > 1 ? all : `${sips(hit[0].hits * r)}`), ''] : nobody;
+  }
+  if (me?.owes) { const left = pyLeft(); return [`Verteile ${sips(me.owes)}`, left === me.owes ? 'Tippe an, wer trinken soll. Du darfst aufteilen.' : `Noch ${left} übrig`, 'gib']; }
+  if (mine.length) return [`Trink ${sips(mine.reduce((a, x) => a + x.s, 0))}`, pyFrom(mine), 'trink'];
+  const busy = hit.filter(p => p.owes);
+  if (busy.length) return [pyDoes(busy, 'verteilt', 'verteilen'), busy.length > 1 ? pyNames(busy) : me ? 'Vielleicht trifft es dich.' : 'Mal sehen, wen es trifft.', ''];
+  return now.length ? ['Verteilt!', `Es trinken: ${pyTo(now)}`, ''] : hit.length || me?.hits ? ['Nichts verteilt', 'Die Schlucke sind verfallen.', ''] : nobody;
+}
+function pyPanel() {
+  const [t, u, cls] = pyText(), b = $('.ptafel', sheet), key = `${py.step}|${t}|${cls}`; b.children[0].textContent = t; b.children[0].classList.toggle('lang', t.length > 18); b.children[1].textContent = u;
+  if (key === pySeen.text) return;
+  const drink = cls === 'trink' && /^(Trink|Du)/.test(t); if (pySeen.text !== '' || py.shown) { if (drink) { TON.play('schluck'); navigator.vibrate?.(120); } }
+  pySeen.text = key; b.className = 'ptafel'; b.offsetWidth; b.className = `ptafel pneu${cls ? ` p${cls}` : ''}`;
+}
+function pyCards(hits, deal) {
+  const c = py.cards[py.shown - 1], e = $('.phand', sheet), give = PYROW[py.shown - 1] % 2 === 0, html = pyMe() ? py.hand.map(x => card(x, hits && c != null && x % 8 === c % 8 ? `ptreff${give ? ' blau' : ''}` : deal ? 'pneu' : '')).join('') : '<p>Du schaust zu</p>';
+  if (html !== pySeen.mine) { pySeen.mine = html; e.innerHTML = html; }
+}
+function pyButtons(force) {
+  const me = pyMe(), e = $('.ptun', sheet), open = pyIn().filter(p => p.owes > 0 || p.ex === false), wait = PYWAIT - (Date.now() - pyStepAt), note = t => `<p>${t}</p>`, go = (v, t, off) => `<button class="go" data-do="pyra" data-v="${v}" ${off ? 'disabled' : ''}>${t}</button>`;
+  let html;
+  if (me?.owes) { const n = pyShare(); html = pyIn().filter(p => p.id !== S.me).map(p => `<button class="pwer" data-do="pyra" data-v="add" data-n="${esc(p.id)}" aria-label="${esc(nameOf(p.id))}, ${sips(n[p.id] || 0)}">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span>${n[p.id] ? `<em>${n[p.id]}</em>` : ''}</button>`).join(''); }
+  else if (me?.ex === false) html = go('drink', 'Exen');
+  else if (open.length) html = pyLead() && pySlow() ? go('next', 'Ohne Warten weiter') : note(`Wartet auf ${esc(pyNames(open))}`);
+  else if (pyLead()) { html = go('next', !py.shown ? 'Erste Karte aufdecken' : py.shown < 14 ? 'Nächste Karte' : py.shown === 14 ? 'Spitze aufdecken' : 'Zum Ergebnis', wait > 0); if (wait > 0) pyTimer = setTimeout(() => pyScene() && pyDraw(), wait + 20); }
+  else html = note(`${esc(nameOf(py.host))} ${py.shown < 15 ? 'deckt gleich auf' : 'macht gleich weiter'}`);
+  if (!force && html === pySeen.tun) return;
+  const x = e.scrollLeft; pySeen.tun = html; e.innerHTML = html; e.scrollLeft = x; e.classList.toggle('pviele', !!me?.owes && pyIn().length > 4);
+}
+// Exen: Knopf halten, bis das große Glas leer ist
+function pyExen() {
+  pyDrink = { rest: 1, on: false, sent: false, ok: false }; const s = $('.pexen', sheet); s.hidden = false; wMirror(1);
+  $('h2', s).textContent = `Ex oder nie, ${nameOf(S.me)}!`; $('h2', s).classList.toggle('lang', nameOf(S.me).length > 8); $('header p', s).textContent = `Du hast ${HAVE[py.cards[14] % 8]} an der Spitze`; $('.err', s).textContent = '';
+  $('#py-halt').textContent = 'Zum Exen gedrückt halten'; $('#py-halt').disabled = false; TON.play('zischen');
+}
+async function pyEmpty() {
+  const k = pyDrink, b = $('#py-halt'), s = $('.pexen', sheet); k.on = false; k.sent = true; b.disabled = true; b.textContent = 'Moment …'; $('.err', s).textContent = '';
+  const ok = await pyDo('ex'); if (pyDrink !== k || !pyScene()) return;
+  k.ok = ok; k.sent = ok; b.disabled = false;
+  if (!ok) { $('.err', s).textContent = ERR.netz; b.textContent = 'Nochmal versuchen'; return; }
+  $('h2', s).textContent = 'Leer!'; $('h2', s).classList.remove('lang'); $('header p', s).textContent = 'Respekt.'; b.textContent = 'Weiter';
+}
+function pyHold() {
+  const b = $('#py-halt'); let last = 0, gulp = 0, down = false;
+  const flow = z => {
+    const k = pyDrink; if (!k?.on || !pyScene()) return;
+    k.rest = Math.max(0, k.rest - Math.min(50, Math.max(0, z - last)) / 2600); last = z; wMirror(k.rest);
+    if (z - gulp > 430) { gulp = z; TON.play('schluck'); }
+    if (k.rest > 0) requestAnimationFrame(flow); else pyEmpty();
+  };
+  const hold = () => { const k = pyDrink; down = !!k && k.rest <= 0; if (k && k.rest > 0 && !k.on) { k.on = true; last = performance.now(); gulp = 0; requestAnimationFrame(flow); } };
+  b.addEventListener('pointerdown', hold); b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') hold(); });
+  // Der Finger liegt nach dem letzten Schluck noch auf dem Knopf: Erst ein neuer Tipp geht weiter
+  b.addEventListener('click', e => { const k = pyDrink; if (!k || k.rest > 0 || !(down || (!e.detail && k.ok))) return; down = false; if (!k.sent) return pyEmpty(); if (!k.ok) return; pyDrink = null; $('.pexen', sheet).hidden = true; showPy(); });
+}
+for (const g of ['pointerup', 'pointercancel', 'keyup', 'blur']) addEventListener(g, () => { if (pyDrink) pyDrink.on = false; });
+async function pyPlay(what, b) {
+  if (what === 'show') { pyInfo = false; return showPy(); }
+  if (what === 'info') { pyInfo = true; return showPy(); }
+  if (what === 'drink') return pyDrink || pyMe()?.ex !== false ? undefined : pyExen();
+  if (what === 'askleave' || what === 'askstop') {
+    const all = what === 'askstop'; pyInfo = false;
+    return ask(all ? 'Spiel für alle beenden?' : 'Aussteigen?', all ? 'Danach kann ein neues Spiel gestartet werden.' : 'Die anderen spielen ohne dich weiter.', all ? 'Beenden' : 'Aussteigen', async () => {
+      pyTake(await api('pyra_do', { p_token: token(), p_do: all ? 'stop' : 'leave' })); });
+  }
+  if ((what === 'open' || what === 'join') && !pyOpen()) { pyInfo = false; b.disabled = true; if (await pyDo(what)) showPy(); else { pyOff = 0; pyPoll(); render(); } return; }
+  if (what === 'add') {                    // jeder Tipp ein Schluck, nach dem letzten geht es an den Server
+    if (!pyMe()?.owes || pyLeft() < 1) return; const n = pyShare(), id = b.dataset.n; n[id] = (n[id] || 0) + 1; TON.play('schluck'); pyPanel(); pyButtons();
+    if (!pyLeft() && !await pyDo('give', JSON.stringify(n))) { pySplit.n = {}; if (pyScene()) { pyPanel(); pyButtons(true); } }
+    return;
+  }
+  if (what === 'open' || what === 'start') pyInfo = false;
+  await pyDo(what);
+}
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('py')) return; pyLeave(); pyInfo = false; pyDrawn = ''; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Getränk eintragen ----------
 let draft = null;
@@ -1937,7 +2151,7 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
