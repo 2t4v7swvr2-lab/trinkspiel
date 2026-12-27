@@ -25,7 +25,7 @@ create table if not exists deckel.bus_players (
   gone boolean not null default false,
   hand int[] not null default '{}',
   ok boolean,                                 -- Ergebnis der aktuellen Frage, null: noch nicht geraten
-  owes int not null default 0,                -- so oft darf man noch verteilen
+  owes int not null default 0,                -- so viele Schlucke muss man noch verteilen
   drunk int not null default 0,
   primary key (group_id, player_id)
 );
@@ -36,9 +36,10 @@ alter table deckel.bus_players enable row level security;
 create or replace function deckel.bus_deck(p_n int) returns int[] language sql volatile set search_path = '' as
 $$ select array_agg(c order by random()) from generate_series(0, 32 * p_n - 1) c $$;
 
--- Reihe der Pyramide (1 unten bis 5 oben) fuer die n-te Karte, so viele Schlucke zaehlt sie
+-- So viele Schlucke zaehlt die n-te Karte der Pyramide. In jeder Reihe (1 unten bis 5 oben) liegen die Karten abwechselnd
+-- hochkant und quer: hochkant zaehlt die Reihe, quer das Doppelte (2, 4, 6, 8). Gleich wie pyrSips in app.js.
 create or replace function deckel.bus_row(p_n int) returns int language sql immutable set search_path = '' as
-$$ select case when p_n <= 5 then 1 when p_n <= 9 then 2 when p_n <= 12 then 3 when p_n <= 14 then 4 else 5 end $$;
+$$ select (array[1,2,1,2,1, 2,4,2,4, 3,6,3, 4,8, 5])[p_n] $$;
 
 create or replace function deckel.bus_drink(p_group uuid, p_to uuid, p_from uuid, p_s int) returns void
 language plpgsql set search_path = '' as $$
@@ -76,7 +77,7 @@ create or replace function public.deckel_bus_do(p_token text, p_do text, p_arg t
 language plpgsql security definer set search_path = '' as $$
 declare
   m deckel.players := deckel.me(p_token); g uuid := m.group_id;
-  b deckel.bus; me deckel.bus_players; playing boolean; idle boolean; lead uuid; n int; c int; r int; s int; good boolean; a int; z int; t uuid;
+  b deckel.bus; me deckel.bus_players; playing boolean; idle boolean; lead uuid; n int; c int; r int; s int; good boolean; a int; z int; t uuid; d jsonb;
 begin
   insert into deckel.bus (group_id) values (g) on conflict do nothing;
   select * into b from deckel.bus where group_id = g for update;
@@ -127,18 +128,25 @@ begin
     update deckel.bus set deck = deckel.bus_deck(case when n > 4 then 2 else 1 end) where group_id = g returning * into b;
     update deckel.bus_players p set hand = b.deck[4 * o.i - 3 : 4 * o.i] from (select player_id, row_number() over (order by seat)::int i
       from deckel.bus_players where group_id = g) o where p.group_id = g and p.player_id = o.player_id;
-    update deckel.bus set phase = 'pyramide', pyr = b.deck[4 * n + 1 : 4 * n + 15], deck = '{}', shown = 1, step = step + 1 where group_id = g returning * into b;
-    update deckel.bus_players p set owes = (select count(*) from unnest(p.hand) x where x % 8 = b.pyr[1] % 8) where group_id = g;
+    update deckel.bus set phase = 'pyramide', pyr = b.deck[4 * n + 1 : 4 * n + 15], deck = '{}', shown = 1, step = step + 1 where group_id = g;
 
+  -- Eine passende Karte legen ist freiwillig. Dass jemand eine hat und behaelt, erfaehrt niemand.
+  elsif p_do = 'lay' and b.phase = 'pyramide' then
+    select i into n from generate_subscripts(me.hand, 1) i where me.hand[i] % 8 = b.pyr[b.shown] % 8 limit 1;
+    if n is null then return deckel.bus_view(g, m.id); end if;
+    update deckel.bus_players set hand = hand[1:n-1] || hand[n+1:], owes = owes + deckel.bus_row(b.shown) where group_id = g and player_id = m.id;
+
+  -- Alle offenen Schlucke auf einmal verteilen, auch auf mehrere: {"Spieler": Schlucke, ...}
   elsif p_do = 'give' and b.phase = 'pyramide' then
     if me.owes < 1 then return deckel.bus_view(g, m.id); end if;
-    begin t := p_arg::uuid; exception when others then raise exception 'bus_zug'; end;
-    if t is null or t = m.id or not exists (select 1 from deckel.bus_players where group_id = g and player_id = t and not gone) then raise exception 'bus_zug'; end if;
-    -- eine passende Karte ablegen
-    select i into n from generate_subscripts(me.hand, 1) i where me.hand[i] % 8 = b.pyr[b.shown] % 8 limit 1;
-    update deckel.bus_players set hand = hand[1:n-1] || hand[n+1:] where group_id = g and player_id = m.id;
-    update deckel.bus_players set owes = owes - 1 where group_id = g and player_id = m.id;
-    perform deckel.bus_drink(g, t, m.id, deckel.bus_row(b.shown));
+    begin
+      d := p_arg::jsonb;
+      select sum(value::int), bool_and(value::int > 0 and key::uuid <> m.id and exists (select 1 from deckel.bus_players where group_id = g and player_id = key::uuid and not gone))
+        into n, good from jsonb_each_text(d);
+    exception when others then raise exception 'bus_zug'; end;
+    if n is distinct from me.owes or good is not true then raise exception 'bus_zug'; end if;
+    update deckel.bus_players set owes = 0 where group_id = g and player_id = m.id;
+    perform deckel.bus_drink(g, key::uuid, m.id, value::int) from jsonb_each_text(d);
 
   elsif p_do = 'drive' and b.phase = 'bus' then
     if b.crash then return deckel.bus_view(g, m.id); end if;
@@ -147,9 +155,9 @@ begin
       when 2 then array['innen','aussen'] else array['0','1','2','3'] end) then raise exception 'bus_zug'; end if;
     c := b.line[b.pos + 1]; r := c % 8; s := c / 8 % 4;
     a := least(b.line[1] % 8, b.line[2] % 8); z := greatest(b.line[1] % 8, b.line[2] % 8);
-    -- Gleicher Wert zaehlt immer als falsch
-    good := case p_arg when 'rot' then s >= 2 when 'schwarz' then s < 2 when 'hoch' then r > b.line[1] % 8 when 'tief' then r < b.line[1] % 8
-      when 'innen' then r > a and r < z when 'aussen' then r < a or r > z else s = p_arg::int end;
+    -- Kommt der gleiche Wert, zaehlen beide Antworten
+    good := case p_arg when 'rot' then s >= 2 when 'schwarz' then s < 2 when 'hoch' then r >= b.line[1] % 8 when 'tief' then r <= b.line[1] % 8
+      when 'innen' then r >= a and r <= z when 'aussen' then r <= a or r >= z else s = p_arg::int end;
     if good then
       update deckel.bus set pos = pos + 1, step = step + 1, phase = case when b.pos = 3 then 'ende' else 'bus' end where group_id = g;
     else
@@ -160,13 +168,10 @@ begin
   elsif p_do = 'next' and b.phase = 'pyramide' then
     if not idle and (m.id <> lead or exists (select 1 from deckel.bus_players where group_id = g and not gone and owes > 0)) then
       raise exception 'bus_warten'; end if;
-    -- Wer gerade weg ist, legt passende Karten ab, ohne Schlucke zu verteilen
-    update deckel.bus_players set hand = array(select x from unnest(hand) with ordinality u(x, i) where x % 8 <> b.pyr[b.shown] % 8 order by i)
-      where group_id = g and not gone and owes > 0;
+    -- Gewartet wird nur auf Leute, die gelegt haben und noch verteilen. Sind sie weg, verfallen die Schlucke.
     update deckel.bus_players set owes = 0 where group_id = g;
     if b.shown < 15 then
-      update deckel.bus set shown = shown + 1, step = step + 1 where group_id = g returning * into b;
-      update deckel.bus_players p set owes = (select count(*) from unnest(p.hand) x where x % 8 = b.pyr[b.shown] % 8) where group_id = g and not gone;
+      update deckel.bus set shown = shown + 1, step = step + 1 where group_id = g;
     else
       -- Die meisten Karten uebrig, bei Gleichstand entscheidet das Los
       select player_id into t from deckel.bus_players where group_id = g and not gone order by cardinality(hand) desc, random() limit 1;
@@ -184,6 +189,8 @@ end $$;
 
 -- Ein Spiel nach den alten Regeln kann nicht weiterlaufen
 update deckel.bus set phase = 'aus', v = v + 1 where phase in ('raten','pyramide','bus') and round > 0;
+-- Frueher stand in owes die Zahl der passenden Karten
+update deckel.bus_players set owes = 0 where owes > 0;
 
 revoke all on function public.deckel_bus(text, bigint) from public;
 revoke all on function public.deckel_bus_do(text, text, text, int) from public;
