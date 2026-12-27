@@ -1289,10 +1289,12 @@ function rcCall(i) {
   const e = rc.ev[i], name = SUIT[e.h][0];
   return `${hCard(e.c, 'new')}<span><b>${e.back ? `${name} muss zurück!` : e.pos[e.h] === GOAL ? `${name} gewinnt!` : `${name} rückt vor`}</b><small>${e.back ? `Alle sind an Karte ${e.open} vorbei` : e.pos[e.h] === GOAL ? HORSES[e.h] : e.pos[e.h] === GOAL - 1 ? 'Nur noch ein Feld!' : `Noch ${GOAL - e.pos[e.h]} Felder bis zum Ziel`}</small></span>`;
 }
+// Schritte bis ins Ziel, steht auf jeder Bahn vor der Ziellinie
+const hRest = p => `noch<b>${GOAL - p}</b>`;
 function raceView(mine) {
   const i = rc.i = rcAt(), e = rc.ev[i], pos = e?.pos || [0, 0, 0, 0];
   return `<div class="bahn"><p class="led">Rennen läuft</p><div class="strecke">${rc.track.map((c, k) => hCard(k < (e?.open || 0) ? c : null)).join('')}</div>
-    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
+    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><span class="rest">${hRest(p)}</span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
     <div class="ansage" aria-live="polite">${rcCall(i)}</div>${mine ? `<p class="center">Du hast ${sips(mine.s)} auf ${SUIT[mine.h][0]} gesetzt.</p>` : ''}`;
 }
 // Einmal je Karte: Pferd versetzen, Karte zeigen, Ton. Die Bewegung selbst macht spiele.css.
@@ -1302,7 +1304,7 @@ setInterval(() => {
   const i = rcAt(); if (i === rc.i) return;
   rc.i = i; $('.ansage', sheet).innerHTML = rcCall(i);
   const e = rc.ev[i]; if (!e) return;
-  sheet.querySelectorAll('.pferd').forEach(p => { const h = +p.dataset.h, k = `k${e.pos[h]}`, on = h === e.h; p.className = `pferd ${k}${on ? e.back ? ' scheut' : ' dran' : ''}`; p.parentNode.className = `spur ${k}${on && !e.back ? ' vor' : ''}`; });
+  sheet.querySelectorAll('.pferd').forEach(p => { const h = +p.dataset.h, k = `k${e.pos[h]}`, on = h === e.h; p.className = `pferd ${k}${on ? e.back ? ' scheut' : ' dran' : ''}`; p.parentNode.className = `spur ${k}${on && !e.back ? ' vor' : ''}`; $('.rest', p.parentNode).innerHTML = hRest(e.pos[h]); });
   $('.strecke .now', sheet)?.classList.remove('now');
   if (e.back) { const c = $('.strecke', sheet).children[e.open - 1]; c.outerHTML = hCard(e.c, 'new now'); }
   TON.play(i === 0 ? 'fanfare' : e.back ? 'wiehern' : e.pos[e.h] === GOAL ? 'jubel' : 'hufe');

@@ -391,8 +391,14 @@ dialog.ritt .voter h2{font-size:clamp(17px,5.200vw,22px)}
 .spur::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ffd45e00,#ffd45e45 70%,#ffd45e14);-webkit-mask:linear-gradient(#0000,#000 30% 70%,#0000);mask:linear-gradient(#0000,#000 30% 70%,#0000);opacity:0;transition:opacity .4s}
 .spur.vor::before{opacity:1}
 /* Namen rechts vor dem Pferd, ab Feld 4 links dahinter */
-.spur .wer{position:absolute;right:calc(var(--u)*32);top:calc(var(--u)*9);display:flex;align-items:center;gap:6px;box-sizing:border-box;max-width:calc((230 - 35*var(--k))*var(--u));padding:3px 9px 3px 4px;border-radius:14px;background:#0a1020b8;white-space:nowrap;font-size:13px;font-weight:600;color:#fff}
+.spur .wer{position:absolute;right:calc(var(--u)*32);top:calc(var(--u)*4);display:flex;align-items:center;gap:6px;box-sizing:border-box;max-width:calc((230 - 35*var(--k))*var(--u));padding:3px 9px 3px 4px;border-radius:14px;background:#0a1020b8;white-space:nowrap;font-size:13px;font-weight:600;color:#fff}
 .spur:is(.k4,.k5,.k6,.k7) .wer{right:auto;left:calc(var(--u)*8);max-width:calc((35*var(--k) - 14)*var(--u))}
+/* Linien auf dem Rasen: eine je Feld, damit man die Schritte abzählen kann */
+.spur::after{content:"";position:absolute;inset:0 calc(var(--u)*30) 0 calc(var(--u)*122);background:repeating-linear-gradient(90deg,#0000 0 calc(var(--feld) - 2px),#ffffff80 0 var(--feld));-webkit-mask:linear-gradient(#0000 6%,#000 20% 88%,#0000);mask:linear-gradient(#0000 6%,#000 20% 88%,#0000)}
+.rest{position:absolute;right:calc(var(--u)*5);top:calc(var(--u)*37);box-sizing:border-box;width:calc(var(--u)*46);height:calc(var(--u)*50);display:grid;align-content:center;justify-items:center;border-radius:14px;background:#0a1020e0;box-shadow:inset 0 0 0 1.500px #e0ac3fb3,0 4px 10px #0008;color:#fff;font:600 12px/1 var(--font);transition:opacity .3s}
+.rest b{margin-top:2px;font:400 clamp(20px,calc(var(--u)*25),28px)/1 var(--plakat);color:#ffd45e}
+.k6 .rest{background:var(--gold);color:#2b1608}.k6 .rest b{color:#2b1608}
+.k7 .rest{opacity:0}
 .wer>.farbe{flex:none}
 .wer>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .spur .farbe svg{width:19px;height:19px;padding:2px}
