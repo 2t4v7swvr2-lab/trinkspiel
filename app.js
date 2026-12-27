@@ -13,7 +13,7 @@ const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
-  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
+  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
@@ -578,7 +578,7 @@ function games() {
   const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
   return `${poster('p-liar', 'luegner', 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
     on ? B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen') + B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
-      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${pyCard()}${hzCard()}${dzCard()}`;
+      : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${pyCard()}${hzCard()}${dzCard()}${poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', B('go', 'flipper', '', 'Spielen'))}`;
 }
 function pickWord() {
   let used = memo('deckel-woerter') || [], free = WOERTER.filter(w => !used.includes(w[0]));
@@ -1957,6 +1957,37 @@ async function pyPlay(what, b) {
 }
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('py')) return; pyLeave(); pyInfo = false; pyDrawn = ''; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
+// ---------- Flipper ----------
+// Das Spiel steht in flipper.js. Hier ist nur die Rangliste: Die Datenbank merkt sich den höchsten Score jeder Person (update-flipper.sql).
+// Ohne Netz bleibt der eigene Score auf dem Handy liegen und geht beim nächsten Mal raus.
+let fpList = [], fpFor = null, fpFail = '';
+const fpKeep = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };
+const fpOpen = () => S && memo('deckel-flipper')?.[S.me] || 0;       // noch nicht gemeldeter Score
+const fpKnown = () => { if (S && fpFor !== S.me) { fpFor = S.me; fpList = memo('deckel-flipper-liste')?.[S.me] || []; } return fpList; };
+const fpBest = () => fpKnown().find(x => x.id === S?.me)?.best || 0;
+const fpHold = n => { if (S && n > fpOpen()) fpKeep('deckel-flipper', n); };
+const fpPeople = () => {
+  const by = Object.fromEntries(fpKnown().map(x => [x.id, x.best])), own = fpOpen();
+  return (S?.players || []).map(p => ({ me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), points: p.id === S.me ? Math.max(by[p.id] || 0, own) : by[p.id] || 0 })).filter(p => p.points || p.me).sort((a, b) => b.points - a.points);
+};
+async function fpSync() {
+  if (!S || !token()) return;
+  const t = token(), me = S.me, own = fpOpen();
+  try {
+    const d = await api(...own ? ['flipper_score', { p_token: t, p_points: own }] : ['flipper', { p_token: t }]);
+    if (S?.me !== me) return;
+    fpFor = me; fpList = d; fpFail = ''; fpKeep('deckel-flipper-liste', d); if (own && fpOpen() <= own) fpKeep('deckel-flipper');
+  } catch (e) { if (S?.me === me) fpFail = `${say(e)}${fpOpen() ? ' Dein Score ist auf diesem Handy gemerkt.' : ''}`; }
+  FLIPPER.liste();
+}
+function fpPlay() {
+  fpFail = ''; open('', 'game fp', 'flipper');
+  $('.stack', sheet).append(FLIPPER.offen({ leute: fpPeople, best: fpBest, merken: fpHold, melden: n => { fpHold(n); fpSync(); }, netz: () => fpFail, zu: () => sheet.close() }));
+  FLIPPER.liste(); fpSync();
+}
+sheet.addEventListener('cancel', e => { if (sheet.classList.contains('fp') && !FLIPPER.zurueck()) e.preventDefault(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('fp')) return; FLIPPER.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
 // ---------- Getränk eintragen ----------
 let draft = null;
 // Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
@@ -2147,7 +2178,7 @@ async function saveKind(k) {
 function sorts(k) { if (!S) return; group(); (sheet.querySelector(`[data-do=rename][data-v="${k}"]`) || $('#sorten')).scrollIntoView({ block: k ? 'center' : 'start' }); }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
 const DO = {
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
@@ -2162,7 +2193,7 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),

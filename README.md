@@ -13,6 +13,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Spiel „Pferderennen“ (Tab „Spiele“): an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-pferde.sql`, auch in `schema.sql`). Regeln und Zeiten stehen doppelt: `raceOf()` in `app.js` und `horse_race` in der Datenbank müssen gleich bleiben.
 - Spiel „Würfelspiel“ (Tab „Spiele“): an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-wuerfel.sql`, auch in `schema.sql`). Beide Modi zeigen denselben Tisch (`wShow()` in `app.js`). Zählt nicht für Rangliste und Meilensteine.
 - Spiel „Bieramide“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bieramide.sql`, auch in `schema.sql`). Die Reihen stehen doppelt: `PYROW` in `app.js` und `pyra_row` in der Datenbank. Zählt nicht für Rangliste und Meilensteine.
+- Spiel „Flipper“ (Tab „Spiele“): allein am eigenen Handy, `flipper.js` und `flipper.css`. Die Datenbank merkt sich nur den höchsten Score jeder Person (`update-flipper.sql`, auch in `schema.sql`). Zählt nicht für Rangliste und Meilensteine.
 - Spiele-Rangliste (Tab „Rangliste“, Umschalter „Spiele“): Siege und Titel zählt die Datenbank mit Triggern (`update-siege.sql`, auch in `schema.sql`), Partien an einem Handy meldet die App nach dem Auflösen
 - Admin eines Spiels (jeder am eigenen Handy): wer als Erstes in der Lobby ist, danach der Nächste. Nur er startet und macht weiter, ab 3 Minuten Stillstand dürfen andere aushelfen (`AWAY` in `app.js`). Die Datenbank lässt das Aushelfen schon früher zu, die Grenze setzt die App. Tom kann jedes Spiel beenden.
 - Meilensteine und Abzeichen (Profil): Stufen und Zeichnungen in `abzeichen.js`, gezählt in der Datenbank (`update-meilensteine.sql`, auch in `schema.sql`)
@@ -23,6 +24,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `pferde-*.webp`: gerenderte Bilder fürs Pferderennen (Pferde, 8 Galoppbilder je Pferd, Rennbahn, Kranz, Chips). `pferde-bahn.webp` und die Maße `--u` in `spiele.css` gehören zusammen
 - `wuerfel-*.webp`: gerenderte Bilder fürs Würfelspiel. `wuerfel-voll.webp` liegt deckungsgleich auf `wuerfel-leer.webp`, die Lage der Gläser steht in `GLAS` (`app.js`)
 - `bieramide-*.webp`: gerenderte Bilder für Bieramide. `-voll` liegt deckungsgleich auf `-leer`, die Lage der Stufen steht in `pyLow`, `pyHalf` und `pyBack` (`app.js`)
+- `flipper-*.webp`: gerenderte Bilder für den Flipper. `flipper-lampen.webp` und `flipper-oben.webp` liegen deckungsgleich auf `flipper-tisch.webp`, alle Maße stehen in `TISCH` (`flipper.js`)
 - `glas.css`: Glas-Look der Knöpfe, wird nach den anderen Stilen geladen
 - `spiele.css`, `spielbilder.js`, `bild-*.svg`: Aussehen, Zeichnungen und Hintergründe der sechs Spiele. Welche Kulisse gilt, steht in `data-scene` am Blatt.
 - `schrift-special-elite.woff2`, `schrift-overpass.woff2`, `schrift-doto.woff2`: Schreibmaschine, Verkehrsschild und Busanzeige in den Spielen (freie Lizenzen in den `…-LIZENZ.txt` daneben)
@@ -31,4 +33,4 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.
 
-Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `abzeichen.js`, `toene.js`, `spiele.css`, `glas.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.
+Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `abzeichen.js`, `toene.js`, `flipper.js`, `flipper.css`, `spiele.css`, `glas.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.

@@ -2,7 +2,8 @@
 // Geräusche der Spiele, auf dem Handy selbst erzeugt (Web Audio), ohne Dateien und fremde Rechte.
 // Jede Funktion bekommt den AudioContext, den Ausgang und die Startzeit.
 const GERAEUSCH = (() => {
-  const noise = c => { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; return s; };
+  const puffer = new WeakMap();
+  const noise = c => { let b = puffer.get(c); if (!b) { b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; puffer.set(c, b); } const s = c.createBufferSource(); s.buffer = b; s.loop = true; return s; };
   const gain = (c, out) => { const g = c.createGain(); g.gain.value = 0; g.connect(out); return g; };
   // Lautstärke über die Zeit: [[Sekunde, Wert], …], beginnt und endet still
   const env = (g, t, pts) => { g.gain.setValueAtTime(0, t); for (const [s, v] of pts) g.gain.linearRampToValueAtTime(v, t + s); };
@@ -75,10 +76,29 @@ const GERAEUSCH = (() => {
       const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1700; f.connect(out);
       for (const [d, l] of [[0, .16], [.26, .5]]) for (const h of [311, 392]) tone(c, f, t + d, l, 'sawtooth', h, h, [[.02, .36], [l - .04, .36], [l, 0]]);
     },
+    // Flipper: jedes Teil klingt anders, kurz und trocken wie ein mechanischer Automat
+    flip(c, out, t) { hiss(c, out, t, .05, 'lowpass', 1500, .8, [[.002, .55], [.04, 0]]); tone(c, out, t, .07, 'triangle', 210, 90, [[.002, .5], [.06, 0]]); },
+    flipkappe(c, out, t) { const h = [880, 988, 1175][Math.floor(Math.random() * 3)]; tone(c, out, t, .4, 'sine', h, h, [[.002, .3], [.38, 0]]); tone(c, out, t, .18, 'sine', h * 2.76, h * 2.76, [[.002, .12], [.16, 0]]); tone(c, out, t, .08, 'triangle', 170, 70, [[.002, .6], [.07, 0]]); },
+    flipschleuder(c, out, t) { tone(c, out, t, .1, 'square', 320, 110, [[.002, .16], [.09, 0]]); hiss(c, out, t, .06, 'bandpass', 1100, 1, [[.002, .5], [.05, 0]]); },
+    flipklack(c, out, t) { tone(c, out, t, .035, 'triangle', 1500, 700, [[.001, .16], [.03, 0]]); hiss(c, out, t, .03, 'bandpass', 2600, 1.5, [[.001, .14], [.025, 0]]); },
+    flipdreh(c, out, t) { tone(c, out, t, .03, 'square', 1250, 900, [[.001, .07], [.025, 0]]); },
+    flipziel(c, out, t) { for (const [d, h] of [[0, 784], [.06, 1175]]) tone(c, out, t + d, .22, 'triangle', h, h, [[.003, .32], [.2, 0]]); hiss(c, out, t, .04, 'lowpass', 1800, .8, [[.002, .5], [.035, 0]]); },
+    flipgasse(c, out, t) { tone(c, out, t, .25, 'sine', 1319, 1319, [[.003, .25], [.23, 0]]); },
+    flipmal(c, out, t) { [659, 784, 988, 1319].forEach((h, i) => tone(c, out, t + i * .07, .2, 'triangle', h, h, [[.004, .32], [.18, 0]])); },
+    flipschuss(c, out, t) { hiss(c, out, t, .3, 'bandpass', 700, 1, [[.004, .6], [.28, 0]]).frequency.exponentialRampToValueAtTime(2600, t + .28); tone(c, out, t, .12, 'sine', 190, 60, [[.003, .8], [.11, 0]]); },
+    flipfass(c, out, t) { tone(c, out, t, .3, 'sine', 160, 62, [[.004, .9], [.28, 0]]); for (let i = 0; i < 6; i++) tone(c, out, t + .15 + i * .09, .09, 'sine', 260 + i * 40, 430 + i * 60, [[.02, .3], [.08, 0]]); },
+    flipprost(c, out, t) { for (const h of [2093, 2637, 3520]) tone(c, out, t, .9, 'sine', h, h, [[.002, .16], [.88, 0]]); [523, 659, 784, 1047, 1319].forEach((h, i) => tone(c, out, t + .12 + i * .08, .3, 'triangle', h, h, [[.005, .34], [.28, 0]])); },
+    flipfreibier(c, out, t) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(out); for (const [d, h, l] of [[0, 523, .12], [.14, 523, .1], [.26, 659, .12], [.4, 784, .16], [.6, 659, .12], [.74, 1047, .7]]) for (const k of [1, 1.5]) tone(c, f, t + d, l, 'sawtooth', h * k, h * k, [[.012, .2], [l - .03, .15], [l, 0]]); hiss(c, out, t + .7, 1.3, 'highpass', 3600, .7, [[.05, .3], [1.25, 0]]); },
+    flipweg(c, out, t) { [440, 370, 311, 233].forEach((h, i) => tone(c, out, t + i * .13, .2, 'triangle', h, h * .96, [[.006, .4], [.18, 0]])); },
+    fliprampe(c, out, t) { const f = hiss(c, out, t, .8, 'bandpass', 600, 3, [[.05, .3], [.55, .22], [.78, 0]]); f.frequency.linearRampToValueAtTime(1700, t + .75); tone(c, out, t, .7, 'triangle', 240, 620, [[.04, .12], [.68, 0]]); },
+    flipkrug(c, out, t) { tone(c, out, t, .09, 'triangle', 520, 190, [[.002, .5], [.08, 0]]); hiss(c, out, t, .07, 'bandpass', 1700, 1, [[.002, .5], [.06, 0]]); tone(c, out, t + .02, .25, 'sine', 1760, 1740, [[.003, .14], [.23, 0]]); },
+    flipmission(c, out, t) { [[0, 392, .1], [.12, 392, .1], [.24, 587, .1], [.36, 784, .4]].forEach(([d, h, l]) => { tone(c, out, t + d, l, 'square', h, h, [[.006, .1], [l - .02, .07], [l, 0]]); tone(c, out, t + d, l, 'triangle', h / 2, h / 2, [[.006, .3], [l, 0]]); }); },
+    flipjackpot(c, out, t) { for (let i = 0; i < 6; i++) tone(c, out, t + i * .06, .16, 'triangle', [1047, 1319][i % 2], [1047, 1319][i % 2], [[.003, .36], [.15, 0]]); tone(c, out, t + .36, .6, 'sine', 2093, 2093, [[.003, .28], [.58, 0]]); tone(c, out, t, .2, 'sine', 140, 60, [[.003, .7], [.18, 0]]); },
+    flipende(c, out, t) { [[0, 392], [.18, 523], [.36, 659], [.54, 784], [.72, 1047]].forEach(([d, h]) => { tone(c, out, t + d, .5, 'triangle', h, h, [[.006, .3], [.48, 0]]); tone(c, out, t + d, .5, 'sine', h / 2, h / 2, [[.006, .25], [.48, 0]]); }); },
   };
 })();
 const TON = (() => {
-  let ctx = null, out = null, on = true, tapped = 0, last = 0;
+  let ctx = null, out = null, on = true, tapped = 0, last = 0; const zuletzt = {};
   try { on = localStorage['deckel-ton'] !== 'aus'; } catch {}
   // Handys geben Ton erst nach einem Tipp frei, auch wieder nach dem Sperren
   const wake = () => {
@@ -92,13 +112,13 @@ const TON = (() => {
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
     } catch { ctx = null; }
   };
-  for (const g of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(g, wake, { capture: true, passive: true });
+  for (const g of ['pointerup', 'touchend', 'pointerdown', 'touchstart', 'click', 'keydown']) document.addEventListener(g, wake, { capture: true, passive: true });
   return {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - last < 60) return;
-      last = Date.now();
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (name.startsWith('flip') ? zuletzt[name] || 0 : last) < 45) return;
+      zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },
   };
