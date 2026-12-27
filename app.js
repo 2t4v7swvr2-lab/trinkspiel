@@ -763,8 +763,13 @@ function busDrinks() {
   const why = {}; for (const x of list) { const k = x.from ? `von ${nameOf(x.from)}` : 'Unfall'; why[k] = (why[k] || 0) + x.s; }
   return `<div class="drink ${now.length ? '' : 'old'}" role="status"><b>${now.length ? 'Trink' : 'Eben für dich:'} ${sips(list.reduce((a, x) => a + x.s, 0))}</b><span>${Object.entries(why).map(([k, n]) => `${n} ${esc(k)}`).join(', ')}</span></div>`;
 }
-const busGive = () => { const me = busMe(), s = pyrRow(bus.shown);
-  return `<h3>Wem gibst du ${sips(s)}?${me.owes > 1 ? ` <span class="dim">(noch ${me.owes}-mal)</span>` : ''}</h3><div class="who-list">${bus.players.filter(p => !p.gone && p.id !== S.me).map(p => `<button data-do="bus" data-v="give" data-n="${esc(p.id)}">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></button>`).join('')}</div>`; };
+// Verteilen: Jeder Tipp auf eine Person gibt ihr einen Schluck, abgeschickt wird erst, wenn alle weg sind
+let busSplit = { step: -1, n: {} };
+const busShare = () => { if (busSplit.step !== bus.step) busSplit = { step: bus.step, n: {} }; for (const id in busSplit.n) if (!bus.players.some(p => p.id === id && !p.gone)) delete busSplit.n[id]; return busSplit.n; };
+const busLeft = () => busMe().owes - Object.values(busShare()).reduce((a, x) => a + x, 0);
+const busGive = () => { const n = busShare(), left = busLeft(), any = left < busMe().owes;
+  return `<h3>${left ? `Wem gibst du ${!any ? sips(left) : left === 1 ? 'den letzten Schluck' : `die letzten ${left} Schlucke`}?` : 'Alles verteilt'}</h3><div class="who-list">${bus.players.filter(p => !p.gone && p.id !== S.me).map(p => `<button data-do="bus" data-v="add" data-n="${esc(p.id)}" aria-label="${esc(nameOf(p.id))}, ${sips(n[p.id] || 0)}">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span>${n[p.id] ? `<em>${n[p.id]}</em>` : ''}</button>`).join('')}</div>
+    <div class="teilen"><button class="alt" data-do="bus" data-v="undo" ${any ? '' : 'disabled'}>Zurück</button><button class="go" data-do="bus" data-v="give" ${left ? 'disabled' : ''}>Verteilen</button></div>`; };
 // Die Fahrt hat vier Haltestellen, n davon sind geschafft
 const STOPS = ['Farbe', 'Höher, tiefer', 'Innen, außen', 'Symbol'];
 const route = n => `<ol class="route s${n}">${STOPS.map((t, i) => `<li class="${i < n ? 'da' : i === n ? 'hier' : ''}" ${i === n ? 'aria-current="step"' : ''}><i>H</i>${t}</li>`).join('')}</ol>`;
@@ -772,17 +777,22 @@ const HAVE = ['die 7', 'die 8', 'die 9', 'die 10', 'den Buben', 'die Dame', 'den
 const riders = () => bus.players.filter(p => !p.gone && p.id !== bus.driver).map(p => disc(who1(p.id)));
 const who1 = id => S.players.find(p => p.id === id) || { id, name: 'Jemand' };
 const names = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a.at(-1)}`;
-// Weiter geht es, wenn alle fertig sind. Hängt jemand 20 Sekunden, dürfen die anderen ohne ihn weiter.
+// Weiter geht es, wenn niemand mehr verteilt. Kurz nach dem Aufdecken ist der Knopf gesperrt, damit alle Zeit zum Legen haben.
+// Wer eine passende Karte behält, wird nicht verraten: Darauf wartet das Spiel nie.
+const THINK = 5000;
+let busThink;
 function busNext(text) {
   const open = bus.players.filter(p => !p.gone && p.owes > 0), idle = busSlow(), lead = busLead();
   if (!busMe()) return '';
-  if (open.length) { const n = names((open.length > 3 ? open.slice(0, 2) : open).map(p => p.id === S.me ? 'dich' : esc(nameOf(p.id))).concat(open.length > 3 ? [`${open.length - 2} andere`] : []));
-    return `<p class="dim center">Wartet auf ${n}</p>${idle && lead && !open.some(p => p.id === S.me) ? `<button class="alt" data-do="bus" data-v="next">Ohne Warten weiter</button>` : ''}`; }
-  return lead ? `<button class="go" data-do="bus" data-v="next">${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
+  if (open.length) { const n = names((open.length > 3 ? open.slice(0, 2) : open).map(p => p.id === S.me ? 'du' : esc(nameOf(p.id))).concat(open.length > 3 ? [`${open.length - 2} andere`] : []));
+    return `<p class="dim center">${open.length === 1 && open[0].id === S.me ? 'Die anderen warten auf dich' : `${n} ${open.length > 1 ? 'verteilen' : 'verteilt'} noch`}</p>${idle && lead && !open.some(p => p.id === S.me) ? `<button class="alt" data-do="bus" data-v="next">Ohne Warten weiter</button>` : ''}`; }
+  const wait = THINK - (Date.now() - busStepAt); clearTimeout(busThink);
+  if (lead && wait > 0) busThink = setTimeout(() => busOpen && bus?.phase === 'pyramide' && busShow(), wait + 30);
+  return lead ? `<button class="go" data-do="bus" data-v="next" ${wait > 0 ? 'disabled' : ''}>${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
 }
 const busRules = `<details><summary>So geht’s</summary><ol>
-  <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke: unten 1, ganz oben 5.</li>
-  <li><b>Busfahren:</b> Wer die meisten Karten übrig hat, fährt. Erst Rot oder Schwarz, dann höher oder tiefer, dann innerhalb oder außerhalb, zum Schluss das Symbol. Bei jedem Fehler 1 Schluck trinken und von vorne. Gleicher Wert zählt als falsch.</li></ol>
+  <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, darf ihn legen und Schlucke verteilen, auch auf mehrere Leute: unten 1, ganz oben 5. Du kannst die Karte auch behalten und hoffen, dass der Wert weiter oben noch mal kommt.</li>
+  <li><b>Busfahren:</b> Wer die meisten Karten übrig hat, fährt. Erst Rot oder Schwarz, dann höher oder tiefer, dann innerhalb oder außerhalb, zum Schluss das Symbol. Bei jedem Fehler 1 Schluck trinken und von vorne. Kommt der gleiche Wert, zählt jede Antwort als richtig.</li></ol>
   <p>Gespielt wird mit 7 bis Ass. Ab 5 Leuten kommen zwei Kartenspiele zusammen. Es geht auch ohne Alkohol.</p></details>`;
 // Die vier Fragen: Überschrift und Knöpfe. h sind die offenen Karten.
 function busAsk(r, h) {
@@ -804,10 +814,11 @@ const BUSVIEW = {
   pyramide() {
     const me = busMe(), c = bus.pyr[bus.shown - 1], row = pyrRow(bus.shown), hit = x => x % 8 === c % 8, gave = bus.log.filter(x => x.k === bus.step && x.from);
     const rows = [1, 2, 3, 4, 5].map(n => { const k = 6 - n, i = [15, 14, 12, 9, 5][n - 1]; return Array.from({ length: n }, (_, j) => card(bus.pyr[i - n + j], i - n + j === bus.shown - 1 ? 'now new' : '')).join('') + `<i class="${k === row ? 'jetzt' : ''}">${k}</i>`; });
-    const mine = me?.owes ? bus.hand.find(hit) : null;
+    const fit = me ? bus.hand.filter(hit) : [], mine = fit[0];
     return `<p class="led">Karte ${bus.shown} von 15</p><div class="pyr">${rows.map(r => `<div>${r}</div>`).join('')}</div>
-      <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? `Verteile ${sips(row)}` : `${sips(row)} je passende Karte`}</small></span></h2>
+      <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? 'Legen oder behalten?' : `${sips(row)} je passende Karte`}</small></span></h2>
       ${busDrinks()}${me?.owes ? busGive() : ''}
+      ${fit.length ? `<button class="${me.owes ? 'alt' : 'go'} legen" data-do="bus" data-v="lay">${me.owes || fit.length > 1 ? 'Eine Karte' : 'Karte'} legen, ${sips(row)} verteilen</button>` : ''}
       ${me ? bus.hand.length ? `<div class="meine"><h3>Deine Karten</h3><div class="hand">${bus.hand.map(x => card(x, hit(x) ? 'hit' : '')).join('')}</div></div>` : '<p class="dim center">Du hast alle Karten abgelegt!</p>' : '<p class="dim center">Du schaust zu.</p>'}
       <div class="weiter">${busNext(bus.shown < 15 ? 'Nächste Karte aufdecken' : 'Wer fährt Bus?')}</div>
       ${gave.length ? `<div class="list">${gave.map(x => `<div class="row"><span>${esc(nameOf(x.from))} gibt ${esc(nameOf(x.to))}</span><b>${sips(x.s)}</b></div>`).join('')}</div>` : ''}
@@ -836,10 +847,10 @@ const BUSVIEW = {
 };
 function showBus() {
   const y = sheet.scrollTop, key = `${bus.phase}|${bus.step}`, live = busMe() && !['aus', 'ende'].includes(bus.phase), stop = !['aus', 'ende'].includes(bus.phase) && (S.admin || bus.host === S.me);
-  const same = busDrawn === `${key}|${bus.v}`, top = !busDrawn.startsWith(`${key}|`); busOpen = true; busIdle = busSlow(); busDrawn = `${key}|${bus.v}`;
+  const same = busDrawn === `${key}|${bus.v}`, top = !busDrawn.startsWith(`${key}|`); busOpen = true; if (top) busStepAt = Date.now(); busIdle = busSlow(); busDrawn = `${key}|${bus.v}`;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${BUSVIEW[bus.phase]()}<p class="err" id="bus-err" role="alert"></p><p class="err" id="bus-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
     ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="bus" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="bus" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}`, `game bus${same ? ' still' : ''}`, bus.phase !== 'bus' ? 'stadt' : bus.crash ? 'panne' : bus.fails || bus.line.length ? 'strasse' : 'stadt');
-  busOpen = true; if (top) busStepAt = Date.now(); else sheet.scrollTop = y;
+  busOpen = true; if (!top) sheet.scrollTop = y;
 }
 async function busPlay(what, b) {
   const arg = b?.dataset.n;
@@ -852,7 +863,13 @@ async function busPlay(what, b) {
   }
   if ((what === 'open' || what === 'join') && !busOpen) { b.disabled = true; if (await busDo(what)) { busDrawn = ''; showBus(); } else { busOff = 0; busPoll(); render(); } return; }
   if ((what === 'next' || what === 'drive') && Date.now() - busStepAt < 500) return;      // ein Doppeltipp darf nicht gleich zwei Karten aufdecken
+  if (what === 'add' || what === 'undo') {
+    if (!busMe()?.owes) return;
+    const n = busShare(); if (what === 'undo') busSplit.n = {}; else if (busLeft() > 0) n[arg] = (n[arg] || 0) + 1;
+    return showBus();
+  }
   const was = bus.phase;
+  if (what === 'give') { if (await busDo(what, JSON.stringify(busShare()))) { busSplit.n = {}; if (busMe()?.owes) showBus(); } return; }
   if (await busDo(what, arg) && was === 'bus' && bus.phase === 'ende' && busMe() && !calm()) confetti(sheet);
 }
 sheet.addEventListener('close', () => { if (!busOpen && !sheet.classList.contains('bus')) return; busOpen = false; busDrawn = ''; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
