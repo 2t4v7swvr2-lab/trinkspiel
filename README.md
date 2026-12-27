@@ -24,7 +24,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `pferde-*.webp`: gerenderte Bilder fürs Pferderennen (Pferde, 8 Galoppbilder je Pferd, Rennbahn, Kranz, Chips). `pferde-bahn.webp` und die Maße `--u` in `spiele.css` gehören zusammen
 - `wuerfel-*.webp`: gerenderte Bilder fürs Würfelspiel. `wuerfel-voll.webp` liegt deckungsgleich auf `wuerfel-leer.webp`, die Lage der Gläser steht in `GLAS` (`app.js`)
 - `bieramide-*.webp`: gerenderte Bilder für Bieramide. `-voll` liegt deckungsgleich auf `-leer`, die Lage der Stufen steht in `pyLow`, `pyHalf` und `pyBack` (`app.js`)
-- `flipper-*.webp`: gerenderte Bilder für den Flipper. `flipper-lampen.webp` und `flipper-oben.webp` liegen deckungsgleich auf `flipper-tisch.webp`, alle Maße stehen in `TISCH` (`flipper.js`)
+- `flipper-*.webp`: gerenderte Bilder für den Flipper. `flipper-lampen.webp` und `flipper-oben.webp` liegen deckungsgleich auf `flipper-tisch.webp`, alle Maße stehen in `TISCH` (`flipper.js`). Beim Austauschen auch das `?v=` hinter den Bildnamen in `flipper.js` erhöhen
 - `glas.css`: Glas-Look der Knöpfe, wird nach den anderen Stilen geladen
 - `spiele.css`, `spielbilder.js`, `bild-*.svg`: Aussehen, Zeichnungen und Hintergründe der sechs Spiele. Welche Kulisse gilt, steht in `data-scene` am Blatt.
 - `schrift-special-elite.woff2`, `schrift-overpass.woff2`, `schrift-doto.woff2`: Schreibmaschine, Verkehrsschild und Busanzeige in den Spielen (freie Lizenzen in den `…-LIZENZ.txt` daneben)

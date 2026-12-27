@@ -8,7 +8,7 @@ dialog.fp :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0}#fp button:focu
 #fp .alt{display:block;width:100%;min-height:52px;margin-top:18px;border-radius:26px;font-weight:600;background:#1c1030b0;box-shadow:inset 0 0 0 1px #ffffff2e}
 #fp .gold{display:block;width:100%;min-height:58px;border-radius:29px;font-weight:700;font-size:18px;color:#3a1602;background:linear-gradient(#ffe07a,#f5a51d);box-shadow:0 4px 0 #a85a08,0 10px 22px #0008,inset 0 1px 0 #fff8}
 #fp .gold:active{transform:translateY(3px);box-shadow:0 1px 0 #a85a08}
-#fp-halle{padding:0 18px calc(34px + var(--sb));background:radial-gradient(120% 60% at 50% 30%,#7c1230,#2a0a35 60%,#10061f)}
+#fp-halle{padding:0 18px calc(34px + var(--sb));background:radial-gradient(120% 60% at 50% 30%,#5a1258,#1c0d48 55%,#080720)}
 #fp-halle .kopf{display:block;width:calc(100% + 36px);max-width:none;height:calc(236px + var(--st));margin:0 -18px -62px;object-fit:cover;object-position:72% 40%;-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}
 #fp-halle h2{position:relative;font:400 46px/1.05 var(--plakat);text-align:center;color:#fff3d9;text-shadow:0 3px 0 #5a0a1c,0 6px 18px #000a}
 #fp-halle h3{font:400 23px/1.1 var(--plakat);color:#fff3d9;margin:30px 0 12px}
@@ -24,13 +24,13 @@ dialog.fp :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0}#fp button:focu
 #fp-liste span:last-child{font:900 23px/1 Anzeige,monospace;color:#ffb52e;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#fp-liste .ich span:last-child{color:#ffe28a}
 #fp-liste .ich .leer{font:500 15px/1.2 -apple-system,system-ui,sans-serif;color:#f3d5da;letter-spacing:0}
 #fp-regeln{list-style:none;display:grid;gap:12px;color:#f0dbe0}#fp-regeln b{color:#ffd45e;font-weight:700}
-#fp-spiel{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#1a0612,#5c0c1e 30%,#5c0c1e)}
+#fp-spiel{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#0a0410,#1c0a08 12%,#3a160b 40%,#2a0f08)}
 #fp-spiel header{display:block;margin:0;flex:none;width:100%;padding:calc(6px + var(--st)) 116px 6px 10px}
-#fp-dmd{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;height:58px;padding:6px 8px 0 12px;border-radius:12px;overflow:hidden;background:radial-gradient(#ff8a0014 1px,#0000 1.3px) 0 0/4px 4px,#0d0403;box-shadow:inset 0 0 0 2px #3c1a14,inset 0 2px 10px #000,0 1px 0 #ffffff20;color:#ff9d1e;white-space:nowrap}
+#fp-dmd{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;height:58px;padding:6px 8px 0 12px;border-radius:12px;overflow:hidden;background:radial-gradient(#ff8a0014 1px,#0000 1.3px) 0 0/4px 4px,#0a0308;box-shadow:inset 0 0 0 1.5px #ff3f9e90,inset 0 0 12px #ff2f8a40,0 0 14px #ff2f8a50;color:#ff9d1e;white-space:nowrap}
 #fp-punkte{display:block;font:900 31px/1 Anzeige,monospace;letter-spacing:-.03em;text-shadow:0 0 10px #ff7a00c0;font-variant-numeric:tabular-nums}
 #fp-zeile{display:block;margin-top:2px;font-size:13px;font-weight:600;line-height:1.2;color:#ffc27a;overflow:hidden;text-overflow:ellipsis}
 #fp-tisch{position:relative;flex:none}#fp-platte,#fp-bild{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#fp-ruf{position:absolute;left:8px;right:8px;top:40%;text-align:center;pointer-events:none;font:400 clamp(32px,12vw,54px)/1 var(--plakat);color:#fff3d9;-webkit-text-stroke:7px #6d0a1c;paint-order:stroke fill;text-shadow:0 7px 16px #000b}
+#fp-ruf{position:absolute;left:8px;right:8px;top:40%;text-align:center;pointer-events:none;font:400 clamp(32px,12vw,54px)/1 var(--plakat);color:#fff3d9;-webkit-text-stroke:7px #3d0a4a;paint-order:stroke fill;text-shadow:0 7px 16px #000b}
 #fp-ruf small{display:block;margin-top:8px;font-size:.45em;-webkit-text-stroke-width:5px;color:#ffd45e}
 #fp-ruf.an{animation:fp-ruf 1.9s both}@keyframes fp-ruf{0%{opacity:0;transform:scale(.3) rotate(-9deg)}14%{opacity:1;transform:scale(1.12) rotate(-4deg)}22%,80%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.06) translateY(-26px) rotate(-4deg)}}
 #fp-tipp{position:absolute;left:50%;top:72%;translate:-50% 0;padding:9px 16px;border-radius:20px;background:#0b0418d9;font-weight:600;font-size:15px;text-align:center;white-space:nowrap;pointer-events:none;transition:opacity .25s}#fp-tipp:empty{opacity:0}
@@ -40,3 +40,4 @@ dialog.fp :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0}#fp button:focu
 #fp-tour{list-style:none;display:grid;gap:8px}#fp-tour li{padding:11px 16px;border-radius:18px;background:#0b0418a6;box-shadow:inset 0 0 0 1px #ffffff14}#fp-tour b{display:block;color:#d9b0ff}#fp-tour span{color:#f0dbe0;font-size:15px}
 #fp-ruf small{text-wrap:balance}#fp-ruf.kurz{top:47%;font-size:clamp(24px,8.500vw,38px);-webkit-text-stroke-width:5px;animation-duration:1.4s}#fp-ruf.kurz small{font-size:.55em;margin-top:5px;-webkit-text-stroke-width:4px}
 @media(max-width:360px){#fp-punktbild{display:none}#fp-dmd{padding-right:10px}#fp-zeile{font-size:12px}#fp-liste li{grid-template-columns:20px 44px 1fr auto;gap:8px;padding:7px 12px 7px 10px}#fp-liste .kap{width:44px;height:44px}#fp-liste .kap .disc{left:7px;top:7px;width:30px;height:30px}#fp-liste span:last-child{font-size:18px}}
+#fp-ruf.lang{font-size:clamp(26px,9.6vw,44px)}#fp-ruf.lang small{font-size:.5em}
