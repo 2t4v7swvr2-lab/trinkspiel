@@ -818,7 +818,7 @@ const BUSVIEW = {
     return `<p class="led">Karte ${bus.shown} von 15</p><div class="pyr">${rows.map(r => `<div>${r}</div>`).join('')}</div>
       <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? 'Legen oder behalten?' : `${sips(row)} je passende Karte`}</small></span></h2>
       ${busDrinks()}${me?.owes ? busGive() : ''}
-      ${fit.length ? `<button class="${me.owes ? 'alt' : 'go'} legen" data-do="bus" data-v="lay">${me.owes || fit.length > 1 ? 'Eine Karte' : 'Karte'} legen, ${sips(row)} verteilen</button>` : ''}
+      ${fit.length ? `<button class="${me.owes ? 'alt' : 'go'} legen" data-do="bus" data-v="lay">${me.owes ? 'Noch eine' : 'Karte'} legen: ${sips(row)}</button>` : ''}
       ${me ? bus.hand.length ? `<div class="meine"><h3>Deine Karten</h3><div class="hand">${bus.hand.map(x => card(x, hit(x) ? 'hit' : '')).join('')}</div></div>` : '<p class="dim center">Du hast alle Karten abgelegt!</p>' : '<p class="dim center">Du schaust zu.</p>'}
       <div class="weiter">${busNext(bus.shown < 15 ? 'Nächste Karte aufdecken' : 'Wer fährt Bus?')}</div>
       ${gave.length ? `<div class="list">${gave.map(x => `<div class="row"><span>${esc(nameOf(x.from))} gibt ${esc(nameOf(x.to))}</span><b>${sips(x.s)}</b></div>`).join('')}</div>` : ''}
