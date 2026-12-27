@@ -573,8 +573,8 @@ const mugs = (name, mark, admin) => `<span class="mug">${mug(name)}${mark ? `<i>
 const poster = (cls, art, title, facts, live, buttons) => `<section class="gamecard stack ${cls}">${art}<h2>${title}</h2><p class="${live ? 'live' : 'facts'}">${live || facts}</p>${buttons}</section>`;
 const doing = (host, n, lobby) => lobby ? `${esc(host)} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`;
 function games() {
-  const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`, face = S.players.find(p => p.id !== S.me) || S.players[0];
-  return `${poster('p-liar', `<div class="art"><span class="polaroid">${disc(face)}</span>${MASK}</div>`, 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
+  const on = lgOn(), mine = on && lgMe(), n = on ? lgIn().length : 0, lobby = on && lg.phase === 'lobby', B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
+  return `${poster('p-liar', `<div class="art"><span class="polaroid">${SUSPECT}</span>${MASK}</div>`, 'Finde den Lügner', 'Ab 3 Leuten', on && doing(nameOf(lg.host), n, lobby),
     on ? B('go', 'liar', mine || !lobby ? 'show' : 'join', mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen') + B('link', 'game', running() ? 'resume' : 'setup', running() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
       : running() ? B('go', 'game', 'resume', 'Weiterspielen') + B('link', 'liar', 'choose', 'Neues Spiel') : B('go', 'liar', 'choose', 'Spielen'))}${cdCard()}${busCard()}${hzCard()}`;
 }
@@ -785,8 +785,8 @@ async function busDo(what, arg) {
   return true;
 }
 function busCard() {
-  const on = busOn(), mine = on && busMe(), n = on ? bus.players.filter(p => !p.gone).length : 0, lobby = on && bus.phase === 'lobby', face = who1(on ? bus.driver || bus.host : S.me);
-  return poster('p-bus', `<div class="art">${busFront(disc(face), [], '')}</div>`, 'Bus&shy;fahrer', '3 bis 12 Leute, jeder am eigenen Handy', on && doing(nameOf(bus.host), n, lobby),
+  const on = busOn(), mine = on && busMe(), n = on ? bus.players.filter(p => !p.gone).length : 0, lobby = on && bus.phase === 'lobby';
+  return poster('p-bus', `<div class="art">${busFront(DRIVER, [], '')}</div>`, 'Bus&shy;fahrer', '3 bis 12 Leute, jeder am eigenen Handy', on && doing(nameOf(bus.host), n, lobby),
     `<button class="go" data-do="bus" data-v="${on && (mine || !lobby) ? 'show' : on ? 'join' : 'open'}">${!on ? 'Spielen' : mine ? 'Weiterspielen' : lobby ? 'Mitspielen' : 'Zuschauen'}</button>`);
 }
 // Wer trinkt gerade? Nach dem Weiter bleibt der letzte Stand noch eine Runde stehen.
@@ -1419,7 +1419,7 @@ function hzChoose() {
 }
 function hzCard() {
   const on = hzOn(), mine = on && hzMe(), n = on ? hzIn().length : 0, B = (cls, act, v, t) => `<button class="${cls}" data-do="${act}" data-v="${v}">${t}</button>`;
-  return poster('p-pferd', `<div class="art">${horse(2, hSign(2), disc(who1(S.me)))}</div>`, 'Pferde&shy;rennen', 'Ab 2 Leuten', on && doing(nameOf(hz.host), n, hz.phase === 'wetten'),
+  return poster('p-pferd', `<div class="art">${horse(2, hSign(2), JOCKEY)}</div>`, 'Pferde&shy;rennen', 'Ab 2 Leuten', on && doing(nameOf(hz.host), n, hz.phase === 'wetten'),
     on ? B('go', 'pferd', mine ? 'show' : 'join', mine ? 'Weiterspielen' : 'Mitspielen') + B('link', 'ritt', rdOn() ? 'show' : 'setup', rdOn() ? 'An diesem Handy weiterspielen' : 'An einem Handy spielen')
       : rdOn() ? B('go', 'ritt', 'show', 'Weiterspielen') + B('link', 'pferd', 'choose', 'Neues Spiel') : B('go', 'pferd', 'choose', 'Spielen'));
 }
