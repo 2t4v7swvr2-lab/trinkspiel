@@ -140,10 +140,14 @@ dialog.game .stempel{justify-self:start;max-width:calc(100% - 106px);margin:6px 
 .bank::before,.bank::after{content:"";position:absolute;bottom:-17px;width:44px;height:44px;border-radius:50%;background:radial-gradient(#d5d8e0 0 9px,#111 10px)}
 .bank::before{left:14%}.bank::after{right:14%}
 .bank>div{background:#2f4a7a;box-shadow:inset 0 0 0 4px #101426;border-radius:12px}
-.pyr div{grid-auto-columns:min(11.8vw,5.900dvh,54px)}
+/* Jede zweite Karte liegt quer. --k ist die Breite einer Karte, die unterste Reihe ist 5,8 davon breit */
+.pyr{--k:min(14vw,5.900dvh,54px)}
+.platz{position:relative;width:var(--k);height:calc(var(--k)*1.4)}
+.platz.quer{width:calc(var(--k)*1.4);height:var(--k)}
+.platz .card{position:absolute;left:50%;top:50%;translate:-50% -50%;width:var(--k)}
+.platz.quer .card{rotate:90deg}
 .pyr .card b{font-size:clamp(15px,4.700vw,20px)}
-.pyr i{position:absolute;left:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:40px;height:40px;padding-top:3px;border:5px solid #d6111e;border-radius:50%;background:#fff;color:#111;font:900 19px/1 var(--schild)}
-.pyr i.jetzt{box-shadow:0 0 0 4px #ffd60a}
+.pyr i{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:calc(var(--k)*.62);height:calc(var(--k)*.62);padding-top:2px;border:3px solid #d6111e;border-radius:50%;background:#fff;color:#111;font:900 clamp(12px,calc(var(--k)*.32),17px)/1 var(--schild)}
 .bus .card.back{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 70' preserveAspectRatio='none'%3E%3Crect width='50' height='70' rx='6.500' fill='%23fff3d9'/%3E%3Crect x='3.500' y='3.500' width='43' height='63' rx='4' fill='%23c8321f'/%3E%3Ccircle cx='25' cy='35' r='14' fill='none' stroke='%23fff3d9' stroke-width='2.500'/%3E%3Cpath d='M19 28v14M23 28v14M27 28v14M31 28v14M16 40l18-10' stroke='%23fff3d9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100%;box-shadow:0 4px 8px #0006}
 dialog.game .schild{display:flex;align-items:center;gap:14px;margin-top:4px;padding:8px 14px;border:4px solid #111;border-radius:12px;background:#fc0;color:#111;font:900 clamp(20px,6.200vw,25px)/1.1 var(--schild)}
 .schild .card{flex:none;width:52px;margin:-16px 0 -4px;rotate:-7deg;border-radius:8px;gap:1px}

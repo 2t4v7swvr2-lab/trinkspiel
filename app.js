@@ -712,7 +712,8 @@ const PATIENCE = 20;                      // so lange wartet das Spiel auf jeman
 const AWAY = 180, late = (age, wait) => age > Math.max(AWAY, wait) ? 2 : age > wait ? 1 : 0;
 const chief = on => on ? '<small class="chef">Admin</small>' : '';
 const chiefNote = on => on ? '<p class="small dim center">Du bist Admin: Du startest, machst weiter und kannst das Spiel jederzeit beenden.</p>' : '';
-const pyrRow = n => n <= 5 ? 1 : n <= 9 ? 2 : n <= 12 ? 3 : n <= 14 ? 4 : 5;
+// Schlucke je Karte der Pyramide, von unten nach oben. Jede zweite Karte einer Reihe liegt quer und zählt doppelt, siehe bus_row in update-bus.sql
+const PYR = [[1, 2, 1, 2, 1], [2, 4, 2, 4], [3, 6, 3], [4, 8], [5]], pyrSips = n => PYR.flat()[n - 1];
 let bus = null, busFor = '', busAt = 0, busOff = 0, busBusy = false, busOpen = false, busIdle = 0, busDrawn = '', busStepAt = 0;
 const busAge = () => bus.age + (Date.now() - busAt) / 1000;
 const busSlow = () => late(busAge(), PATIENCE), busLead = () => bus.host === S.me || busSlow() > 1;
@@ -763,7 +764,7 @@ function busDrinks() {
   const why = {}; for (const x of list) { const k = x.from ? `von ${nameOf(x.from)}` : 'Unfall'; why[k] = (why[k] || 0) + x.s; }
   return `<div class="drink ${now.length ? '' : 'old'}" role="status"><b>${now.length ? 'Trink' : 'Eben für dich:'} ${sips(list.reduce((a, x) => a + x.s, 0))}</b><span>${Object.entries(why).map(([k, n]) => `${n} ${esc(k)}`).join(', ')}</span></div>`;
 }
-const busGive = () => { const me = busMe(), s = pyrRow(bus.shown);
+const busGive = () => { const me = busMe(), s = pyrSips(bus.shown);
   return `<h3>Wem gibst du ${sips(s)}?${me.owes > 1 ? ` <span class="dim">(noch ${me.owes}-mal)</span>` : ''}</h3><div class="who-list">${bus.players.filter(p => !p.gone && p.id !== S.me).map(p => `<button data-do="bus" data-v="give" data-n="${esc(p.id)}">${disc(who1(p.id))}<span>${esc(nameOf(p.id))}</span></button>`).join('')}</div>`; };
 // Die Fahrt hat vier Haltestellen, n davon sind geschafft
 const STOPS = ['Farbe', 'Höher, tiefer', 'Innen, außen', 'Symbol'];
@@ -781,7 +782,7 @@ function busNext(text) {
   return lead ? `<button class="go" data-do="bus" data-v="next">${text}</button>` : `<p class="dim center">${esc(nameOf(bus.host))} macht gleich weiter.</p>`;
 }
 const busRules = `<details><summary>So geht’s</summary><ol>
-  <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke: unten 1, ganz oben 5.</li>
+  <li><b>Pyramide:</b> Jeder bekommt 4 zufällige Karten, dann werden 15 Karten aufgedeckt. Wer denselben Wert hat, legt ihn ab und verteilt Schlucke. Hochkant zählt je Reihe 1, 2, 3, 4 und ganz oben 5. Quer zählt doppelt: 2, 4, 6 und 8.</li>
   <li><b>Busfahren:</b> Wer die meisten Karten übrig hat, fährt. Erst Rot oder Schwarz, dann höher oder tiefer, dann innerhalb oder außerhalb, zum Schluss das Symbol. Bei jedem Fehler 1 Schluck trinken und von vorne. Gleicher Wert zählt als falsch.</li></ol>
   <p>Gespielt wird mit 7 bis Ass. Ab 5 Leuten kommen zwei Kartenspiele zusammen. Es geht auch ohne Alkohol.</p></details>`;
 // Die vier Fragen: Überschrift und Knöpfe. h sind die offenen Karten.
@@ -802,11 +803,12 @@ const BUSVIEW = {
         : lead ? `<button class="go" data-do="bus" data-v="start">Mit ${n} Leuten starten</button>` : `<p class="dim center">${esc(nameOf(bus.host))} ist Admin und startet das Spiel.</p>`}${chiefNote(me && bus.host === S.me)}`;
   },
   pyramide() {
-    const me = busMe(), c = bus.pyr[bus.shown - 1], row = pyrRow(bus.shown), hit = x => x % 8 === c % 8, gave = bus.log.filter(x => x.k === bus.step && x.from);
-    const rows = [1, 2, 3, 4, 5].map(n => { const k = 6 - n, i = [15, 14, 12, 9, 5][n - 1]; return Array.from({ length: n }, (_, j) => card(bus.pyr[i - n + j], i - n + j === bus.shown - 1 ? 'now new' : '')).join('') + `<i class="${k === row ? 'jetzt' : ''}">${k}</i>`; });
+    const me = busMe(), c = bus.pyr[bus.shown - 1], worth = pyrSips(bus.shown), hit = x => x % 8 === c % 8, gave = bus.log.filter(x => x.k === bus.step && x.from);
+    let i = 0;
+    const rows = PYR.map(r => r.map((s, j) => { const x = bus.pyr[i], now = ++i === bus.shown; return `<span class="platz ${j % 2 ? 'quer' : ''}">${card(x, now ? 'now new' : '')}${x == null ? `<i aria-label="${sips(s)}">${s}</i>` : ''}</span>`; }).join('')).reverse();
     const mine = me?.owes ? bus.hand.find(hit) : null;
     return `<p class="led">Karte ${bus.shown} von 15</p><div class="pyr">${rows.map(r => `<div>${r}</div>`).join('')}</div>
-      <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? `Verteile ${sips(row)}` : `${sips(row)} je passende Karte`}</small></span></h2>
+      <h2 class="schild">${card(mine ?? c, 'new')}<span>${mine != null ? `Du hast ${HAVE[c % 8]}!` : c % 8 < 4 ? `Die ${VALUES[c % 8]}` : VALUES[c % 8]}<small>${mine != null ? `Verteile ${sips(worth)}` : `${sips(worth)} je passende Karte`}</small></span></h2>
       ${busDrinks()}${me?.owes ? busGive() : ''}
       ${me ? bus.hand.length ? `<div class="meine"><h3>Deine Karten</h3><div class="hand">${bus.hand.map(x => card(x, hit(x) ? 'hit' : '')).join('')}</div></div>` : '<p class="dim center">Du hast alle Karten abgelegt!</p>' : '<p class="dim center">Du schaust zu.</p>'}
       <div class="weiter">${busNext(bus.shown < 15 ? 'Nächste Karte aufdecken' : 'Wer fährt Bus?')}</div>

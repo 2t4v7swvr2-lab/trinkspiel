@@ -36,9 +36,10 @@ alter table deckel.bus_players enable row level security;
 create or replace function deckel.bus_deck(p_n int) returns int[] language sql volatile set search_path = '' as
 $$ select array_agg(c order by random()) from generate_series(0, 32 * p_n - 1) c $$;
 
--- Reihe der Pyramide (1 unten bis 5 oben) fuer die n-te Karte, so viele Schlucke zaehlt sie
+-- So viele Schlucke zaehlt die n-te Karte der Pyramide. In jeder Reihe (1 unten bis 5 oben) liegen die Karten abwechselnd
+-- hochkant und quer: hochkant zaehlt die Reihe, quer das Doppelte (2, 4, 6, 8). Gleich wie pyrSips in app.js.
 create or replace function deckel.bus_row(p_n int) returns int language sql immutable set search_path = '' as
-$$ select case when p_n <= 5 then 1 when p_n <= 9 then 2 when p_n <= 12 then 3 when p_n <= 14 then 4 else 5 end $$;
+$$ select (array[1,2,1,2,1, 2,4,2,4, 3,6,3, 4,8, 5])[p_n] $$;
 
 create or replace function deckel.bus_drink(p_group uuid, p_to uuid, p_from uuid, p_s int) returns void
 language plpgsql set search_path = '' as $$
