@@ -1472,21 +1472,75 @@ async function shrink(file, flip) {
   throw new Error('foto');
 }
 let forFace = false;
-async function square(file, flip) {            // mittig quadratisch zuschneiden
-  const url = URL.createObjectURL(file), img = new Image();
+// Profilbild zuschneiden: x/y ist der Bildpunkt in der Kreismitte, zoom 1 füllt den Kreis gerade aus.
+// Gespeichert wird das Quadrat um den Kreis, angezeigt wird es überall rund.
+const CUT = { side: 1600, zoom: 5, ring: .9 };
+let cut = null;
+async function crop(file, flip) {
+  const url = URL.createObjectURL(file), img = new Image(), c = document.createElement('canvas');
   try {
     img.src = url; await img.decode();
-    const w = img.naturalWidth, h = img.naturalHeight, m = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = 320;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320); if (flip) mirror(x, 320); x.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 320, 320);
-    for (const q of [.82, .65, .45]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 90000) return d; }
-  } catch {} finally { URL.revokeObjectURL(url); }
-  throw new Error('foto');
+    const k = Math.min(1, CUT.side / Math.max(img.naturalWidth, img.naturalHeight));
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); if (flip) mirror(x, c.width); x.drawImage(img, 0, 0, c.width, c.height);
+  } catch { throw new Error('foto'); } finally { URL.revokeObjectURL(url); }
+  cut = { img: c, x: c.width / 2, y: c.height / 2, zoom: 1 };
+  open(`<div class="top"><h2>Zuschneiden</h2><button data-do="close">Abbrechen</button></div><p class="dim">Verschieben mit einem Finger, größer mit zwei Fingern oder dem Regler.</p>
+    <canvas class="cut" id="cut" role="img" aria-label="Ausschnitt für dein Profilbild"></canvas>
+    <input type="range" id="cut-zoom" min="0" max="1" step=".001" value="0" aria-label="Größe">
+    <div class="cutrow"><button class="alt" data-do="cutflip">Spiegeln</button><button class="alt" data-do="face">Anderes Bild</button></div>
+    <p class="err" id="cut-err" role="alert"></p><button class="go" data-do="cutsave">Übernehmen</button>`);
+  const el = $('#cut'), at = new Map();
+  $('#cut-zoom').oninput = e => { zoomTo(CUT.zoom ** e.target.value); cutDraw(); };
+  const hand = () => { const p = [...at.values()], [a, b = a] = p; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: p.length > 1 ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }; };
+  const spot = e => ({ x: e.offsetX - el.clientWidth / 2, y: e.offsetY - el.clientHeight / 2 });
+  el.onpointerdown = e => { if (at.size > 1) return; el.setPointerCapture(e.pointerId); at.set(e.pointerId, spot(e)); };
+  el.onpointermove = e => {
+    if (!at.has(e.pointerId)) return;
+    const old = hand(); at.set(e.pointerId, spot(e)); const now = hand(), k = cutScale();
+    cut.x -= (now.x - old.x) / k; cut.y -= (now.y - old.y) / k;
+    if (old.gap && now.gap) zoomTo(cut.zoom * now.gap / old.gap, now);
+    cutDraw();
+  };
+  el.onpointerup = el.onpointercancel = e => at.delete(e.pointerId);
+  cutDraw();
+}
+const cutScale = () => cut.zoom * CUT.ring * $('#cut').clientWidth / Math.min(cut.img.width, cut.img.height);
+// Der Bildpunkt unter den Fingern bleibt beim Zoomen, wo er ist
+function zoomTo(z, p = { x: 0, y: 0 }) {
+  const k = cutScale(); cut.zoom = Math.min(CUT.zoom, Math.max(1, z)); const n = cutScale();
+  cut.x += p.x / k - p.x / n; cut.y += p.y / k - p.y / n;
+}
+function cutDraw() {
+  const el = $('#cut'); if (!el || !cut) return;
+  const { img } = cut, r = Math.min(img.width, img.height) / cut.zoom / 2, hold = (v, max) => Math.min(max - r, Math.max(r, v));
+  cut.x = hold(cut.x, img.width); cut.y = hold(cut.y, img.height);      // der Kreis bleibt immer gefüllt
+  const s = el.clientWidth, d = Math.min(3, devicePixelRatio || 1), k = cutScale(), x = el.getContext('2d');
+  el.width = el.height = Math.round(s * d); x.scale(d, d); x.imageSmoothingQuality = 'high';
+  x.drawImage(img, s / 2 - cut.x * k, s / 2 - cut.y * k, img.width * k, img.height * k);
+  x.beginPath(); x.rect(0, 0, s, s); x.arc(s / 2, s / 2, s * CUT.ring / 2, 0, 7); x.fillStyle = '#000000a6'; x.fill('evenodd');
+  x.beginPath(); x.arc(s / 2, s / 2, s * CUT.ring / 2, 0, 7); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+  $('#cut-zoom').value = Math.log(cut.zoom) / Math.log(CUT.zoom);
+}
+addEventListener('resize', cutDraw);
+function cutflip() {
+  const c = document.createElement('canvas'), { img } = cut; c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); mirror(x, c.width); x.drawImage(img, 0, 0); cut.img = c; cut.x = c.width - cut.x; cutDraw();
+}
+async function cutsave(v, b) {
+  const { img, x, y, zoom } = cut, m = Math.min(img.width, img.height) / zoom, c = document.createElement('canvas'); c.width = c.height = 320;
+  const p = c.getContext('2d'); p.imageSmoothingQuality = 'high'; p.drawImage(img, x - m / 2, y - m / 2, m, m, 0, 0, 320, 320);
+  b.disabled = true; b.textContent = 'Wird gespeichert …'; $('#cut-err').textContent = '';
+  try {
+    const d = [.82, .65, .45].map(q => c.toDataURL('image/jpeg', q)).find(d => d.length < 90000); if (!d) throw new Error('foto');
+    await api('avatar_set', { p_token: token(), p_photo: d });
+    if (b.isConnected) sheet.close(); await sync(true); toast('Profilbild gespeichert');
+  } catch (e) { if (b.isConnected && sheet.open) { $('#cut-err').textContent = say(e); b.disabled = false; b.textContent = 'Übernehmen'; } else toast(say(e)); }
 }
 async function picked(ev) {
   const f = ev.target.files[0], flip = selfie(ev.target); ev.target.value = ''; if (!f || !S) return;
   if (forFace) {
-    try { const d = await square(f, flip); toast('Profilbild wird gespeichert …'); await api('avatar_set', { p_token: token(), p_photo: d }); sheet.close(); await sync(true); toast('Profilbild gespeichert'); }
-    catch (e) { toast(say(e)); }
+    try { await crop(f, flip); } catch (e) { toast(say(e)); }
     return;
   }
   try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), file: f, flip, photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
@@ -1591,7 +1645,7 @@ const DO = {
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
   face: () => { forFace = true; const p = S.players.find(p => p.id === S.me);
-    open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Es wird mittig rund zugeschnitten.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
+    open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Den Ausschnitt wählst du gleich selbst.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
   stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
@@ -1600,7 +1654,7 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  send, flip, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
