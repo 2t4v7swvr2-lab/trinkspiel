@@ -1236,10 +1236,10 @@ create table if not exists deckel.cards (
   phase text not null default 'aus' check (phase in ('aus','lobby','karte','ende')),
   host uuid,
   step int not null default 0,                -- steigt mit jedem Weiter, schuetzt vor doppeltem Tippen
-  deck jsonb not null default '[]',           -- [{k: Art, t: Text, s: Schlucke, a: Antwort, o: [zwei Moeglichkeiten], z: Sekunden, m: 1 = Hoechststrafe}]
+  deck jsonb not null default '[]',           -- [{k: Art, t: Text, p: Strafe nach der Antwort, s: Schlucke, a: Antwort, o: [zwei Moeglichkeiten], z: Sekunden, m: 1 = Hoechststrafe}]
   pos int not null default 0,
   who uuid[] not null default '{}',           -- wer fuer {A} und {B} eingesetzt wird
-  shown boolean not null default false,       -- Abstimmung aufgeloest
+  shown boolean not null default false,       -- Abstimmung aufgeloest oder Strafe aufgedeckt
   broken boolean not null default false,      -- vorzeitig zu Ende, weil Leute ausgestiegen sind
   changed_at timestamptz not null default now()
 );
@@ -1263,7 +1263,7 @@ $$ select case p_phase when 'karte' then 25 when 'ende' then 60 else 20 end $$;
 -- Was ein Handy sehen darf: nur die aktuelle Karte, und Stimmen erst nach dem Aufloesen
 create or replace function deckel.cards_view(p_group uuid, p_me uuid) returns jsonb
 language sql stable set search_path = '' as $$
-  select jsonb_build_object('v', c.v, 'phase', c.phase, 'step', c.step, 'pos', c.pos, 'n', jsonb_array_length(c.deck), 'broken', c.broken, 'shown', c.shown,
+  select jsonb_build_object('v', c.v, 'phase', c.phase, 'step', c.step, 'pos', c.pos, 'n', jsonb_array_length(c.deck), 'broken', c.broken, 'shown', c.shown, 'reveal', true,
     'age', floor(extract(epoch from now() - c.changed_at)), 'wait', deckel.cards_wait(c.phase),
     'host', (select player_id from deckel.cards_players where group_id = c.group_id and not gone order by player_id <> c.host, seat limit 1),
     'card', case when c.phase = 'karte' then c.deck -> c.pos end, 'who', to_jsonb(c.who),
@@ -1391,6 +1391,11 @@ begin
     elsif not exists (select 1 from deckel.cards_players where group_id = g and not gone and player_id::text = p_arg) then raise exception 'liar_wahl'; end if;
     update deckel.cards_players set vote = p_arg where group_id = g and player_id = m.id;
     perform deckel.cards_check(g);
+
+  elsif p_do = 'reveal' and k in ('frage','aufgabe') then
+    -- Es wurde geantwortet, jetzt sehen alle die Strafe. step bleibt gleich, sonst zaehlt cards_result die Hoechststrafe doppelt.
+    if c.shown then return deckel.cards_view(g, m.id); end if;
+    update deckel.cards set shown = true where group_id = g;
 
   elsif p_do = 'next' and c.phase = 'karte' then
     if k in ('wahl','lager') and not c.shown then

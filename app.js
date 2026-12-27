@@ -990,8 +990,9 @@ function cdDeck(n) {
     const c = free[Math.floor(Math.random() * free.length)]; used[k] = [...(used[k] || []), c[0]];
     if (k === 'lager') return { k, t: c[0], o: [c[1], c[2]], s: c[3] };
     if (k === 'quiz') return { k: 'frage', t: `{A}, ${c[0]}`, a: c[1], s: c[2] };
-    if (k === 'max') return c[1] === 'wahl' ? { k: 'wahl', t: c[0], m: 1 } : { k: 'aufgabe', t: c[0], m: 1, ...(c[1] && { z: c[1] }) };
-    return { k, t: c[0], s: c[1], ...(c[2] && { z: c[2] }) };
+    const [t, p] = c[0].split(' | '), tp = p ? { t, p } : { t };          // p: die Strafe, erst nach der Antwort zu sehen
+    if (k === 'max') return c[1] === 'wahl' ? { k: 'wahl', t, m: 1 } : { k: 'aufgabe', ...tp, m: 1, ...(c[1] && { z: c[1] }) };
+    return { k, ...tp, s: c[1], ...(c[2] && { z: c[2] }) };
   };
   let bag = [];
   const hard = new Set(); for (let i = 0; i + 10 <= n; i += 10) hard.add(i + 3 + Math.floor(Math.random() * 7));
@@ -1004,28 +1005,30 @@ function cdDeck(n) {
   return deck;
 }
 const cdText = (c, a, b) => esc(c.t).replace(/\{([ABS])\}/g, (_, x) => x === 'S' ? `<b>${sips(+c.s || 1)}</b>` : `<b>${esc(x === 'A' ? a : b)}</b>`);
+// Wartet diese Karte erst auf eine Antwort, bevor sie die Strafe zeigt?
+const cdWaits = c => !!(c.p || c.a || c.k === 'wahl' || c.k === 'lager');
 const cdStake = c => c.m ? 'die Höchststrafe' : sips(+c.s || 1);
 // Jede neue Karte zischt. Bei der Höchststrafe läuft das Glas leer, bei einer Abstimmung erst, wenn feststeht, wen es trifft.
-const cdSound = (c, shown) => TON.play(c.m && (shown || c.k !== 'wahl') ? 'leeren' : shown ? '' : 'zischen');
-let cdAnswer = false, cdClock = 0;        // Antwort aufgedeckt, Ende der laufenden Zeit
+const cdSound = (c, shown) => TON.play(c.m && (shown || !cdWaits(c)) ? 'leeren' : shown ? '' : 'zischen');
+let cdAnswer = false, cdClock = 0;        // Strafe (und Antwort) aufgedeckt, Ende der laufenden Zeit
 const clockText = z => { const s = Math.ceil((cdClock - Date.now()) / 1000); return !cdClock ? `${z} Sekunden starten` : s > 0 ? `Noch ${s}` : 'Zeit ist um!'; };
 setInterval(() => { const e = $('#clock'); if (!e || !cdClock) return; const t = clockText(+e.dataset.v); if (e.textContent !== t) { e.textContent = t; if (Date.now() >= cdClock) navigator.vibrate?.([200, 100, 200]); } }, 200);
-// Die Karte selbst. solo: an einem Handy, dann wird mit Fingern und Daumen abgestimmt
-function cdFace(c, a, b, solo, mine) {
-  const cast = [['{A}', a], ['{B}', b]].filter(([k]) => String(c.t).includes(k)), vote = c.k === 'wahl', camp = c.k === 'lager';
-  const rule = vote ? `${solo ? 'Zählt bis drei und zeigt alle auf jemanden.' : 'Stimmt unten ab.'} Wer die meisten Stimmen hat, ${c.m ? 'bekommt' : 'trinkt'} ${cdStake(c)}.`
-    : camp ? `${solo ? `Bei drei Daumen hoch für „${esc(c.o[0])}“, Daumen runter für „${esc(c.o[1])}“.` : 'Stimmt unten ab.'} Die kleinere Gruppe trinkt ${cdStake(c)}, bei Gleichstand trinken alle.`
-    : c.a ? `Falsch? Dann trink ${cdStake(c)}.` : '';
-  const kind = c.m ? 'max' : vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe', label = c.m ? 'Höchststrafe' : vote || camp ? 'Abstimmung' : c.k === 'frage' ? 'Frage' : 'Aufgabe';
-  const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = vote && !solo && !c.m, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
-  return `<div class="pcard ${kind} ${round} ${cast.length ? 'mit' : ''}">${c.m ? '' : coaster(label.toUpperCase(), { wahl: '#1673c9', frage: '#b8480a', aufgabe: '#12803f' }[kind])}<span class="ctag">${label}</span>
+// Die Karte selbst, erst ohne Strafe. done: Es wurde geantwortet, jetzt kommt die Strafe. solo: an einem Handy, dann wird mit Fingern und Daumen abgestimmt
+function cdFace(c, a, b, solo, done) {
+  const cast = [['{A}', a], ['{B}', b]].filter(([k]) => String(c.t).includes(k)), vote = c.k === 'wahl', camp = c.k === 'lager', hard = c.m && (done || !cdWaits(c));
+  const how = done ? '' : vote ? solo ? 'Zählt bis drei und zeigt alle auf jemanden.' : 'Stimmt unten ab.'
+    : camp ? solo ? `Bei drei Daumen hoch für „${esc(c.o[0])}“, Daumen runter für „${esc(c.o[1])}“.` : 'Stimmt unten ab.' : '';
+  const fine = !done ? '' : c.p ? cdText({ ...c, t: c.p }, a, b) : vote ? `Wer die meisten Stimmen hat, ${c.m ? 'bekommt' : 'trinkt'} ${cdStake(c)}.`
+    : camp ? `Die kleinere Gruppe trinkt ${cdStake(c)}, bei Gleichstand trinken alle.` : c.a ? `Richtig? Dann verteil ${cdStake(c)}. Falsch? Dann trink selbst.` : '';
+  const plain = vote || camp ? 'wahl' : c.k === 'frage' ? 'frage' : 'aufgabe', kind = hard ? 'max' : plain, label = hard ? 'Höchststrafe' : { wahl: 'Abstimmung', frage: 'Frage', aufgabe: 'Aufgabe' }[plain];
+  const len = c.t.replace('{A}', a).replace('{B}', b).replace('{S}', '3 Schlucke').length, inside = vote && !solo, round = len <= (cast.length ? 34 : 48) ? 'kurz' : len <= 78 ? 'mittel' : 'lang';
+  return `<div class="pcard ${kind} ${round} ${cast.length ? 'mit' : ''}">${hard ? '' : coaster(label.toUpperCase(), { wahl: '#1673c9', frage: '#b8480a', aufgabe: '#12803f' }[kind])}<span class="ctag">${label}</span>
     ${cast.length ? `<div class="cast">${cast.map(x => mug(x[1])).join('')}${/\bsing/i.test(c.t) && round === 'kurz' ? MIC : ''}</div>` : ''}<p class="q">${cdText(c, a, b)}</p>
-    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${inside ? `<p class="innen">Wer die meisten Stimmen hat, trinkt ${cdStake(c)}.</p>` : ''}</div>
-    ${rule && !inside ? `<p class="rule">${rule}</p>` : ''}${c.m && !(vote && !solo) ? HARDCARD : ''}
-    ${c.a && cdAnswer ? `<p class="answer">${esc(c.a)}</p>` : ''}
-    ${c.z ? `<button class="alt uhr" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}
-    ${c.a && !cdAnswer ? mine ? '<p class="dim center">Die anderen können die Antwort aufdecken.</p>' : `<button class="alt" data-do="${solo ? 'solo' : 'cards'}" data-v="answer">Antwort zeigen</button>` : ''}`;
+    ${camp && solo ? `<p class="versus"><b>${esc(c.o[0])}</b> oder <b>${esc(c.o[1])}</b></p>` : ''}${inside && how ? `<p class="innen">${how}</p>` : ''}</div>
+    ${how && !inside ? `<p class="rule">${how}</p>` : ''}${c.a && done ? `<p class="answer">${esc(c.a)}</p>` : ''}${fine ? `<p class="rule strafe" role="status">${fine}</p>` : ''}${hard ? HARDCARD : ''}
+    ${c.z && !done ? `<button class="alt uhr" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}`;
 }
+const cdReveal = c => c.a ? 'Antwort und Strafe zeigen' : 'Strafe zeigen';
 const HARDCARD = '<div class="hart"><span>Getränk<br>leer</span><i>oder</i><span><b>10</b>Schlucke</span></div><p class="small center">Du hast die Wahl. Gilt nicht für Schnaps. Wer nichts trinkt oder fährt, nimmt Wasser.</p>';
 const cdCount = (i, n) => `<p class="dim zaehler">${strokes(i)}<span>Karte ${i} von ${n}</span></p>`;
 const cdLengths = act => `<h3>Wie viele Karten?</h3><div class="seg three">${LENGTHS.map(([n, t]) => `<button data-do="${act}" data-v="len" data-n="${n}" aria-pressed="${cdLen === n}">${t}, ${n}</button>`).join('')}</div>`;
@@ -1050,24 +1053,26 @@ function soloStart(names) {
   if (!setup?.keep && solo.deck[solo.pos]) soloFresh(); setup = null; cdAnswer = false; cdClock = 0; soloKeep(); showSolo();
 }
 // Neue Karte: Ton, und eine Höchststrafe mit Namen zählt für den Titel Pechvogel
-function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; TON.play(c.m ? 'leeren' : 'zischen'); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]);
+function soloFresh() { const c = solo.deck[solo.pos]; if (!c) return; cdSound(c, false); if (c.m && c.t.includes('{A}')) report('picolo', [{ name: solo.who[0] }]);
   if (solo.pos === 9 && !msOff) report('picolo', solo.names.map(name => ({ name, mark: 'spiel' }))); }      // ab der zehnten Karte gilt die Partie als gespielt
 function showSolo(still = false) {
   const c = solo.deck[solo.pos], shut = `<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>`;
-  open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true)}</div>
-      <div class="foot"><button class="go" data-do="solo" data-v="next">${solo.pos + 1 < solo.deck.length ? 'Nächste Karte' : 'Fertig'}</button><div class="exit"><button class="link" data-do="solo" data-v="people">Leute ändern</button><button class="link" data-do="solo" data-v="askstop">Spiel beenden</button></div></div>`
-    : `${shut}<div class="mid">${DECKART}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd', c?.m ? 'bier' : 'deckel');
+  open(c ? `${shut}${cdCount(solo.pos + 1, solo.deck.length)}<div class="table">${cdFace(c, solo.who[0], solo.who[1], true, cdAnswer)}</div>
+      <div class="foot">${cdWaits(c) && !cdAnswer ? `<button class="go" data-do="solo" data-v="answer">${cdReveal(c)}</button>` : `<button class="go" data-do="solo" data-v="next">${solo.pos + 1 < solo.deck.length ? 'Nächste Karte' : 'Fertig'}</button>`}<div class="exit"><button class="link" data-do="solo" data-v="people">Leute ändern</button><button class="link" data-do="solo" data-v="askstop">Spiel beenden</button></div></div>`
+    : `${shut}<div class="mid">${DECKART}${cdOver}</div><div class="foot"><button class="go" data-do="solo" data-v="again">Noch ein Stapel</button><button class="alt" data-do="solo" data-v="setup">Leute oder Länge ändern</button></div>`, 'game cd', c?.m && (cdAnswer || !cdWaits(c)) ? 'bier' : 'deckel');
   sheet.classList.toggle('still', still);
 }
 let soloAt = 0;
 function soloPlay(what, b) {
   if (what === 'len') { cdLen = +b.dataset.n; memo('deckel-karten-laenge', cdLen); return showGame(false); }
+  if ((what === 'setup' || what === 'people') && Date.now() - soloAt < 500) return;       // Doppeltipp auf „Fertig“
   if (what === 'setup' || what === 'people') return play('setup', null, { cards: true, keep: what === 'people' });
   if (what === 'show') { cdAnswer = false; cdClock = 0; soloAt = Date.now(); return showSolo(); }
-  if (what === 'answer') { cdAnswer = true; return showSolo(true); }
   if (what === 'askstop') return ask('Spiel beenden?', 'Der Rest vom Stapel verfällt.', 'Beenden', async () => { solo = null; soloKeep(); });
   if (Date.now() - soloAt < 500) return;   // Doppeltipp
-  soloAt = Date.now(); cdAnswer = false; cdClock = 0;
+  soloAt = Date.now(); cdClock = 0;
+  if (what === 'answer') { const c = solo.deck[solo.pos]; cdAnswer = true; if (c.m) cdSound(c, true); return showSolo(!c.m); }
+  cdAnswer = false;
   if (what === 'again') return soloStart(solo.names);
   if (what === 'next') { solo.pos++; soloDraw(); soloFresh(); soloKeep(); showSolo(); }
 }
@@ -1085,8 +1090,9 @@ function cdTake(d) {
   const was = cdOn(), old = cd && cdFor === token() ? cd : null;
   cd = d; cdFor = token(); cdAt = Date.now();
   if (old?.v === d.v) return;
-  const turn = old?.step !== d.step || old.phase !== d.phase;
+  const turn = old?.step !== d.step || old.phase !== d.phase, told = !turn && d.shown && !old.shown;       // told: Strafe aufgedeckt
   if (turn) { cdAnswer = false; cdClock = 0; }
+  if (told && cdOpen() && d.card.m) cdSound(d.card, true);
   if (cdOpen() && turn && old && d.phase === 'karte') cdSound(d.card, d.shown);
   if (cdOpen()) { cdDraw(); if (turn && old && d.phase === 'karte' && cdMe() && (d.shown ? cdLosers().includes(S.me) : cdHits())) navigator.vibrate?.(120); }
   else if (S && !adding && (tab === 'spiele' || was !== cdOn())) render();
@@ -1156,7 +1162,11 @@ const CDVIEW = {
     const c = cd.card, me = cdMe(), vote = c.k === 'wahl' || c.k === 'lager', head = cdCount(cd.pos + 1, cd.n);
     const next = me && !cdLead() ? `<p class="dim center">${esc(nameOf(cd.host))} deckt die nächste Karte auf.</p>` : me ? `<button class="go" data-do="cards" data-v="next">${cd.pos + 1 < cd.n ? 'Nächste Karte für alle' : 'Fertig'}</button>` : cdJoin();
     if (vote && cd.shown) return `${head}<div class="table">${cdResult()}</div>${next}`;
-    if (!vote) return `${head}<div class="table">${me && cdHits() ? '<p class="turn">Du bist dran!</p>' : ''}${cdFace(c, nameOf(cd.who[0]), nameOf(cd.who[1]), false, me && cdHits())}</div>${next}`;
+    if (!vote) {
+      // Ohne das Update der Datenbank (cd.reveal) deckt jeder für sich auf
+      const done = cd.shown || cdAnswer, wait = cdWaits(c) && !done && me, tap = `<button class="go" data-do="cards" data-v="${cd.reveal ? 'reveal' : 'answer'}">${cdReveal(c)}${cd.reveal ? ' (für alle)' : ''}</button>`;
+      return `${head}<div class="table">${me && cdHits() ? '<p class="turn">Du bist dran!</p>' : ''}${cdFace(c, nameOf(cd.who[0]), nameOf(cd.who[1]), false, done)}</div>${!wait ? next : !cd.reveal || cdLead() ? tap : `<p class="dim center">Erst antworten, dann deckt ${esc(nameOf(cd.host))} die Strafe auf.</p>`}`;
+    }
     const open = cdIn().filter(p => !p.ready).map(p => esc(nameOf(p.id))), who = open.length > 3 ? [...open.slice(0, 2), `${open.length - 2} andere`] : open;
     const B = (v, html, cls = '') => `<button class="${cls}" data-do="cards" data-v="vote" data-n="${esc(v)}" aria-pressed="${cd.mine === v}">${html}</button>`;
     return `${head}<div class="table">${cdFace(c, '', '', false)}
@@ -1172,17 +1182,17 @@ const CDVIEW = {
   aus: () => `<div class="mid">${DECKART}<p>Gerade läuft kein Spiel.</p></div><button class="go" data-do="cards" data-v="open">Neues Spiel</button>`,
 };
 function showCd() {
-  const y = sheet.scrollTop, key = `${cd.phase}|${cd.step}`, top = !cdOpen() || cdDrawn !== key, on = !['aus', 'ende'].includes(cd.phase), live = on && cdMe(), stop = on && (S.admin || cd.host === S.me);
+  const y = sheet.scrollTop, key = `${cd.phase}|${cd.step}|${cd.shown}`, top = !cdOpen() || cdDrawn !== key, on = !['aus', 'ende'].includes(cd.phase), live = on && cdMe(), stop = on && (S.admin || cd.host === S.me);
   cdIdle = cdSlow(); cdDrawn = key;
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${CDVIEW[cd.phase]()}<div class="foot"><p class="err" id="cd-err" role="alert"></p><p class="err" id="cd-net" hidden>Keine Verbindung. Das Spiel läuft weiter, sobald du wieder Netz hast.</p>
-    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game cn${top ? '' : ' still'}`, cd.phase !== 'karte' ? 'deckel' : cd.card.m ? 'bier' : cd.shown ? 'bar' : 'deckel');
+    ${live || stop ? `<div class="exit">${live ? '<button class="link" data-do="cards" data-v="askleave">Aussteigen</button>' : ''}${stop ? '<button class="link" data-do="cards" data-v="askstop">Für alle beenden</button>' : ''}</div>` : ''}</div>`, `game cn${top ? '' : ' still'}`, cd.phase !== 'karte' ? 'deckel' : cd.card.m && (cd.shown || cdAnswer || !cdWaits(cd.card)) ? 'bier' : cd.shown && ['wahl', 'lager'].includes(cd.card.k) ? 'bar' : 'deckel');
   if (top) cdStepAt = Date.now(); else sheet.scrollTop = y;
 }
 async function cdPlay(what, b) {
   const arg = b?.dataset.n;
   if (what === 'choose') return cdChoose();
   if (what === 'show') return showCd();
-  if (what === 'answer') { cdAnswer = true; return showCd(); }
+  if (what === 'answer') { cdAnswer = true; cdStepAt = Date.now(); if (cd.card.m) cdSound(cd.card, true); return showCd(); }
   if (what === 'len') { cdLen = +arg; memo('deckel-karten-laenge', cdLen); return showCd(); }
   if (what === 'askleave' || what === 'askstop') {
     const all = what === 'askstop';
@@ -1191,7 +1201,7 @@ async function cdPlay(what, b) {
   }
   if ((what === 'open' || what === 'join') && !cdOpen()) { b.disabled = true; if (await cdDo(what)) showCd(); else { cdOff = 0; cdPoll(); render(); } return; }
   // Ein Doppeltipp überspringt keine Karte.
-  if (['next', 'vote', 'start'].includes(what) && Date.now() - cdStepAt < (what === 'next' ? 1000 : 500)) return;
+  if (['next', 'reveal', 'vote', 'start', 'open'].includes(what) && Date.now() - cdStepAt < (what === 'next' ? 1000 : 500)) return;
   await cdDo(what, what === 'start' ? JSON.stringify(cdDeck(cdLen)) : arg);
 }
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('cn')) return; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
