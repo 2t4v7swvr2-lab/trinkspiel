@@ -142,7 +142,7 @@ function streak(id) {
   const { best = 0, run = 0, last } = runsBy[id] || {}, ago = dayNo(Date.now()) - last;
   return { best: best || 0, now: last && ago < 2 ? run : 0, open: !!last && ago === 1 };   // gestern zählt noch, der Tag ist ja nicht vorbei
 }
-const FLAME = '<img class="flamme" alt="" src="flamme.webp?v=57">';
+const FLAME = '<kopf-flamme class="flamme" aria-hidden="true">🔥</kopf-flamme>';     // das Emoji, sieht auf jedem Handy aus wie auf seiner Tastatur
 // Profilbild, rechts unten am Rand die beste Streak, in den Spielen blendet style.css sie aus. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
 const disc = p => {
   let pic;
