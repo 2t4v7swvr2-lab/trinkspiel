@@ -1,0 +1,20 @@
+/* Kasten Bier: Fenster beim Gewinn und Nachricht auf der Rangliste */
+dialog.gewinn{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:calc(24px + var(--st)) max(20px,50% - 250px) calc(22px + var(--sb));border-radius:0;box-shadow:none;overflow-x:hidden;-webkit-backdrop-filter:none;backdrop-filter:none;background:#a51210 radial-gradient(circle at 50% 52%,#ffb01f 0,#ee6410 34%,#b01813 68%,#650912 100%)}
+.gewinn .stack{position:relative;min-height:100%;display:grid;grid-template-rows:auto 1fr auto auto;gap:14px;justify-items:center;text-align:center}
+.gewinn .stack>*{position:relative}
+.gewinn .stack>.strahlen{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.strahlen::before{content:"";position:absolute;left:50%;top:52%;width:190vmax;height:190vmax;margin:-95vmax;border-radius:50%;background:repeating-conic-gradient(#ffe08a42 0 10deg,#ffe08a00 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 12%,#0000 82%);mask:radial-gradient(closest-side,#000 12%,#0000 82%);animation:strahlen 50s linear infinite}
+.gewinn h2{align-self:end;max-width:100%;font:400 clamp(40px,13.800vw,72px)/.98 Siegerschrift,var(--font);letter-spacing:0;color:#fff4d2;text-shadow:0 4px 0 #6b0710,0 12px 26px #3d0008b0;overflow-wrap:anywhere;animation:gewinn .6s .25s cubic-bezier(.2,1.5,.35,1) backwards}
+.gewinn .kiste{align-self:center;width:min(100%,50dvh);height:auto;filter:drop-shadow(0 26px 22px #3d0008a6);animation:kiste .8s cubic-bezier(.3,0,.4,1) backwards}
+.gewinn p{font-size:17px;font-weight:600;color:#fff}
+.gewinn p b{display:block;margin-bottom:3px;font:400 clamp(21px,6.200vw,25px)/1.15 Siegerschrift,var(--font);letter-spacing:0;color:#fff4d2}
+.gewinn .stack .go.go{width:100%;--g-farbe:#fff4d2;background:#fff4d2;color:#6b0710;text-shadow:none}
+@media(max-height:620px){dialog.gewinn{padding-top:calc(14px + var(--st));padding-bottom:calc(14px + var(--sb))}.gewinn .stack{gap:8px}}
+@keyframes strahlen{to{transform:rotate(1turn)}}
+@keyframes gewinn{from{transform:scale(.3);opacity:0}}
+@keyframes kiste{0%{transform:translateY(-90dvh) rotate(-7deg)}55%{transform:none}70%{transform:translateY(-26px) rotate(2deg)}84%{transform:none}92%{transform:translateY(-7px)}100%{transform:none}}
+.kasten-karte{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;width:100%;margin-bottom:14px;padding:12px 18px 12px 14px;border-radius:28px;text-align:left;color:#3d0a05;background:linear-gradient(120deg,#ffe49a,#ffb531 75%);box-shadow:inset 0 1px 0 #ffffffb3,inset 0 0 0 1px #ffffff4d,0 8px 22px #0006}
+.kasten-karte img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 5px #6b230066)}
+.kasten-karte b{display:block;font:400 20px/1.15 Siegerschrift,var(--font);letter-spacing:0;overflow-wrap:anywhere}
+.kasten-karte small{display:block;margin-top:4px;font-size:14px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.gewinn .stack>*,.strahlen::before{animation:none!important}}

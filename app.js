@@ -93,7 +93,7 @@ async function sync(force) {
     if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); happyTick(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
-    review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
+    kastenTick(); review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -190,7 +190,7 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? kastenCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
@@ -207,6 +207,26 @@ function board() {
   return which() + TEAM.card() + weekCard() + seg() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (rest.length ? reihen(rest, ps, p => p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`, 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>' + TEAM.knopf();
+}
+
+// ---------- Kasten Bier ----------
+// Jedes neue Bild gewinnt mit 1 zu 10.000 einen Kasten Bier, das Los zieht der Server.
+// S.kasten: die Gewinne der letzten sieben Tage, neueste zuerst: { id, player, at }. Ohne update-kasten.sql fehlt das Feld.
+const kaesten = () => (S?.kasten || []).filter(w => Date.now() - new Date(w.at) < 7 * 864e5 && S.players.some(p => p.id === w.player));
+const kastenCard = () => kaesten().map(w => `<button class="kasten-karte" data-do="kasten" data-v="${esc(w.id)}"><img alt="" src="kasten.webp?v=77"><span><b>${w.player === S.me ? 'Du hast' : `${esc(S.players.find(p => p.id === w.player).name)} hat`} einen Kasten Bier gewonnen!</b><small>${when(w.at)}</small></span></button>`).join('');
+// Das große Fenster geht beim Gewinner einmal von selbst auf, sobald nichts anderes offen ist
+function kastenTick() {
+  if (!S || sheet.open || adding || document.hidden) return;
+  const seen = memo('deckel-kasten') || [], w = kaesten().find(w => w.player === S.me && !seen.includes(w.id)); if (!w) return;
+  memo('deckel-kasten', [...seen, w.id].slice(-20)); kastenShow(w.id);
+}
+function kastenShow(id) {
+  const w = kaesten().find(w => w.id === id), mine = w?.player === S.me; if (!w) return;
+  open(`<div class="strahlen" aria-hidden="true"></div><h2>${mine ? 'Du hast gewonnen!' : `${esc(S.players.find(p => p.id === w.player).name)} hat gewonnen!`}</h2>
+    <img class="kiste" alt="Ein voller Kasten Bier" src="kasten.webp?v=77"><p><b>Ein Kasten Bier, gratis</b>Die Chance war 1 zu 10.000.</p><button class="go" data-do="close">${mine ? 'Prost!' : 'Schließen'}</button>`, 'gewinn');
+  TON.play('fanfare'); if (mine) navigator.vibrate?.([90, 60, 90, 60, 220]);
+  if (calm()) return;
+  confetti(sheet); if (mine) for (const t of [1500, 3000]) setTimeout(() => { if (sheet.open && sheet.classList.contains('gewinn')) { confetti(sheet); TON.play('flipprost'); } }, t);
 }
 
 // ---------- Happy Hour ----------
@@ -2252,7 +2272,7 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  happy, happygo, happystop,
+  happy, happygo, happystop, kasten: kastenShow,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
