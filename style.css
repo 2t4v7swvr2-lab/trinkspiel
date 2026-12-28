@@ -467,3 +467,12 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .marken .da em{color:#7be495}
 @media(max-width:359px){.korken{gap:10px;padding-right:14px}.korken .kork{width:42px;height:42px}.korken .kork+.kork{margin-left:-28px}}
 .chef{display:block;width:max-content;margin-top:3px;padding:2px 8px;border-radius:9px;background:#ffd60a;color:#111;font:700 12px/1.3 var(--font);text-shadow:none}
+
+/* Lange Zahlen: je mehr Zeichen, desto kleiner (Klassen aus lang() in app.js) */
+.podium .l7{font-size:20cqw}.podium .l9{font-size:16cqw}.podium .l11{font-size:12.8cqw}.podium .l14{font-size:10.6cqw}
+.podium .r1 .l7{font-size:21cqw}.podium .r1 .l9{font-size:16.5cqw}.podium .r1 .l11{font-size:13.2cqw}.podium .r1 .l14{font-size:10.8cqw}
+.board .l7{font-size:23px}.board .l9{font-size:19px}.board .l11{font-size:16px}.board .l14{font-size:14px}
+.sums div{min-width:0;align-content:start}
+.sums .l7{font-size:26px;line-height:39px}.sums .l9{font-size:21px;line-height:39px}.sums .l11{font-size:min(17px,4.3vw);line-height:39px}.sums .l14{font-size:min(14px,3.6vw);line-height:39px}
+.cap .l7{font-size:16px}.cap .l9{font-size:14px}.cap .l11,.cap .l14{font-size:12px}
+.big .cap :is(.l7,.l9){font-size:26px}.big .cap :is(.l11,.l14){font-size:22px}

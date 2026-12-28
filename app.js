@@ -13,7 +13,7 @@ const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
-  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
+  zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
@@ -159,14 +159,17 @@ function ring(c, middle, label) {
     <circle cx="100" cy="100" r="92" fill="url(#${glow})"/><circle class="arc" cx="100" cy="100" r="95" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 100 100)"/>${middle}</svg>`;
 }
 let fresh = true;
+// Punkte mit Tausenderpunkten. Lange Zahlen bekommen eine Klasse, die sie kleiner macht (style.css, Lange Zahlen).
+const zahl = n => n.toLocaleString('de-DE');
+const lang = n => { const l = zahl(n).length; return l < 5 ? '' : l < 8 ? 'l7' : l < 10 ? 'l9' : l < 12 ? 'l11' : 'l14'; };
 const MASS = '<svg class="glass" viewBox="480 446 640 724" aria-hidden="true"><path d="M970 678c95-12 124 45 124 105 0 110-10 232-119 232" fill="none" stroke="#a9cde2" stroke-width="58"/><path d="M970 670c84-10 108 40 108 105 0 110-10 232-103 232" fill="none" stroke="#d5ebf6" stroke-width="30"/><path d="M625 600h350l6 520H619z" fill="#f6ab1d"/><path d="M868 600h107l6 520H868z" fill="#d98612"/><g fill="#ffc84e"><rect x="646" y="690" width="89" height="184" rx="44.500"/><rect x="755" y="690" width="89" height="184" rx="44.500"/><rect x="646" y="900" width="89" height="184" rx="44.500"/><rect x="755" y="900" width="89" height="184" rx="44.500"/></g><g fill="#ee9b22"><rect x="866" y="690" width="88" height="184" rx="44"/><rect x="866" y="900" width="88" height="184" rx="44"/></g><path d="M664 809v-72q0-24 20-27M773 809v-72q0-24 21-27M664 1019v-72q0-24 20-27M773 1019v-72q0-24 21-27" fill="none" stroke="#ffebb4" stroke-width="12" stroke-linecap="round"/><path d="M619 1117h249v53H652q-33 0-33-33z" fill="#d5ebf6"/><path d="M868 1117h113v20q0 33-33 33h-80z" fill="#a9cde2"/><path d="M900 520c50-34 98-2 98 47 0 14-3 22-5 28-2 45-45 62-69 39-20 34-60 30-76 6z" fill="#ecdcb9"/><path d="M604 592c-20-50 17-99 72-89 14-60 94-72 127-27 38-42 112-20 121 30 22 70-4 126-74 134-17 21-49 18-64 0-13 11-33 10-46 0-7 36-11 70-11 110 0 33-50 33-50 0 0-40-2-78-12-104-36 9-63-18-63-54z" fill="#fff8e6"/></svg>';
 // Die ersten drei auf dem Treppchen, die 3D-Bilder dazu stehen in style.css. Bei Gleichstand teilen sie sich Stufe und Glas.
-const podium = (top, ps = S.players, one = 'Punkt', more = 'Punkte', key = 'data-pts') => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p, ps)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p, ps)}: ${esc(p.name)}, ${p.points} ${p.points === 1 ? one : more}. Profil ansehen">
-    <span class="stufe"></span>${disc(p)}<span class="plinth"><b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts" ${key}="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
+const podium = (top, ps = S.players, one = 'Punkt', more = 'Punkte', key = 'data-pts') => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p, ps)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p, ps)}: ${esc(p.name)}, ${zahl(p.points)} ${p.points === 1 ? one : more}. Profil ansehen">
+    <span class="stufe"></span>${disc(p)}<span class="plinth"><b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts ${lang(p.points)}" ${key}="${esc(p.id)}">${zahl(p.points)}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
 // Alle ab Platz 4, für Getränke und Spiele gleich
 const reihen = (rest, ps, count, one, more, key) => `<ol class="board ${fresh ? 'in' : ''}">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''} ${p.points ? '' : 'null'}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="rank">${rank(p, ps)}</span>${disc(p)}<span class="wer"><b>${esc(p.name)}</b>
       <span class="small dim">${count(p)}</span></span>
-      <span class="wert"><span class="num pts" ${key}="${esc(p.id)}">${p.points}</span><small>${p.points === 1 ? one : more}</small></span></li>`).join('')}</ol>`;
+      <span class="wert"><span class="num pts ${lang(p.points)}" ${key}="${esc(p.id)}">${zahl(p.points)}</span><small>${p.points === 1 ? one : more}</small></span></li>`).join('')}</ol>`;
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAMERA = line('<path d="M4 9.5A2.5 2.5 0 0 1 6.500 7H9l1.600-2.500h6.800L19 7h2.500A2.500 2.500 0 0 1 24 9.500v11a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 4 20.500z"/><circle cx="14" cy="14.500" r="4.500"/>');
 const RANK = line('<path d="M5 23v-8M14 23V5M23 23V11" stroke-width="5"/>');
@@ -260,7 +263,7 @@ async function celebrate(kind, before) {
   if (calm()) return;
   el.scrollIntoView({ block: 'center' });
   const goal = el.getBoundingClientRect(), fly = document.createElement('div'), x = goal.left + goal.width / 2 - innerWidth / 2, y = goal.top + goal.height / 2 - innerHeight * .45;
-  fly.className = 'fly'; fly.innerHTML = icon(kind); document.body.append(fly); el.textContent = from;
+  fly.className = 'fly'; fly.innerHTML = icon(kind); document.body.append(fly); el.textContent = zahl(from);
   const a = fly.animate([
     { transform: 'translate(-50%,-50%) scale(0) rotate(-25deg)', opacity: 0 },
     { transform: 'translate(-50%,-50%) scale(1.15) rotate(8deg)', opacity: 1, offset: .28, easing: 'ease-in-out' },
@@ -272,7 +275,7 @@ async function celebrate(kind, before) {
   if (took) confetti();
   (function count() {
     const e = live(), k = Math.min(1, (performance.now() - t0) / 700); if (!e) return;
-    e.textContent = k < 1 ? Math.round(from + (to - from) * k) : S.players.find(p => p.id === S.me).points;
+    e.textContent = zahl(k < 1 ? Math.round(from + (to - from) * k) : S.players.find(p => p.id === S.me).points);
     if (k < 1) requestAnimationFrame(count);
   })();
 }
@@ -345,7 +348,7 @@ function profile(id) {
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
-    ${streakCard(id)}${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+    ${streakCard(id)}${stageLink(p)}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
@@ -409,7 +412,7 @@ function polaroid(d, big) {
   const name = nameOf(d.player), kind = kindName(d.kind), what = d.label || kind, all = d.label ? `${d.label} (${kind})` : kind;
   const n = Object.keys(d.react).length, top = EMOJI.map(e => [e, Object.values(d.react).filter(x => x === e).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join('');
   const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
-    <span class="cap"><b>${esc(name)}</b><em>+${d.points}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
+    <span class="cap"><b>${esc(name)}</b><em class="${lang(d.points)}">+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
   if (big) return `<div class="pol big">${inner}</div>`;
   return `<button class="pol" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
 }
@@ -434,7 +437,7 @@ async function talkUnder(force) {
   const box = $('#c-list'), id = under.id, d = S?.feed.find(d => d.id === id);
   if (!box || !sheet.open) return;
   if (!d) { sheet.querySelectorAll('.pol,.react,.acts,#c-form').forEach(x => x.remove()); $('#c-who').textContent = ''; box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
-  $('#c-react').innerHTML = reactions(d); sheet.querySelector('.cap em').textContent = `+${d.points}`;
+  $('#c-react').innerHTML = reactions(d); const em = sheet.querySelector('.cap em'); em.textContent = `+${zahl(d.points)}`; em.className = lang(d.points);
   $('#c-who').textContent = Object.entries(d.react).map(([p, e]) => `${e} ${nameOf(p)}`).join('   ');
   if (under.n === d.comments && !force) return;
   try {
@@ -2100,7 +2103,7 @@ async function flip(v, b) {
   catch { toast(ERR.foto); }
   b.disabled = false;
 }
-const pt = n => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+const pt = n => `${zahl(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
 async function send() {
   const b = $('#d-go'), d = draft; b.disabled = true; b.textContent = 'Wird eingetragen …'; $('#d-err').textContent = '';
@@ -2177,6 +2180,8 @@ async function saveKind(k) {
 // Zurück in die Getränkeliste, zur bearbeiteten Zeile
 function sorts(k) { if (!S) return; group(); (sheet.querySelector(`[data-do=rename][data-v="${k}"]`) || $('#sorten')).scrollIntoView({ block: k ? 'center' : 'start' }); }
 const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); return +v; };
+// Ein einzelnes Foto darf fast beliebig viele Punkte haben, Tausenderpunkte und Leerzeichen sind erlaubt
+const fotoPunkte = v => { v = v.replace(/[.\s]/g, ''); if (!/^\d{1,9}$/.test(v)) throw new Error('punkte_bild'); return +v; };
 const DO = {
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
@@ -2236,7 +2241,7 @@ const DO = {
   }),
   points: v => {
     const d = S.feed.find(d => d.id === v), p = S.players.find(p => p.id === d?.player); if (!p) return;
-    form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="2" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: number(n) }); sync(true); toast('Punkte geändert'); });
+    form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="11" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: fotoPunkte(n) }); sync(true); toast('Punkte geändert'); });
   },
   switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; who = null; sheet.close(); render(); sync(true); },
   other: () => { sheet.close(); adding = true; start(''); scrollTo(0, 0); },
