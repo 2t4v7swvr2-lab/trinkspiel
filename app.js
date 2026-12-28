@@ -16,6 +16,7 @@ const ERR = {
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
+  happy_da: 'Es ist schon eine Happy Hour geplant.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
@@ -86,10 +87,10 @@ async function sync(force) {
     const d = await api('state', { p_token: t, p_since: s, p_version: fresh ? 0 : S.version });
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
+    if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     if (d || back || next) render();
-    if (d) { tidy(); faces(); talkUnder(); }
+    if (d) { tidy(); faces(); talkUnder(); happyTick(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
     review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
@@ -186,9 +187,9 @@ function render() {
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
   const y = scrollY;
-  app.innerHTML = `<header><h1>${esc(S.name)}</h1><button class="pill" data-do="group">Einladen</button></header>
+  app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    ${who ? album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
@@ -206,6 +207,54 @@ function board() {
     (rest.length ? reihen(rest, ps, p => p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`, 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
 }
+
+// ---------- Happy Hour ----------
+// Nur Tom schaltet sie ein. Eine Stunde lang zählt ein Getränk doppelt, Start und Punkte bestimmt der Server.
+// S.happy: { kind, left, from } während sie läuft (für alle), { plan, kind, von, bis } solange sie nur geplant ist (nur für Tom, ohne die genaue Zeit).
+const BELL = line('<path d="M6 19.500c1.600-1.600 2-3.500 2-7a6 6 0 0 1 12 0c0 3.500.4 5.400 2 7z"/><path d="M12 23.300c1 1 3 1 4 0"/>');
+const happyOn = () => S?.happy?.end > Date.now() && S.happy.kind in S.points ? S.happy : null;
+const mal = k => happyOn()?.kind === k ? 2 : 1;
+const clock = h => { const s = Math.max(0, Math.ceil((h.end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const hhmm = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const happyCard = () => { const h = happyOn(); return h ? `<section class="happy"><span class="glas">${icon(h.kind)}<i>×2</i></span><div><h2>Happy Hour</h2><p>${esc(kindName(h.kind))} zählt doppelt</p></div><b class="num" id="h-uhr" role="timer">${clock(h)}</b><span class="rest"><i id="h-rest"></i></span></section>` : ''; };
+let happyWas = null;
+function happyTick() {
+  const h = happyOn(), key = h && `${S.code}|${S.me}|${h.from}`;
+  if (h) {
+    const u = $('#h-uhr'), b = $('#h-rest'); if (u) { u.textContent = clock(h); b.style.width = `${(h.end - Date.now()) / 36e3}%`; }
+    const t = $('#h-noch'); if (t) t.textContent = clock(h);
+    if (memo('deckel-happy') !== key) { memo('deckel-happy', key); happyHello(h); }
+  } else if (happyWas && S) { if (tab === 'rang' && !who) render(); if ($('#h-stop')) sheet.close(); toast('Die Happy Hour ist vorbei'); }
+  if (happyWas !== key) { happyWas = key; if (draft && $('#d-go')) { sheet.querySelectorAll('.kinds button').forEach(x => { x.innerHTML = kindTile(x.dataset.v); }); ready(); } }
+}
+setInterval(happyTick, 1000);
+function happyHello(h) {
+  TON.play('fanfare');
+  if (sheet.open || adding) return toast(`Happy Hour! ${kindName(h.kind)} zählt doppelt`);
+  open(`<div class="hello"><span class="glas">${icon(h.kind)}<i>×2</i></span><h2>Happy Hour!</h2><p>${esc(kindName(h.kind))} zählt bis ${hhmm(h.end)} Uhr doppelt.</p><p class="small dim">${pt(S.points[h.kind] * 2)} statt ${S.points[h.kind]}, für alle in der Runde</p></div><button class="go" data-do="close">Los geht’s</button>`);
+  if (!calm()) confetti(sheet);
+}
+function happy() {
+  const h = S.happy, on = happyOn();
+  if (on) return open(`<div class="top"><h2>Happy Hour läuft</h2><button data-do="close">Fertig</button></div><p>${esc(kindName(on.kind))} zählt noch <b class="num" id="h-noch">${clock(on)}</b> Minuten doppelt.</p><button class="alt" id="h-stop" data-do="happystop">Vorzeitig beenden</button>`);
+  if (h?.plan) return open(`<div class="top"><h2>Happy Hour kommt</h2><button data-do="close">Fertig</button></div>
+    <p>Sie startet irgendwann zwischen ${hhmm(h.von)} und ${hhmm(h.bis)} Uhr und dauert eine Stunde. Den genauen Zeitpunkt kennt niemand, auch du nicht.</p>
+    <div class="list"><div class="row fav"><span>${h.kind ? icon(h.kind) + esc(kindName(h.kind)) : DICE + 'Getränk wird ausgelost'}</span><b>×2</b></div></div>
+    <p class="small dim">Die anderen sehen davon noch nichts.</p><button class="alt" data-do="happystop">Happy Hour absagen</button>`);
+  open(`<div class="top"><h2>Happy Hour</h2><button data-do="close">Abbrechen</button></div><p class="dim">Eine Stunde lang zählt ein Getränk für alle doppelt. Nur du kannst sie einschalten.</p>
+    <h3>Welches Getränk?</h3><div class="kinds" id="h-kind"><button data-do="happypick" data-v="" aria-pressed="true">${DICE}<span>Zufall</span><small>wird ausgelost</small></button>${kinds().filter(k => S.points[k] > 0).map(k => `<button data-do="happypick" data-v="${esc(k)}" aria-pressed="false">${icon(k)}<span>${esc(kindName(k))}</span><small>${S.points[k]} → ${pt(S.points[k] * 2)}</small></button>`).join('')}</div>
+    <h3>Wann?</h3><div class="seg two" id="h-wann"><button data-do="happypick" data-v="abend" aria-pressed="true">Überraschung</button><button data-do="happypick" data-v="jetzt" aria-pressed="false">Sofort</button></div>
+    <p class="small dim" id="h-text"></p><p class="err" id="h-err" role="alert"></p><button class="go" data-do="happygo">Happy Hour einschalten</button>`);
+  happyText();
+}
+const happyPick = id => $(`${id} [aria-pressed=true]`).dataset.v;
+const happyText = () => { $('#h-text').textContent = happyPick('#h-wann') === 'jetzt' ? 'Sie beginnt bei allen in dem Moment, in dem du sie einschaltest.' : 'Sie beginnt zu einer zufälligen Zeit zwischen 20 und 24 Uhr. Schaltest du sie erst nach 23:30 Uhr ein, kommt sie innerhalb der nächsten halben Stunde.'; };
+async function happygo(v, b) {
+  b.disabled = true; const now = happyPick('#h-wann') === 'jetzt';
+  try { await api('happy', { p_token: token(), p_kind: happyPick('#h-kind') || null, p_now: now }); sheet.close(); await sync(true); if (!now) toast('Die Happy Hour kommt heute Abend'); }
+  catch (e) { const m = $('#h-err'); if (m) { m.textContent = say(e); b.disabled = false; } }
+}
+const happystop = () => ask(happyOn() ? 'Happy Hour beenden?' : 'Happy Hour absagen?', happyOn() ? 'Ab dann zählt wieder alles normal. Schon verdoppelte Punkte bleiben.' : 'Niemand erfährt, dass eine geplant war.', happyOn() ? 'Beenden' : 'Absagen', async () => { await api('happy_stop', { p_token: token() }); await sync(true); });
 
 // ---------- Spiele-Rangliste ----------
 // Siege und Titel zählt der Server (update-siege.sql), getrennt von den Punkten für Getränke.
@@ -415,7 +464,7 @@ function polaroid(d, big) {
   const name = nameOf(d.player), kind = kindName(d.kind), what = d.label || kind, all = d.label ? `${d.label} (${kind})` : kind;
   const n = Object.keys(d.react).length, top = EMOJI.map(e => [e, Object.values(d.react).filter(x => x === e).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join('');
   const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
-    <span class="cap"><b>${esc(name)}</b><em class="${lang(d.points)}">+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
+    <span class="cap"><b>${esc(name)}</b><em class="${lang(d.points)}">${d.mal > 1 ? '<i>×2</i>' : ''}+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
   if (big) return `<div class="pol big">${inner}</div>`;
   return `<button class="pol" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
 }
@@ -2092,10 +2141,11 @@ async function picked(ev) {
   catch { toast(ERR.foto); }
 }
 const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join(''); };
+const kindTile = k => `${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k] * mal(k))}</small>${mal(k) > 1 ? '<i class="mal">×2</i>' : ''}`;
 function drink() {
   open(`<div class="top"><h2>Was ist das?</h2><button data-do="close">Abbrechen</button></div>
     <div class="shotbox"><img class="shot" id="shot" alt="Dein Foto"><button data-do="flip">${line('<path d="M14 4v20" stroke-dasharray="2.500 4"/><path d="M10 8v12H3.500zM18 8v12h6.500z"/>')}Spiegeln</button></div>
-    <div class="kinds">${kinds().map(k => `<button data-do="kind" data-v="${esc(k)}" aria-pressed="${draft.kind === k}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k])}</small></button>`).join('')}</div>
+    <div class="kinds">${kinds().map(k => `<button data-do="kind" data-v="${esc(k)}" aria-pressed="${draft.kind === k}">${kindTile(k)}</button>`).join('')}</div>
     <label>Genauer (freiwillig)<input type="text" id="d-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
     <p class="err" id="d-err" role="alert"></p><button class="go" id="d-go" data-do="send"></button><button class="link" data-do="again">Neues Foto</button>`);
   $('#shot').src = draft.photo; $('#d-label').value = draft.label; ready();
@@ -2107,13 +2157,13 @@ async function flip(v, b) {
   b.disabled = false;
 }
 const pt = n => `${zahl(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind])} eintragen` : 'Wähle dein Getränk'; }
+function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.kind = ''; b.disabled = !draft.kind; b.textContent = draft.kind ? `${pt(S.points[draft.kind] * mal(draft.kind))} eintragen` : 'Wähle dein Getränk'; }
 async function send() {
   const b = $('#d-go'), d = draft; b.disabled = true; b.textContent = 'Wird eingetragen …'; $('#d-err').textContent = '';
   d.label = $('#d-label').value;
   try {
     const n = await api('drink', { p_token: token(), p_id: d.id, p_kind: d.kind, p_label: d.label, p_photo: d.photo });
-    pics[d.id] = d.photo; draft = null; sheet.close(); toast(d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
+    pics[d.id] = d.photo; draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
     const p = lastSince === null && S?.players.find(p => p.id === S.me), before = p && { points: p.points, rank: rank(p) };
     TON.play('zischen'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
     sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, before));
@@ -2201,6 +2251,8 @@ const DO = {
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
+  happy, happygo, happystop,
+  happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
