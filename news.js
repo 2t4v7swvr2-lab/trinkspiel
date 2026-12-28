@@ -1,0 +1,56 @@
+'use strict';
+// Neuigkeiten im Profil: jede Neuerung oder Änderung der App bekommt hier einen Eintrag. Neue Einträge kommen ganz oben hin.
+// [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
+// Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
+const NEWS = [
+  ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['news', '2026-12-28', 'neu', 'Neuigkeiten', 'Hier steht ab jetzt alles, was in der App neu ist oder sich geändert hat. Ein Punkt am Profil zeigt dir, dass etwas dazugekommen ist.'],
+  ['team', '2026-12-28', 'neu', 'Team-Abend', 'Die App lost 2 bis 6 Teams aus. Bis 6 Uhr morgens zählen Punkte und Spielsiege zusammen. Der Knopf ist ganz unten in der Rangliste.', 'neu-team.webp'],
+  ['happy', '2026-12-28', 'neu', 'Happy Hour', 'Eine Stunde lang zählt ein Getränk doppelt. Tom schaltet sie ein, manchmal auch als Überraschung am Abend.', 'neu-happy.webp'],
+  ['punkte', '2026-12-28', 'anders', 'Mehr Punkte für ein Foto', 'Tom kann einem einzelnen Foto jetzt bis zu 999.999.999 Punkte geben.'],
+  ['flipper', '2026-12-27', 'neu', 'Neues Spiel: Flipper', 'Spiel allein an deinem Handy und hol dir den höchsten Score der Runde.', 'plakat-flipper.webp?v=69'],
+  ['picolo-karten', '2026-12-27', 'anders', 'Picolo: 300 neue Karten', '200 neue Fragen, 55 Abstimmungen und 45 Aufgaben sind dazugekommen.'],
+  ['picolo-3d', '2026-12-27', 'anders', 'Picolo sieht neu aus', 'Bierdeckel, Krüge und Tresen sind jetzt in 3D.', 'plakat-picolo.webp'],
+  ['luegner-3d', '2026-12-27', 'anders', 'Finde den Lügner sieht neu aus', 'Akte, Vorhang und Pinnwand sind jetzt in 3D.', 'plakat-luegner.webp'],
+  ['bieramide', '2026-12-27', 'neu', 'Neues Spiel: Bieramide', 'Eine Kartenpyramide in der Wüste, jeder spielt am eigenen Handy.', 'plakat-bieramide.webp'],
+  ['wuerfel', '2026-12-27', 'neu', 'Neues Spiel: Würfelspiel', 'Sechs Gläser und ein Würfel, an einem Handy oder jeder am eigenen.', 'plakat-wuerfel.webp'],
+  ['streaks', '2026-12-27', 'neu', 'Streaks', 'Die Flamme am Profilbild zeigt, wie viele Tage hintereinander jemand etwas getrunken hat. Wasser zählt nicht.', 'neu-streaks.webp'],
+  ['zuschneiden', '2026-12-27', 'neu', 'Profilbild zuschneiden', 'Verschieb und vergrößere dein Bild, bevor du es übernimmst.', 'neu-zuschneiden.webp'],
+  ['bus-regeln', '2026-12-27', 'anders', 'Busfahrer: neue Regeln', 'Karten legst du freiwillig und teilst die Schlucke selbst auf. Quer liegende Karten zählen doppelt.', 'plakat-bus.webp'],
+  ['lobby', '2026-12-27', 'anders', 'Wer zuerst da ist, steuert', 'Wer als Erstes in der Lobby ist, startet das Spiel und macht weiter.'],
+  ['mische', '2026-12-27', 'anders', 'Mische statt Cocktail und Longdrink', 'Eine Mische bringt 5 Punkte, den Shot gibt es nicht mehr. Tom kann alle Getränke umbenennen.', 'neu-getraenke.webp'],
+  ['pferde', '2026-12-27', 'neu', 'Neues Spiel: Pferderennen', 'Setz auf dein Pferd, an einem Handy oder jeder am eigenen.', 'plakat-pferd.webp'],
+  ['selfies', '2026-12-26', 'anders', 'Selfies nicht mehr gespiegelt', 'Selfies bleiben so, wie du sie in der Kamera siehst.'],
+  ['podium', '2026-12-26', 'anders', 'Neues Siegertreppchen', 'Podium mit Biergläsern in 3D, und auch ab Platz 4 sieht die Rangliste schöner aus.', 'neu-podium.webp'],
+  ['glas', '2026-12-26', 'anders', 'Knöpfe aus Glas', 'Alle Knöpfe außerhalb der Spiele haben einen neuen Look.'],
+  ['tageszeit', '2026-12-26', 'anders', 'Hintergrund je nach Uhrzeit', 'Tagsüber Biergarten, abends Lichterketten, ab 22 Uhr Neon-Bar.', 'neu-tageszeit.webp'],
+  ['promille', '2026-12-25', 'neu', 'Promille', 'Im Profil steht bei „Heute“ ein grober Wert. Was du dafür angibst, siehst nur du.'],
+  ['meilensteine', '2026-12-25', 'neu', 'Meilensteine und Abzeichen', 'Sammle Kronkorken von Bronze bis Diamant. Du findest sie im Profil.', 'neu-meilensteine.webp'],
+  ['siege', '2026-12-25', 'neu', 'Rangliste für Spiele', 'Siege und Titel aus den Spielen, dazu Geräusche beim Spielen.', 'neu-siege.webp'],
+  ['icon', '2026-12-25', 'anders', 'Neues App-Icon', 'Ein Bierdeckel mit Strichliste. Ist die App schon auf deinem Home-Bildschirm, leg sie dort neu an, um es zu sehen.', 'neu-icon.webp'],
+  ['spiele', '2026-12-25', 'neu', 'Spiele', 'Die ersten drei: Finde den Lügner, Busfahrer und Picolo. Sie ersetzen den Chat.', 'neu-spiele.webp'],
+  ['fotowand', '2026-12-25', 'neu', 'Fotowand', 'Alle Fotos hängen als Polaroids an der Wand. Tipp eins an, um zu reagieren oder zu kommentieren.', 'neu-fotowand.webp'],
+  ['rueckblick', '2026-12-25', 'neu', 'Wochenrückblick', 'Jeden Montag siehst du, wie die letzte Woche gelaufen ist.'],
+  ['profile', '2026-12-24', 'neu', 'Profile', 'Jeder hat ein Profil mit Bild und Getränken für heute, diese Woche, diesen Monat und insgesamt.'],
+  ['start', '2026-12-24', 'neu', 'Deckel ist da', 'Getränk fotografieren, Punkte sammeln, Rangliste anführen.'],
+];
+
+const NEUES = (() => {
+  const KEY = 'deckel-news', list = () => NEWS.filter(n => !n[6] || Date.now() >= Date.parse(n[6]));
+  let mem = null, frisch = new Set();      // frisch: war beim Öffnen der Seite noch nicht gesehen
+  const seen = () => { try { return JSON.parse(localStorage[KEY] || 'null') || mem; } catch { return mem; } };
+  const offen = () => { const s = seen(); return list().filter(n => !s?.includes(n[0])); };
+  const text = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const tag = t => { const h = new Date(), g = new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1); return t === iso(h) ? 'Heute' : t === iso(g) ? 'Gestern' : new Date(`${t}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', ...(t.slice(0, 4) === iso(h).slice(0, 4) ? {} : { year: 'numeric' }) }); };
+  const PUNKT = '<i class="punkt" role="img" aria-label="Noch nicht gesehen"></i>';
+  return {
+    punkt: () => offen().length > 0,
+    // Beim Öffnen gilt alles als gesehen. Beim allerersten Mal bekommt nichts einen Punkt, sonst wäre jeder Eintrag markiert.
+    auf: () => { frisch = new Set(seen() ? offen().map(n => n[0]) : []); mem = list().map(n => n[0]); try { localStorage[KEY] = JSON.stringify(mem); } catch {} },
+    knopf: () => { const o = offen(), l = list(), n = [...o, ...l].find(x => x[0] !== 'news'), bild = n[5] || 'icon-192.png?v=28';
+      return `<button class="korken news-knopf" data-do="news"><img alt="" src="${bild}"><span><b>Neuigkeiten</b><small>${o.length ? 'Neu: ' : 'Zuletzt: '}${text(n[3])}</small></span>${o.length ? PUNKT : ''}<i aria-hidden="true">›</i></button>`; },
+    seite: () => { let t = '', i = 0;
+      return `<button class="pill back" data-do="unalbum">‹ Profil</button><h2 class="news-kopf">Neuigkeiten</h2><div class="news">${list().map(([id, d, art, titel, satz, bild]) => `${d === t ? '' : `<h3 class="titel-kopf">${tag(t = d)}</h3>`}<article class="${bild ? '' : 'ohne'}">${bild ? `<img alt="" src="${bild}" width="720" height="480" ${i++ > 2 ? 'loading="lazy"' : ''}>` : ''}<div><small class="sorte ${art}">${art === 'neu' ? 'Neu' : 'Geändert'}${frisch.has(id) ? PUNKT : ''}</small><h4>${text(titel)}</h4><p>${text(satz)}</p></div></article>`).join('')}</div>`; },
+  };
+})();

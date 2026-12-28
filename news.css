@@ -1,0 +1,15 @@
+/* Neuigkeiten im Profil (news.js) */
+.news-knopf{grid-template-columns:auto minmax(0,1fr) auto auto}
+.news-knopf img{display:block;width:72px;height:48px;border-radius:14px;object-fit:cover}
+.news-knopf small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.punkt{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#ff3b5c}
+.news-kopf{margin:18px 4px 4px;font-size:32px}
+.news{display:grid;gap:12px}
+.news .titel-kopf{margin:18px 4px 0}
+.news article{border-radius:30px;overflow:hidden;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
+.news article>img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.news article>div{padding:14px 18px 18px}
+.news .sorte{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim)}
+.news .sorte.neu{color:#7be495}
+.news h4{margin:3px 0 5px;font-size:20px;font-weight:700;line-height:1.2;overflow-wrap:break-word}
+.news p{margin:0;font-size:16px;line-height:1.4;color:var(--dim)}
