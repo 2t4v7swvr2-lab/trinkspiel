@@ -1,0 +1,106 @@
+/* Team-Abend: Knopf und Anzeigetafel in der Rangliste, Fenster zum Auslosen. Klassen beginnen mit te-. */
+.te-deckel{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 5px #0007)}
+.te-start{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px 0 0}
+.te-paar{display:flex;flex:none}
+.te-paar .te-deckel{width:30px;height:30px}
+.te-paar .te-deckel+.te-deckel{margin-left:-11px}
+.te-rund{position:relative;display:grid;place-items:center;flex:none}
+.te-rund>*{grid-area:1/1}
+.te-rund>b{position:relative;font:400 1em/1 Siegerschrift,var(--font);letter-spacing:0;text-shadow:none}
+.s0{--team:#b3101c}.s1{--team:#0d57ab}
+.te-rund>b{color:var(--team)}
+.te-zahl.l7{font-size:.62em}.te-zahl.l9{font-size:.46em}.te-zahl.l11{font-size:.38em}.te-zahl.l14{font-size:.31em}
+
+.te-card{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px 0;width:100%;margin:0 0 14px;padding:14px 10px 16px;border-radius:30px;overflow:hidden;text-align:center;color:#fff;background:linear-gradient(#1c0a0540,#1c0a0599),#2a1208 url(picolo-tresen.webp) center 17%/cover;box-shadow:inset 0 0 0 1px #ffffff2b,0 6px 18px #0005}
+.te-kopf{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 8px;font-size:15px;color:#f6e2c6}
+.te-kopf b{font-size:18px;font-weight:700;color:#fff}
+.te-half{display:grid;justify-items:center;align-content:start;gap:7px}
+.te-half .te-rund{width:min(34vw,136px);height:min(34vw,136px);font-size:min(12vw,48px)}
+.te-name{display:flex;align-items:center;justify-content:center;gap:7px;font-size:16px;font-weight:650;text-shadow:0 1px 3px #000}
+.te-name i{padding:2px 8px;border-radius:9px;background:#f3b64a;color:#2e1a02;font:700 12px/1.2 var(--font);text-shadow:none}
+.te-leute{display:flex;justify-content:center;align-items:center}
+.te-leute .disc{width:30px;height:30px;box-shadow:0 0 0 2px #3a1a0d}
+.te-leute .disc+.disc{margin-left:-7px}
+.te-leute kopf-streak{display:none}
+.te-leute em{margin-left:5px;font:600 13px/1 var(--font)}
+
+/* Fenster: alles liegt auf dem Tresen */
+dialog.game.te{--dim:#f6e2c6;--tint:30,12,4;--glass:#1c0a05c7;--glass2:#1c0a05e0;background:linear-gradient(#1c0a0533,#1c0a05b3 60%,#1c0a05d9),#2a1208 url(picolo-tresen.webp) center/cover}
+.te>.stack{gap:16px;grid-template-columns:minmax(0,1fr)}
+.te h2{min-height:44px;padding-right:100px;display:flex;align-items:center;font-size:29px;text-shadow:0 2px 6px #0009}
+.te-hin{color:var(--dim);margin-top:-8px}
+.te .go{background:linear-gradient(#ffdf94,#f0a92b);color:#2e1a02;box-shadow:inset 0 1px 0 #fff9,0 5px 14px #0007}
+.te .go:disabled{background:#4a2a18;color:#d9bd9c;box-shadow:none}
+.te-text{display:block;margin:0 auto;padding:0 18px;color:#ffe3b3;font-weight:600;font-size:16px}
+.te-fuss{position:sticky;bottom:calc(-20px - var(--sb));z-index:2;margin:0 -18px calc(-20px - var(--sb));padding:26px 18px calc(16px + var(--sb));background:linear-gradient(#1c0a0500,#1c0a05f2 26px)}
+.te:is(.te-wer,.te-losen,.te-ende,.te-frage)>.stack{display:flex;flex-direction:column}
+.te:is(.te-wer,.te-losen,.te-ende,.te-frage) .te-fuss{margin-top:auto}
+.te-frage .mid{flex:1}
+.te.te-frage .mid h2{padding:0}
+.te-fuss .err{text-align:center;padding-bottom:8px}
+div.te-wer{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:18px 8px;padding-top:4px}
+.te-wer button[data-p]{position:relative;display:grid;justify-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.2;text-shadow:0 1px 3px #000}
+.te-wer button[data-p] span{max-width:100%;overflow-wrap:anywhere}
+.te-wer button[data-p] .disc{width:70px;height:70px;transition:box-shadow .15s}
+.te-wer [aria-pressed=false] .disc .bild{filter:grayscale(.9) brightness(.62)}
+.te-wer [aria-pressed=false] span{color:#e2c7a8}
+.te-wer [aria-pressed=true] .disc{box-shadow:0 0 0 4px #f6b73c}
+.te-wer [aria-pressed=true]::after{content:"";position:absolute;left:calc(50% + 14px);top:46px;width:27px;height:27px;border-radius:50%;background:#f6b73c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M8 14.5l4 4 8-9' fill='none' stroke='%232e1a02' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:0 0 0 3px #2a1208}
+
+.te-losen>.stack>h2{padding-right:100px}
+.te-feld{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.te-spalte{display:grid;align-content:start;justify-items:center;gap:14px}
+.te-spalte .te-rund{width:min(38vw,164px);height:min(38vw,164px);font-size:min(8.6vw,36px)}
+.te-spalte ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:8px}
+.te-spalte li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;min-height:54px;padding:6px 10px 6px 6px;border-radius:27px;font-weight:600;font-size:16px;line-height:1.15;box-shadow:inset 0 0 0 1.5px #ffffff26}
+.te-spalte li span{overflow-wrap:anywhere}
+.te-spalte li>*{opacity:0}
+.te-spalte li.da{background:var(--team);box-shadow:inset 0 1px 0 #ffffff4d,0 3px 8px #0006}
+.te-spalte li.da>*{opacity:1}
+.te-spalte li .disc{width:42px;height:42px}
+.viele .te-spalte .te-rund{width:92px;height:92px;font-size:20px}
+.viele .te-spalte ul{gap:5px}
+.viele .te-spalte li{min-height:42px;grid-template-columns:32px minmax(0,1fr);font-size:15px;padding:5px 8px 5px 5px}
+.viele .te-spalte li .disc{width:32px;height:32px}
+.te-spalte.meins .te-rund{animation:te-jubel .7s cubic-bezier(.2,1.5,.4,1)}
+@keyframes te-jubel{40%{transform:scale(1.14) rotate(-7deg)}}
+.te-mitte{position:fixed;inset:0;z-index:1;display:grid;place-items:center;padding-top:34vh}
+.te-karte{display:grid;justify-items:center;gap:12px}
+.te-karte .disc{width:128px;height:128px;box-shadow:0 0 0 5px #fff6e2,0 14px 34px #000b}
+.te-karte b{padding:5px 16px;border-radius:16px;background:#fff6e2;color:#2e1a02;font-size:20px;font-weight:700}
+
+.te-tafel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.te-tafel>div{display:grid;justify-items:center;gap:8px}
+.te-tafel .te-rund{width:min(35vw,150px);height:min(35vw,150px);font-size:min(12.5vw,52px);margin-top:-34px}
+.te-tafel .te-name{font-size:18px}
+.te-krug{position:relative;display:block;width:min(39vw,164px);aspect-ratio:400/520;filter:drop-shadow(0 10px 12px #0009)}
+.te-krug img{position:absolute;inset:0;width:100%;height:100%}
+.te-krug .voll{clip-path:inset(calc(93% - var(--v)*3.3%) 0 0 0)}
+.te-krug .schaum{transform:translateY(calc((20 - var(--v))*3.3%))}
+.te-krug{--v:0}
+.te-listen{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.te-listen ul{list-style:none;margin:0;padding:4px 10px;border-radius:22px;background:#1c0a05d9;box-shadow:inset 0 4px 0 var(--team),inset 0 0 0 1px #ffffff1f}
+.te-listen li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0}
+.te-listen li+li{border-top:1px solid #ffffff1f}
+.te-listen .disc{width:34px;height:34px}
+.te-listen span{display:grid}
+.te-listen b{font-weight:600;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.te-listen small{font-size:13px;line-height:1.25;color:var(--dim)}
+.te-listen strong{font:400 21px/1 Siegerschrift,var(--font);letter-spacing:0}
+.te-listen strong:is(.l7,.l9,.l11,.l14){grid-column:2/-1;font-size:17px}
+.te-regeln{padding:0 18px;border-radius:22px;background:#1c0a05d9}
+.te-regeln summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer}
+.te-regeln ul{margin:0;padding:0 0 16px 18px;display:grid;gap:8px;font-size:16px;color:var(--dim)}
+
+.te-sieg{position:relative;display:grid;place-items:center;width:min(76vw,320px);aspect-ratio:990/900;margin:0 auto -6px}
+.te-sieg>*{grid-area:1/1}
+.te-kranz{width:100%;filter:drop-shadow(0 10px 14px #0009)}
+.te-sieg .te-rund{width:56%;aspect-ratio:1;font-size:min(17vw,72px);margin-top:-4%}
+.te-gegen{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:18px}
+.te-gegen b{font:400 30px/1 Siegerschrift,var(--font)}
+.te-gegen i{font-style:normal;color:var(--dim);font-size:15px}
+.te-best{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:24px;background:#1c0a05d9}
+.te-best .disc{width:52px;height:52px}
+@media(max-width:359px){.te-kopf{font-size:13px;gap:8px;padding:0 4px;white-space:nowrap}.te-kopf b{font-size:15px}.te-listen{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.te-spalte.meins .te-rund{animation:none}}
+.te-krug.l1{--v:1}.te-krug.l2{--v:2}.te-krug.l3{--v:3}.te-krug.l4{--v:4}.te-krug.l5{--v:5}.te-krug.l6{--v:6}.te-krug.l7{--v:7}.te-krug.l8{--v:8}.te-krug.l9{--v:9}.te-krug.l10{--v:10}.te-krug.l11{--v:11}.te-krug.l12{--v:12}.te-krug.l13{--v:13}.te-krug.l14{--v:14}.te-krug.l15{--v:15}.te-krug.l16{--v:16}.te-krug.l17{--v:17}.te-krug.l18{--v:18}.te-krug.l19{--v:19}.te-krug.l20{--v:20}

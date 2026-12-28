@@ -18,6 +18,7 @@ const ERR = {
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   happy_da: 'Es ist schon eine Happy Hour geplant.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
+  team_laeuft: 'Es läuft schon ein Team-Abend.', team_aus: 'Der Team-Abend ist schon vorbei.', team_wenige: 'Dafür braucht ihr mindestens 2 Leute.', team_recht: 'Das darf nur, wer den Team-Abend gestartet hat, oder Tom.', team_punkte: 'Es gibt schon Punkte, neu mischen geht nicht mehr.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
   pferd_wenige: 'Es müssen mindestens 2 Leute gesetzt haben.',
@@ -92,7 +93,7 @@ async function sync(force) {
     if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); happyTick(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
-    review(); reports(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
+    review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -201,11 +202,11 @@ const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<bu
 const rank = (p, ps = S.players) => p.points > 0 ? 1 + ps.filter(q => q.points > p.points).length : '–';
 const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewechselt, neue Zahlen kommen gleich
 function board() {
-  if (boardOf === 'spiele' && !resOff) return which() + gameBoard();
+  if (boardOf === 'spiele' && !resOff) return which() + TEAM.card() + gameBoard() + TEAM.knopf();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
-  return which() + weekCard() + seg() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return which() + TEAM.card() + weekCard() + seg() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (rest.length ? reihen(rest, ps, p => p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`, 'Punkt', 'Punkte', 'data-pts') : '') +
-    (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
+    (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>' + TEAM.knopf();
 }
 
 // ---------- Happy Hour ----------
@@ -2253,7 +2254,7 @@ const DO = {
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
   happy, happygo, happystop,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
@@ -2320,6 +2321,8 @@ cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 // Kein Zoomen: Safari ignoriert die Angabe im Viewport, deshalb zusätzlich hier
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+TEAM.start({ $, sheet, state: () => S, token, api, say, esc, disc, zahl, lang, open, toast, calm, confetti, render, CROSS, ton: n => TON.play(n), free: () => tab === 'rang' && !who && !adding });
 
 // ---------- Los ----------
 async function boot() {
