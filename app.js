@@ -18,7 +18,7 @@ const ERR = {
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   happy_da: 'Es ist schon eine Happy Hour geplant.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
-  team_laeuft: 'Es läuft schon ein Team-Abend.', team_aus: 'Der Team-Abend ist schon vorbei.', team_wenige: 'Dafür braucht ihr mindestens 2 Leute.', team_recht: 'Das darf nur, wer den Team-Abend gestartet hat, oder Tom.', team_punkte: 'Es gibt schon Punkte, neu mischen geht nicht mehr.',
+  team_laeuft: 'Es läuft schon ein Team-Abend.', team_aus: 'Der Team-Abend ist schon vorbei.', team_wenige: 'Dafür sind zu wenige Leute ausgewählt.', team_recht: 'Das darf nur, wer den Team-Abend gestartet hat, oder Tom.', team_punkte: 'Es gibt schon Punkte, neu mischen geht nicht mehr.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
   pferd_wenige: 'Es müssen mindestens 2 Leute gesetzt haben.',
