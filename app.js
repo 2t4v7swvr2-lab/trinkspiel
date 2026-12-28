@@ -210,7 +210,7 @@ function board() {
 }
 
 // ---------- Kasten Bier ----------
-// Jedes neue Bild gewinnt mit 1 zu 10.000 einen Kasten Bier, das Los zieht der Server.
+// Jedes neue Bild gewinnt mit 1 zu 100.000 einen Kasten Bier, das Los zieht der Server.
 // S.kasten: die Gewinne der letzten sieben Tage, neueste zuerst: { id, player, at }. Ohne update-kasten.sql fehlt das Feld.
 const kaesten = () => (S?.kasten || []).filter(w => Date.now() - new Date(w.at) < 7 * 864e5 && S.players.some(p => p.id === w.player));
 // Jeder kann die Nachricht für sich wegtippen, gemerkt wird das auf dem Handy
@@ -225,7 +225,7 @@ function kastenTick() {
 function kastenShow(id) {
   const w = kaesten().find(w => w.id === id), mine = w?.player === S.me; if (!w) return;
   open(`<div class="strahlen" aria-hidden="true"></div><h2>${mine ? 'Du hast gewonnen!' : `${esc(S.players.find(p => p.id === w.player).name)} hat gewonnen!`}</h2>
-    <img class="kiste" alt="Ein voller Kasten Bier" src="kasten.webp?v=78"><p><b>Ein Kasten Bier, gratis</b>Die Chance war 1 zu 10.000.</p><button class="go" data-do="close">${mine ? 'Prost!' : 'Schließen'}</button>`, 'gewinn');
+    <img class="kiste" alt="Ein voller Kasten Bier" src="kasten.webp?v=78"><p><b>Ein Kasten Bier, gratis</b>Die Chance war 1 zu 100.000.</p><button class="go" data-do="close">${mine ? 'Prost!' : 'Schließen'}</button>`, 'gewinn');
   TON.play('fanfare'); if (mine) navigator.vibrate?.([90, 60, 90, 60, 220]);
   if (calm()) return;
   confetti(sheet); if (mine) for (const t of [1500, 3000]) setTimeout(() => { if (sheet.open && sheet.classList.contains('gewinn')) { confetti(sheet); TON.play('flipprost'); } }, t);

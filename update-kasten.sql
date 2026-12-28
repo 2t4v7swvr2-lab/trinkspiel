@@ -1,4 +1,4 @@
--- Kasten Bier: Jedes neue Bild gewinnt mit 1 zu 10.000 einen Kasten Bier. Das Los zieht die Datenbank beim Eintragen, einmal je Bild.
+-- Kasten Bier: Jedes neue Bild gewinnt mit 1 zu 100.000 einen Kasten Bier. Das Los zieht die Datenbank beim Eintragen, einmal je Bild.
 -- Kann gefahrlos mehrfach laufen. Getraenke, Fotos und Punkte bleiben, wie sie sind. Braucht update-happy.sql.
 create table if not exists deckel.kasten (
   drink_id uuid primary key references deckel.drinks on delete cascade,        -- loescht Tom den Eintrag, ist auch der Gewinn weg
@@ -9,7 +9,7 @@ create index if not exists kasten_group on deckel.kasten (group_id, at);
 alter table deckel.kasten enable row level security;
 revoke all on deckel.kasten from public, anon, authenticated;
 
-create or replace function deckel.kasten_los() returns boolean language sql volatile set search_path = '' as $$ select random() < 0.0001 $$;
+create or replace function deckel.kasten_los() returns boolean language sql volatile set search_path = '' as $$ select random() < 0.00001 $$;
 
 -- Eintragen: wie in update-happy.sql, dazu das Los
 create or replace function public.deckel_drink(p_token text, p_id uuid, p_kind text, p_label text, p_photo text)
