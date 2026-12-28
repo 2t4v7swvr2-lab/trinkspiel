@@ -19,6 +19,7 @@ const SIGNS = {      // i: Farbe des Zeichens, h: Farbe der Aussparungen
   bus: (i, h) => `<path d="M33 64h9v5q0 3-3 3h-3q-3 0-3-3zM58 64h9v5q0 3-3 3h-3q-3 0-3-3zM25 41h4v10h-4zM71 41h4v10h-4z" fill="${i}"/><rect x="30" y="29" width="40" height="38" rx="7" fill="${i}"/><rect x="35" y="37" width="30" height="14" rx="3" fill="${h}"/><circle cx="38" cy="59" r="3.200" fill="${h}"/><circle cx="62" cy="59" r="3.200" fill="${h}"/>`,
   hufeisen: (i, h) => `<path d="M37 70C24 52 28 29 50 29s26 23 13 41" fill="none" stroke="${i}" stroke-width="11"/><path d="M29 70h13M58 70h13" stroke="${i}" stroke-width="6"/><g fill="${h}"><circle cx="34" cy="56" r="2.300"/><circle cx="33.500" cy="45" r="2.300"/><circle cx="40" cy="35" r="2.300"/><circle cx="60" cy="35" r="2.300"/><circle cx="66.500" cy="45" r="2.300"/><circle cx="66" cy="56" r="2.300"/></g>`,
   klee: (i, h) => `<g fill="${i}">${[0, 90, 180, 270].map(a => `<path d="M49 48C38 42 33 34 39 29q6-4 10 2 4-6 10-2c6 5 1 13-10 19z" transform="rotate(${a} 49 48)"/>`).join('')}</g><path d="M36 35l26 26M62 35L36 61" stroke="${h}" stroke-width="2.400"/><path d="M50 50q4 14 14 21" fill="none" stroke="${i}" stroke-width="4.500" stroke-linecap="round"/>`,
+  prost: (i, h) => `<g transform="rotate(16 40 52)"><path d="M32 29h15l-1.500 19q-1 7-6 7t-6-7z" fill="${i}"/><path d="M39.500 54v17M33 72h13" stroke="${i}" stroke-width="3.400" stroke-linecap="round"/><path d="M34 37h11" stroke="${h}" stroke-width="2.400"/></g><g transform="rotate(-16 60 52)"><path d="M53 29h15l-1.500 19q-1 7-6 7t-6-7z" fill="${i}"/><path d="M60.500 54v17M54 72h13" stroke="${i}" stroke-width="3.400" stroke-linecap="round"/><path d="M55 37h11" stroke="${h}" stroke-width="2.400"/></g><path d="M50 18v6M41 20l2.500 5M59 20l-2.500 5" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
 };
 // Rand mit 21 Zacken wie beim echten Kronkorken
 const EDGE = (() => { const n = 21, p = (r, a) => `${(50 + r * Math.sin(a)).toFixed(1)} ${(50 - r * Math.cos(a)).toFixed(1)}`, s = Math.PI / n; let d = `M${p(45, -s)}`; for (let i = 0; i < n; i++) d += `Q${p(52.500, 2 * i * s)} ${p(45, (2 * i + 1) * s)}`; return `${d}z`; })();
@@ -43,7 +44,8 @@ const BADGES = [      // Zähler, Name, wofür, Zeichen, nötige Anzahl, Lackfar
   ['spuer', 'Kommissar', 'Fünfmal den Lügner erkannt', 'lupe', 5, ['#5cb4ff', '#1457c4']],
   ['fahrer', 'Stammfahrer', 'Fünfmal Busfahrer gewesen', 'bus', 5, ['#ff9d4a', '#d0510a']],
   ['glueck', 'Glückspilz', 'Die Busfahrt beim ersten Versuch geschafft', 'klee', 1, ['#5fdc7e', '#118040']],
+  ['silvester', 'Silvester 2026', 'In der Silvesternacht ein Foto eingetragen', 'prost', 1, ['#5a49c8', '#1a1250'], true],      // goldener Rand
 ];
 const levelOf = (n, steps) => steps.filter(s => n >= s).length;
 const stoneCap = (sign, l) => cap(sign, LEVELS[l][1], LEVELS[l][2]);
-const badgeCap = (sign, face, got) => got ? cap(sign, LEVELS[2][1], '#fff', face) : stoneCap(sign, 0);
+const badgeCap = (sign, face, got, gold) => got ? cap(sign, LEVELS[gold ? 3 : 2][1], gold ? '#ffe08a' : '#fff', face) : stoneCap(sign, 0);

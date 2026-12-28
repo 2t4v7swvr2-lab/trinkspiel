@@ -28,9 +28,9 @@ const ERR = {
 // ---------- Hintergrund je nach Tageszeit ----------
 // 6 bis 18 Uhr Biergarten, 18 bis 22 Uhr Sonnenuntergang, 22 bis 6 Uhr Neon-Bar (Uhr des Handys)
 function daytime() {
-  const h = new Date().getHours(), z = h >= 6 && h < 18 ? 'tag' : h >= 18 && h < 22 ? 'abend' : 'nacht', el = document.documentElement;
+  const h = new Date().getHours(), z = SILVESTER.nacht() ? 'silvester' : h >= 6 && h < 18 ? 'tag' : h >= 18 && h < 22 ? 'abend' : 'nacht', el = document.documentElement;
   if (el.dataset.zeit === z) return;
-  el.dataset.zeit = z; $('meta[name=theme-color]').content = { tag: '#2c300f', abend: '#1a1136', nacht: '#120b1d' }[z];
+  el.dataset.zeit = z; $('meta[name=theme-color]').content = { tag: '#2c300f', abend: '#1a1136', nacht: '#120b1d', silvester: '#0b0716' }[z];
 }
 daytime(); setInterval(daytime, 20000);
 document.addEventListener('visibilitychange', () => document.hidden || daytime());
@@ -202,7 +202,7 @@ const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewech
 function board() {
   if (boardOf === 'spiele' && !resOff) return which() + gameBoard();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
-  return which() + weekCard() + seg() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return which() + weekCard() + seg() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (rest.length ? reihen(rest, ps, p => p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`, 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="group">Freunde einladen</button>' : '') + '</div>';
 }
@@ -374,12 +374,15 @@ async function msLoad() {
   } catch (e) { if (e.message === 'fehlt') { msOff = true; msFor = t; msAt = Date.now() + 45000; } }
   finally { msBusy = false; }
 }
-const msOf = id => msFor === token() && ms ? ms[id] || {} : null;
+// Das Silvester-Abzeichen erkennt die App in der Nacht selbst, danach zählt es der Server (update-silvester.sql).
+const imFest = id => S.feed.some(d => d.player === id && SILVESTER.drin(d));
+const msOf = id => { if (msFor !== token() || !ms) return null; const n = ms[id] || {}; return n.silvester || !imFest(id) ? n : { ...n, silvester: 1 }; };
+const marken = n => BADGES.filter(b => b[0] !== 'silvester' || SILVESTER.nacht() || n?.silvester);      // danach sieht es nur noch, wer es hat
 function stageLink(p) {
   if (msOff) return '';
   const n = msOf(p.id), got = n ? [...STONES.map(([k, , sign, steps]) => [levelOf(n[k] || 0, steps), sign]).filter(x => x[0]).map(([l, sign]) => stoneCap(sign, l)),
-    ...BADGES.filter(b => n[b[0]] >= b[4]).map(b => badgeCap(b[3], b[5], true))] : [];
-  return `<button class="korken" data-do="stufen" data-v="${esc(p.id)}"><span class="reihe">${got.length ? got.slice(-3).join('') : stoneCap('krug', 0)}</span><span><b>Meilensteine und Abzeichen</b><small>${n ? `${got.length} von ${STONES.length + BADGES.length} gesammelt` : 'Wird geladen …'}</small></span><i aria-hidden="true">›</i></button>`;
+    ...marken(n).filter(b => n[b[0]] >= b[4]).map(b => badgeCap(b[3], b[5], true, b[6]))] : [];
+  return `<button class="korken" data-do="stufen" data-v="${esc(p.id)}"><span class="reihe">${got.length ? got.slice(-3).join('') : stoneCap('krug', 0)}</span><span><b>Meilensteine und Abzeichen</b><small>${n ? `${got.length} von ${STONES.length + marken(n).length} gesammelt` : 'Wird geladen …'}</small></span><i aria-hidden="true">›</i></button>`;
 }
 function stages() {
   const p = S.players.find(p => p.id === who), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
@@ -391,9 +394,9 @@ function stages() {
     return `<li>${stoneCap(sign, l)}<div><b>${name}</b><small>${next ? `${l ? `${LEVELS[l][0]}, noch` : 'Noch'} ${next - v} bis ${LEVELS[l + 1][0]}` : 'Diamant, höchste Stufe'}</small></div><span class="num">${v}</span>
       <ol class="stufen" aria-hidden="true">${steps.map((s, i) => { const from = steps[i - 1] || 0; return `<li class="s${i + 1} ${v >= s ? 'da' : ''}"><progress max="${s - from}" value="${Math.min(s - from, Math.max(0, v - from))}"></progress>${s}</li>`; }).join('')}</ol></li>`;
   }).join('')}</ul>
-    <h3 class="titel-kopf">Abzeichen</h3><ul class="marken">${BADGES.map(([k, name, why, sign, goal, face]) => { const v = n[k] || 0, got = v >= goal;
-    return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${v} von ${goal}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
-    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt, auch Wasser. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge ohne Wasser.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p></details>`;
+    <h3 class="titel-kopf">Abzeichen</h3><ul class="marken">${marken(n).map(([k, name, why, sign, goal, face, gold]) => { const v = n[k] || 0, got = v >= goal;
+    return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got, gold)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${v} von ${goal}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt, auch Wasser. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge ohne Wasser.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p>${marken(n).some(b => b[0] === 'silvester') ? '<p><b>Silvester 2026:</b> Ein Foto vom 31. Dezember ab 18 Uhr bis 1. Januar um 6 Uhr, auch Wasser.</p>' : ''}</details>`;
 }
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
@@ -2296,6 +2299,10 @@ async function update() {
 }
 document.addEventListener('visibilitychange', () => document.hidden || update());
 addEventListener('hashchange', () => { if (LINK.test(location.hash) && !onHome) boot(); });
+SILVESTER.start({
+  tageszeit: daytime, neu: () => S && render(), toast, bereit: () => !!S && !adding && !document.querySelector('.fly'), dabei: () => !!S && imFest(S.me),
+  zeigen: () => { range('alles'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); },
+});
 boot().then(update);
 navigator.storage?.persist?.().catch(() => {});
 }

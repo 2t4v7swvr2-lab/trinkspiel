@@ -95,6 +95,13 @@ const GERAEUSCH = (() => {
     flipmission(c, out, t) { [[0, 392, .1], [.12, 392, .1], [.24, 587, .1], [.36, 784, .4]].forEach(([d, h, l]) => { tone(c, out, t + d, l, 'square', h, h, [[.006, .1], [l - .02, .07], [l, 0]]); tone(c, out, t + d, l, 'triangle', h / 2, h / 2, [[.006, .3], [l, 0]]); }); },
     flipjackpot(c, out, t) { for (let i = 0; i < 6; i++) tone(c, out, t + i * .06, .16, 'triangle', [1047, 1319][i % 2], [1047, 1319][i % 2], [[.003, .36], [.15, 0]]); tone(c, out, t + .36, .6, 'sine', 2093, 2093, [[.003, .28], [.58, 0]]); tone(c, out, t, .2, 'sine', 140, 60, [[.003, .7], [.18, 0]]); },
     flipende(c, out, t) { [[0, 392], [.18, 523], [.36, 659], [.54, 784], [.72, 1047]].forEach(([d, h]) => { tone(c, out, t + d, .5, 'triangle', h, h, [[.006, .3], [.48, 0]]); tone(c, out, t + d, .5, 'sine', h / 2, h / 2, [[.006, .25], [.48, 0]]); }); },
+    // Silvester: Ticken der letzten zehn Sekunden, Glocke um Mitternacht, Rakete, Knall und Knistern
+    svtick(c, out, t) { tone(c, out, t, .09, 'triangle', 880, 860, [[.002, .5], [.08, 0]]); tone(c, out, t, .12, 'sine', 220, 180, [[.003, .4], [.11, 0]]); },
+    svtack(c, out, t) { tone(c, out, t, .3, 'triangle', 1175, 1175, [[.003, .5], [.28, 0]]); tone(c, out, t, .2, 'sine', 294, 280, [[.003, .5], [.19, 0]]); },
+    svglocke(c, out, t) { for (const [d, k] of [[0, 1], [1.5, .8], [3, .65]]) for (const [m, v, l] of [[.5, .3, 2.6], [1, .4, 2.2], [1.19, .22, 1.7], [1.5, .16, 1.4], [2, .2, 1.2], [2.67, .1, .8]]) tone(c, out, t + d, l, 'sine', 392 * m, 391 * m, [[.004, v * k], [l * .3, v * k * .35], [l - .02, 0]]); },
+    svrakete(c, out, t) { tone(c, out, t, .7, 'sine', 700, 2300, [[.05, .07], [.5, .05], [.68, 0]]); hiss(c, out, t, .7, 'bandpass', 2600, .8, [[.05, .12], [.5, .07], [.68, 0]]); },
+    svknall(c, out, t) { const k = .5 + Math.random() * .5; hiss(c, out, t, .8, 'lowpass', 500 + Math.random() * 500, .7, [[.005, k], [.12, k * .4], [.78, 0]]); tone(c, out, t, .5, 'sine', 105, 34, [[.005, k], [.48, 0]]); },
+    svknistern(c, out, t) { for (let i = 0; i < 26; i++) hiss(c, out, t + Math.random() * 1.1, .03, 'highpass', 3000 + Math.random() * 3000, .8, [[.001, .05 + Math.random() * .16], [.022, 0]]); },
   };
 })();
 const TON = (() => {
@@ -117,7 +124,7 @@ const TON = (() => {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (name.startsWith('flip') ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },

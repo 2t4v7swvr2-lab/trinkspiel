@@ -1891,7 +1891,8 @@ language plpgsql stable security definer set search_path = '' as $$
 declare m deckel.players := deckel.me(p_token);
 begin
   return coalesce((select jsonb_object_agg(p.id, coalesce(d.x, '{}') || coalesce(r.x, '{}')) from deckel.players p
-    left join (select player_id, jsonb_build_object('bilder', count(*), 'drinks', count(*) filter (where kind <> 'wasser')) x
+    left join (select player_id, jsonb_build_object('bilder', count(*), 'drinks', count(*) filter (where kind <> 'wasser'),
+        'silvester', count(*) filter (where created_at >= '2026-12-31 18:00+01' and created_at < '2027-01-01 06:00+01')) x
       from deckel.drinks where group_id = m.group_id group by player_id) d on d.player_id = p.id
     left join (select player_id, jsonb_build_object(
         'luegner', count(*) filter (where game = 'luegner' and win is not null), 'bus', count(*) filter (where game = 'bus' and win is not null),

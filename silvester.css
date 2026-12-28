@@ -1,0 +1,51 @@
+/* Silvester-Special (silvester.js): goldenes Aussehen der Nacht, Countdown und Mitternacht. Wird zuletzt geladen. */
+[data-zeit=silvester]{--bg:#0b0716;--tint:14,8,20;--dim:#e6d3ae;--pic:url(hintergrund-silvester.webp?v=71);
+--p1:url(podest-silvester-1.webp?v=71);--p2:url(podest-silvester-2.webp?v=71);--p3:url(podest-silvester-3.webp?v=71);
+--goldtext:linear-gradient(178deg,#fff6d6 8%,#ffd978 42%,#e79a22 62%,#ffe49a 92%);
+--g-kante:linear-gradient(165deg,#ffe9b0b3,#ffc95c59 30%,#ffb52e2e 65%,#ffdf9680);
+--g-warm:linear-gradient(145deg,#f3bd4ef2,#b8701af2 80%)}
+.sv-karte h2,.sv-buehne h2,.sv-buehne p{background:var(--goldtext);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-zeit=silvester] header h1{color:#ffdc8a;text-shadow:0 2px 8px #000c}
+[data-zeit=silvester] .seg:not(.game *) [aria-pressed=true],[data-zeit=silvester] nav [aria-current=page]{--g-farbe:#f6b73c4d;color:#fff3d0}
+[data-zeit=silvester] nav .shoot::before{box-shadow:var(--g-tief),0 4px 18px #ffb52e66}
+[data-zeit=silvester] .board li{box-shadow:inset 0 0 0 1px #ffcf6b3d,0 3px 10px #0003}
+[data-zeit=silvester] .board :is(.rank,.pts){color:#ffd986}
+[data-zeit=silvester] .board .disc{background:linear-gradient(145deg,#fff1bf,#c98a22 45%,#ffe08a 70%,#9c6312)}
+
+.sv-karte{position:relative;margin:12px 0 0;padding:12px 16px 11px;border-radius:28px;background:linear-gradient(180deg,#ffcf6b24,#ffcf6b0a),rgba(var(--tint),.80);box-shadow:inset 0 0 0 1.5px #ffcf6b80,0 6px 22px #0006;text-align:center}
+.sv-karte h2{font:400 21px/1.15 Siegerschrift,var(--font);letter-spacing:0}
+.sv-karte .sv-gross{font-size:29px;padding:2px 0 4px}
+.sv-karte .alt{margin-top:8px;--g-farbe:var(--g-warm)}
+.sv-uhr{display:flex;justify-content:center;align-items:flex-start;gap:7px;margin-top:8px}
+.sv-uhr span{display:grid;width:82px}
+.sv-uhr b{padding:9px 0 8px;border-radius:14px;font:400 43px/1 Siegerschrift,var(--font);letter-spacing:0;color:#3a2002;text-shadow:0 1px 0 #fff3c4b3;background:linear-gradient(180deg,#ffe9a6,#f8c552 49%,#e2a02b 51%,#f6c75a);box-shadow:inset 0 1px 0 #fffbe6,inset 0 -2px 0 #a8660f,0 3px 8px #0007}
+.sv-uhr i{font:400 34px/56px Siegerschrift,var(--font);color:#ffd986}
+.sv-dabei{display:flex;align-items:center;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid #ffcf6b38;text-align:left;font-size:14px;line-height:1.3;color:var(--dim)}
+.sv-dabei b{display:block;font-size:16px;font-weight:650;color:#fff}
+.sv-dabei .kork{width:46px;height:46px}
+.sv-dabei.da{justify-content:center;gap:8px;margin-top:9px;padding:0;border:0}
+.sv-dabei.da .kork{width:30px;height:30px}
+.sv-dabei.da b{display:inline;font-size:14px}
+@media(max-width:359px){.sv-uhr span{width:70px}.sv-uhr b{font-size:36px}.sv-uhr i{line-height:50px}}
+
+.sv-feuer,.sv-buehne{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;z-index:7;background:none;color:#fff}
+.sv-feuer{pointer-events:none}
+.sv-buehne{z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(20px + var(--st)) 16px calc(20px + var(--sb));text-align:center;background:radial-gradient(circle at 50% 45%,#1c0f2fd9,#07040fF2 75%);animation:sv-an .35s both;touch-action:none}
+.sv-buehne.aus{pointer-events:none;opacity:0;transition:opacity .8s}
+.sv-buehne.aus>*{transform:translateY(-14vh);transition:transform .85s cubic-bezier(.5,0,.8,.4)}
+@keyframes sv-an{from{opacity:0}}
+.sv-buehne p{margin:0;font:400 27px/1.2 Siegerschrift,var(--font)}
+.sv-zahl{display:flex;justify-content:center;height:min(52vh,104vw);filter:drop-shadow(0 18px 40px #ff9d2e59)}
+.sv-zahl img{height:100%;animation:sv-pop .95s cubic-bezier(.2,1.3,.4,1) both}
+.sv-zahl.zwei{height:min(40vh,66vw)}.sv-zahl.zwei img+img{margin-left:-4vw}
+@keyframes sv-pop{0%{transform:scale(.35);opacity:0}32%{transform:scale(1.06);opacity:1}48%,100%{transform:scale(1);opacity:1}}
+.sv-jahr{display:flex;justify-content:center;width:100%;max-width:520px;filter:drop-shadow(0 14px 30px #ff9d2e66)}
+.sv-jahr img{width:27.500%;margin:0 -1.300%;animation:sv-ballon .9s cubic-bezier(.2,1.25,.35,1) both,sv-schweben 3s ease-in-out .9s infinite alternate}
+.sv-jahr img:nth-child(2){animation-delay:.1s,1.3s}.sv-jahr img:nth-child(3){animation-delay:.2s,.8s}.sv-jahr img:nth-child(4){animation-delay:.3s,1.6s}
+@keyframes sv-ballon{from{transform:translateY(60vh) rotate(-14deg)}}
+@keyframes sv-schweben{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-11px) rotate(2deg)}}
+.sv-buehne h2{font:400 clamp(26px,8.3vw,42px)/1.15 Siegerschrift,var(--font);letter-spacing:0;animation:sv-an .8s .5s both}
+.sv-preis{display:grid;justify-items:center;gap:4px;animation:rauf .7s 1.3s cubic-bezier(.2,.9,.25,1) both}
+.sv-preis .kork{width:118px;height:118px;margin-bottom:6px}
+.sv-preis b{font-size:20px}.sv-preis small{font-size:15px;color:#e6d3ae}
+@media(prefers-reduced-motion:reduce){.sv-buehne,.sv-buehne *{animation:none!important;transition:none!important}}
