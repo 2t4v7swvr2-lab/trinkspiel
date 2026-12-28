@@ -50,10 +50,10 @@ const TEAM = (() => {
   // Der Knopf steht ganz unten auf der Seite, die Anzeige oben (Wunsch Boss)
   const knopf = () => forT !== A.token() || on() ? '' : `<button class="alt te-start" data-do="team" data-v="wer"><span class="te-paar">${klein(0)}${klein(1)}</span>Team-Abend starten</button>`;
   function card() {
-    if (forT !== A.token() || (!on() && !over())) return '';
+    if (forT !== A.token() || !on()) return '';      // nach dem Ende verschwindet die Anzeige (Wunsch Boss)
     const a = total(0), b = total(1), me = mine();
     const half = (s, x) => `<span class="te-half s${s}"><span class="te-rund">${klein(s)}<b class="te-zahl ${A.lang(x)}">${A.zahl(x)}</b></span><b class="te-name">${NAME[s]}${me === s ? '<i>Du</i>' : ''}</b><span class="te-leute">${side(s).slice(0, 5).map(p => A.disc(person(p.id))).join('')}${side(s).length > 5 ? `<em>+${side(s).length - 5}</em>` : ''}</span></span>`;
-    const text = !on() ? (a === b ? 'Unentschieden' : `${NAME[a > b ? 0 : 1]} hat gewonnen`) : a === b ? (a ? 'Gleichstand' : 'Es geht los') : `${NAME[a > b ? 0 : 1]} führt mit ${A.zahl(Math.abs(a - b))}`;
+    const text = a === b ? (a ? 'Gleichstand' : 'Es geht los') : `${NAME[a > b ? 0 : 1]} führt mit ${A.zahl(Math.abs(a - b))}`;
     return `<button class="te-card" data-do="team" data-v="stand" aria-label="Team-Abend. ${NAME[0]} ${a}, ${NAME[1]} ${b}. ${text}. Ansehen"><span class="te-kopf"><b>Team-Abend</b><span>${text}</span></span>${half(0, a)}${half(1, b)}</button>`;
   }
 
