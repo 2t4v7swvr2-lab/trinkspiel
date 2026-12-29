@@ -20,7 +20,7 @@ Eiscreme|Sommer
 Schokolade|Süß
 Lebkuchen|Dezember
 Gummibärchen|Tüte
-Wassermelone|Sommer
+Melone|Sommer
 Ananas|Tropen
 Banane|Affe
 Erdbeere|Rot
@@ -61,7 +61,7 @@ Schneemann|Karotte
 Camping|Natur
 Hotel|Schlüssel
 Flughafen|Warten
-Kreuzfahrt|Wasser
+Kreuzfahrt|Kapitän
 Koffer|Reise
 Reisepass|Foto
 Souvenir|Urlaub

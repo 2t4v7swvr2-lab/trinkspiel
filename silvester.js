@@ -1,6 +1,6 @@
 'use strict';
 // Silvester-Special: von 18 Uhr am 31.12. bis 6 Uhr am 1.1. goldenes Aussehen, Countdown in der Rangliste, um Mitternacht Feuerwerk.
-// Das Abzeichen bekommt, wer in dieser Zeit mindestens ein Foto einträgt, Wasser zählt mit. Danach ruht hier alles.
+// Das Abzeichen bekommt, wer in dieser Zeit mindestens ein Foto einträgt. Danach ruht hier alles.
 const SILVESTER = (() => {
   const JAHR = 2027, AB = Date.parse('2026-12-31T18:00:00+01:00'), NULL = Date.parse('2027-01-01T00:00:00+01:00'), BIS = Date.parse('2027-01-01T06:00:00+01:00');
   const KEY = 'deckel-silvester', $ = (s, r = document) => r.querySelector(s), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -18,7 +18,7 @@ const SILVESTER = (() => {
     return `<section class="sv-karte">${rest
       ? `<h2>Noch bis ${JAHR}</h2><div class="sv-uhr" role="timer" aria-label="Stunden, Minuten, Sekunden">${teile().map((t, i) => `<span><b class="num" data-sv="${i}">${t}</b></span>`).join('<i>:</i>')}</div>`
       : `<h2 class="sv-gross">Frohes neues Jahr!</h2><button class="alt" data-sv-feuer>Feuerwerk zünden</button>`}
-      <p class="sv-dabei ${da ? 'da' : ''}">${kork}<span>${da ? '<b>Du bist dabei.</b> Dein Abzeichen ist im Profil.' : '<b>Hol dir das Silvester-Abzeichen</b>Trag bis 6 Uhr früh ein Foto ein. Wasser zählt auch.'}</span></p></section>`;
+      <p class="sv-dabei ${da ? 'da' : ''}">${kork}<span>${da ? '<b>Du bist dabei.</b> Dein Abzeichen ist im Profil.' : '<b>Hol dir das Silvester-Abzeichen</b>Trag bis 6 Uhr früh ein Foto ein.'}</span></p></section>`;
   }
 
   // ---------- Feuerwerk ----------

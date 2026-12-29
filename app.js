@@ -3,10 +3,10 @@
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app'), sheet = $('#sheet'), cam = $('#cam'), gal = $('#gal');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Mische', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Wasser' };
+const KINDS = { bier: 'Bier', radler: 'Radler', wein: 'Wein', sekt: 'Sekt', shot: 'Shot', longdrink: 'Mische', cocktail: 'Cocktail', anderes: 'Anderes', wasser: 'Alkoholfrei' };
 const extra = k => S.extra?.find(x => x.id === k);
 const kindName = k => extra(k)?.name || KINDS[k] || 'Getränk';   // Tom kann auch die festen Sorten umbenennen
-const OLD = ['shot', 'cocktail'];        // nicht mehr zur Auswahl, nur noch für alte Einträge und als Symbol
+const OLD = ['shot', 'cocktail', 'wasser'];        // nicht mehr zur Auswahl, nur noch für alte Einträge und als Symbol
 const kinds = () => [...new Set([...Object.keys(KINDS), ...(S.extra || []).map(x => x.id)])].filter(k => k in S.points && !OLD.includes(k));
 const COLORS = [['#ff9f0a', '#ff375f'], ['#64d2ff', '#0a84ff'], ['#b4f34d', '#30c04f'], ['#ffd60a', '#ff9500'], ['#f59bff', '#bf5af2'], ['#7df5e6', '#1fb5b0'], ['#ff9ac1', '#ff2d78'], ['#c3c8ff', '#5e5ce6']];
 const ERR = {
@@ -151,14 +151,14 @@ const I = {
   longdrink: '<path d="M11 8h17l-1 28H12z" fill="#cfeaf2"/><path d="M11.4 14h16.2L27 36H12z" fill="#e8743b"/><path d="M15 18h6v6h-6zM19 26h6v6h-6z" fill="#ffd9c2"/><path d="M23 24 28 2" stroke="#ff5c7a" stroke-width="3"/>',
   cocktail: '<path d="M5 9h30L20 24z" fill="#eef1f6"/><path d="M9 13h22L20 24z" fill="#ff6f91"/><path d="M20 24v10M13 35h14" stroke="#eef1f6" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="9" r="4" fill="#d3172e"/>',
   anderes: '<path d="M16 3h8v9l4 5v19H12V17l4-5z" fill="#4f9d76"/><path d="M12 21h16v9H12z" fill="#eef1f6"/><path d="M16 3h8v4h-8z" fill="#ffd93b"/>',
-  wasser: '<path d="M11 7h18l-2 29H13z" fill="#dff4fb"/><path d="M11.6 15h16.8L27 36H13z" fill="#57b7e0"/>',
+  wasser: '<path d="M11 7h18l-2 29H13z" fill="#eef1f6"/><path d="M11.6 15h16.8L27 36H13z" fill="#8a4a2b"/>',
 };
 const icon = k => `<svg viewBox="0 0 40 40" aria-hidden="true">${I[k] || I[extra(k)?.icon] || I.anderes}</svg>`;
 const av = {};                           // geladene Profilbilder: Spieler -> { v: Version, src }
 let gid = 0;
 const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`]; };
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
-// Streaks: Tage hintereinander mit mindestens einem Getränk, Wasser zählt nicht. Der Tag wechselt um 6 Uhr.
+// Streaks: Tage hintereinander mit mindestens einem Getränk, Alkoholfreies (intern „wasser“) zählt nicht. Der Tag wechselt um 6 Uhr.
 // Zählt der Server (update-streak.sql). Kennt er das noch nicht, rechnet die App aus den letzten 200 Einträgen.
 const dayNo = t => Date.parse(new Date(new Date(t) - 216e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })) / 864e5;
 const runOf = days => {
@@ -241,7 +241,7 @@ function board() {
   if (boardOf === 'spiele' && !resOff) return wahl() + TEAM.card() + gameBoard() + TEAM.knopf();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
   return wahl() + TEAM.card() + PLUS.nachtKarte() + weekCard() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
-    (top.length ? PLUS.abstand() : '') + PLUS.wasser() + (rest.length ? reihen(rest, ps, p => (p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`) + (span === 'heute' ? '' : PLUS.plusHeute(p.id)), 'Punkt', 'Punkte', 'data-pts') : '') +
+    (top.length ? PLUS.abstand() : '') + (rest.length ? reihen(rest, ps, p => (p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`) + (span === 'heute' ? '' : PLUS.plusHeute(p.id)), 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="invite">Freunde einladen</button>' : '') + '</div>' + TEAM.knopf();
 }
 
@@ -458,7 +458,7 @@ function profile(id) {
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${esc(p.name)}</h2>
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
-    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für ein Wasser und eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
+    ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
     ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
@@ -504,7 +504,7 @@ function stages() {
   }).join('')}</ul>
     <h3 class="titel-kopf">Abzeichen</h3><ul class="marken">${marken(n).map(([k, name, why, sign, goal, face, gold]) => { const v = n[k] || 0, got = v >= goal;
     return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got, gold)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${v} von ${goal}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
-    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt, auch Wasser. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge ohne Wasser.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p>${marken(n).some(b => b[0] === 'silvester') ? '<p><b>Silvester 2026:</b> Ein Foto vom 31. Dezember ab 18 Uhr bis 1. Januar um 6 Uhr, auch Wasser.</p>' : ''}</details>`;
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge, ältere alkoholfreie ausgenommen.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p>${marken(n).some(b => b[0] === 'silvester') ? '<p><b>Silvester 2026:</b> Ein Foto vom 31. Dezember ab 18 Uhr bis 1. Januar um 6 Uhr.</p>' : ''}</details>`;
 }
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
@@ -1224,10 +1224,10 @@ function cdFace(c, a, b, solo, done) {
     ${c.z && !done ? `<button class="alt uhr" id="clock" data-do="clock" data-v="${+c.z}">${clockText(+c.z)}</button>` : ''}`;
 }
 const cdReveal = c => c.a ? 'Antwort und Strafe zeigen' : 'Strafe zeigen';
-const HARDCARD = '<div class="hart"><span>Getränk<br>leer</span><i>oder</i><span><b>10</b>Schlucke</span></div><p class="small center">Du hast die Wahl. Gilt nicht für Schnaps. Wer nichts trinkt oder fährt, nimmt Wasser.</p>';
+const HARDCARD = '<div class="hart"><span>Getränk<br>leer</span><i>oder</i><span><b>10</b>Schlucke</span></div><p class="small center">Du hast die Wahl. Gilt nicht für Schnaps. Wer nichts trinkt oder fährt, nimmt was Alkoholfreies.</p>';
 const cdCount = (i, n) => `<p class="dim zaehler">${strokes(i)}<span>Karte ${i} von ${n}</span></p>`;
 const cdLengths = act => `<h3>Wie viele Karten?</h3><div class="seg three">${LENGTHS.map(([n, t]) => `<button data-do="${act}" data-v="len" data-n="${n}" aria-pressed="${cdLen === n}">${t}, ${n}</button>`).join('')}</div>`;
-const cdOver = '<h2 class="huge">Der Stapel ist leer!</h2><p class="dim">Gönnt euch ein Glas Wasser, bevor es weitergeht.</p>';
+const cdOver = '<h2 class="huge">Der Stapel ist leer!</h2><p class="dim">Macht kurz Pause, bevor es weitergeht.</p>';
 
 // An einem Handy: Eine Person behält es und liest vor
 let solo = memo('deckel-karten');
@@ -1345,7 +1345,7 @@ function cdResult() {
   const list = c.k === 'wahl' ? `<div class="theke n${Math.min(3, voted.length)}">${voted.slice(0, 3).map(p => `<div class="${p.n === max ? 'viel' : ''}">${beer(p.n / max)}${mug(nameOf(p.id))}<b>${esc(nameOf(p.id))}</b><span>${p.n} ${p.n === 1 ? 'Stimme' : 'Stimmen'}</span></div>`).join('')}</div>${rest.length ? `<div class="list">${rest.map(row).join('')}</div>` : ''}`
     : `<div class="camps">${c.o.map((o, i) => { const g = ps.filter(p => p.side === String(i)); return `<div>${beer(g.length / Math.max(1, ps.filter(p => p.side != null).length))}<b>${esc(o)}</b>${g.map(p => `<span class="pers">${mugs(nameOf(p.id))}</span>`).join('') || '<span class="dim">niemand</span>'}</div>`; }).join('')}</div>`;
   const lead = c.k === 'wahl' && out.length ? `<h2 class="gewaehlt">${names(who.map(esc))} ${one ? 'hat' : 'haben'} die meisten Stimmen</h2>` : '';
-  return `<p class="center">${cdText(c, '', '')}</p>${lead}${list}<div class="verdict spaet ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, Wasser geht auch.</span>` : ''}</div>`;
+  return `<p class="center">${cdText(c, '', '')}</p>${lead}${list}<div class="verdict spaet ${me ? 'me' : ''}" role="status"><b>${what}</b>${also ? `<span>${also}</span>` : ''}${c.m ? `<span>${HARD}. Gilt nicht für Schnaps, alkoholfrei geht auch.</span>` : ''}</div>`;
 }
 const cdLead = () => cdMe() && (cd.host === S.me || cdSlow() > 1);
 const cdJoin = () => cdIn().length < 20 ? '<button class="go" data-do="cards" data-v="join">Mitspielen</button>' : `<p class="dim center">${ERR.liar_voll}</p>`;
@@ -2167,7 +2167,7 @@ sheet.addEventListener('cancel', e => { if (sheet.classList.contains('dtx') && !
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('dtx')) return; DART.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Getränk eintragen ----------
-let draft = null, vorwahl = '';
+let draft = null;
 // Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
 // Deshalb werden Bilder von „Selfie machen“ zurückgespiegelt. Andere Handys machen das je nach Kamera-App verschieden.
 // Keine eigene Kamera (getUserMedia, war in v44): In der Home-Bildschirm-App fragt das iPhone dafür immer wieder nach der Erlaubnis.
@@ -2260,7 +2260,7 @@ async function picked(ev) {
     try { await crop(f, flip); } catch (e) { toast(say(e)); }
     return;
   }
-  try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), file: f, flip, photo, kind: draft?.kind || vorwahl, label: draft?.label || '' }; vorwahl = ''; range('alles'); drink(); }
+  try { const photo = await shrink(f, flip); draft = { id: draft?.id || uuid(), file: f, flip, photo, kind: draft?.kind || '', label: draft?.label || '' }; range('alles'); drink(); }
   catch { toast(ERR.foto); }
 }
 const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; return [...b].map((x, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + x.toString(16).padStart(2, '0')).join(''); };
@@ -2292,11 +2292,11 @@ async function send() {
     const n = await (slow ? Promise.race([job, slow]) : job);
     if (n === 'spaeter') { job.then(n => hochgeladen([[w, n]]), e => warteFehler(w, e)); return gemerkt(d); }
     await warteWeg(w.id);
-    pics[d.id] = d.photo; draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
+    pics[d.id] = d.photo; draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : `Prost! +${pt(n)}`);
     const p = lastSince === null && before, old = p && { points: p.points, rank: rank(p) };
     TON.play('zischen'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
     sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, old));
-    if (d.kind !== 'wasser') api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Trink auch mal ein Wasser und mach eine Pause.'); }).catch(() => {});
+    api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Mach auch mal eine Pause.'); }).catch(() => {});
   } catch (e) {
     if (kept && !e.known) { warteFehler(w, e); return gemerkt(d); }
     if (draft === d && sheet.open && $('#d-go')) { await warteWeg(w.id); $('#d-err').textContent = say(e); ready(); }
@@ -2498,11 +2498,10 @@ const DO = {
   stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
   news: () => { NEUES.auf(); who = S.me; album = 'news'; render(); scrollTo(0, 0); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
-  shoot: () => { forFace = false; draft = null; vorwahl = ''; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
+  shoot: () => { forFace = false; draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
   cam: () => cam.click(), gal: () => gal.click(),
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   schnell: (v, b) => { draft.kind = v; draft.label = $('#d-label').value = b.dataset.l; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); sheet.querySelectorAll('.schnell button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  wasser: () => { DO.shoot(); vorwahl = 'wasser'; },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.schnell button').forEach(x => x.setAttribute('aria-pressed', false)); sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
   happy, happygo, happystop, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
@@ -2540,7 +2539,7 @@ const DO = {
   icon: (v, b) => sheet.querySelectorAll('.icons button').forEach(x => x.setAttribute('aria-pressed', x === b)),
   rename: v => {
     const old = kindName(v);
-    form(`${old} umbenennen`, `Der neue Name gilt auch für alles, was schon eingetragen ist. ${v === 'wasser' ? 'Es zählt weiter nicht als alkoholisches Getränk.' : 'Punkte und Symbol bleiben.'}`, 'Name', `maxlength="16" value="${esc(old)}"`, 'Speichern', async n => {
+    form(`${old} umbenennen`, `Der neue Name gilt auch für alles, was schon eingetragen ist. Punkte und Symbol bleiben.`, 'Name', `maxlength="16" value="${esc(old)}"`, 'Speichern', async n => {
       await api('kind_name', { p_token: token(), p_kind: v, p_name: n }); await sync(true); sorts(v); toast('Getränk umbenannt'); return true;
     });
   },

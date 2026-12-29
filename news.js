@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['auswahl', '2026-12-29', 'anders', 'Nur noch richtige Getränke', 'Die Auswahl beim Eintragen ist kürzer. Im Glücksrad gibt es das neue Feld Pause.', 'neu-auswahl.webp'],
   ['hoechststrafe', '2026-12-29', 'anders', 'Höchststrafe wieder lesbar', 'Bei Picolo lag der Text bei manchen Höchststrafen über dem Profilbild. Jetzt steht er darunter.', 'neu-hoechststrafe.webp'],
   ['dart-rangliste', '2026-12-29', 'neu', 'Dart-Rangliste', 'Wer hat die meisten Siege, wer die meisten Niederlagen? Es zählen nur Spiele gegen andere aus der Runde.', 'neu-dart-rangliste.webp'],
   ['dart-schwerer', '2026-12-29', 'anders', 'Dart ist schwerer', 'Richtung und Tempo beim Wischen müssen jetzt genauer stimmen. Der Rekord fürs Üben beginnt deshalb neu.'],
@@ -13,7 +14,7 @@ const NEWS = [
   ['letzte-nacht', '2026-12-29', 'neu', 'So war letzte Nacht', 'Am Morgen danach zeigt dir die Rangliste einen Rückblick mit Sieger, Titeln und dem Foto der Nacht.', 'neu-nacht.webp'],
   ['deine-statistik', '2026-12-29', 'neu', 'Statistik', 'Im Profil siehst du deine Abende, Wochentage und Uhrzeiten und kannst dich mit anderen vergleichen.', 'neu-statistik.webp'],
   ['fotofilter', '2026-12-29', 'anders', 'Fotowand mit Filter', 'Die Fotos sind nach Tagen sortiert und lassen sich nach Personen filtern. Große Fotos kannst du wischen, doppelt tippen gibt ein 🍻.', 'neu-fotofilter.webp'],
-  ['schnellwahl', '2026-12-29', 'neu', 'Schneller eintragen', 'Deine letzten Getränke stehen beim Eintragen ganz oben. Nach drei Getränken ohne Wasser erinnert dich die App an ein Glas.', 'neu-schnellwahl.webp'],
+  ['schnellwahl', '2026-12-29', 'neu', 'Schneller eintragen', 'Deine letzten Getränke stehen beim Eintragen ganz oben.', 'neu-schnellwahl.webp'],
   ['aufgeraeumt', '2026-12-29', 'anders', 'Einladen und Einstellungen', 'Oben rechts lädst du Freunde mit einem QR-Code ein. Daneben liegen jetzt alle Einstellungen, auch Promille und Töne.', 'neu-aufgeraeumt.webp'],
   ['tempo', '2026-12-29', 'anders', 'Schneller und sparsamer', 'Die App startet schneller und braucht weniger Akku und Datenvolumen. Am Aussehen ändert sich nichts.'],
   ['netz', '2026-12-29', 'neu', 'Fotos ohne Empfang', 'Ohne Netz merkt sich die App dein Foto und lädt es hoch, sobald sie offen ist und wieder Empfang hat. Es zählt zu der Zeit, zu der du es eingetragen hast.', 'neu-netz.webp'],
@@ -29,7 +30,7 @@ const NEWS = [
   ['luegner-3d', '2026-12-27', 'anders', 'Finde den Lügner sieht neu aus', 'Akte, Vorhang und Pinnwand sind jetzt in 3D.', 'plakat-luegner.webp'],
   ['bieramide', '2026-12-27', 'neu', 'Neues Spiel: Bieramide', 'Eine Kartenpyramide in der Wüste, jeder spielt am eigenen Handy.', 'plakat-bieramide.webp'],
   ['wuerfel', '2026-12-27', 'neu', 'Neues Spiel: Würfelspiel', 'Sechs Gläser und ein Würfel, an einem Handy oder jeder am eigenen.', 'plakat-wuerfel.webp'],
-  ['streaks', '2026-12-27', 'neu', 'Streaks', 'Die Flamme am Profilbild zeigt, wie viele Tage hintereinander jemand etwas getrunken hat. Wasser zählt nicht.', 'neu-streaks.webp'],
+  ['streaks', '2026-12-27', 'neu', 'Streaks', 'Die Flamme am Profilbild zeigt, wie viele Tage hintereinander jemand etwas getrunken hat.', 'neu-streaks.webp'],
   ['zuschneiden', '2026-12-27', 'neu', 'Profilbild zuschneiden', 'Verschieb und vergrößere dein Bild, bevor du es übernimmst.', 'neu-zuschneiden.webp'],
   ['bus-regeln', '2026-12-27', 'anders', 'Busfahrer: neue Regeln', 'Karten legst du freiwillig und teilst die Schlucke selbst auf. Quer liegende Karten zählen doppelt.', 'plakat-bus.webp'],
   ['lobby', '2026-12-27', 'anders', 'Wer zuerst da ist, steuert', 'Wer als Erstes in der Lobby ist, startet das Spiel und macht weiter.'],

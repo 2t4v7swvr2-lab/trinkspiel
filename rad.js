@@ -5,7 +5,7 @@ const RAD = (() => {
   let A, namen = [], dran = '', stufe = 'wer', winkel = 0, dreht = false, lauf = 0, felder = [];
   const FARBEN = ['#c4162a', '#f7dcab', '#0f5f66', '#ee8a1d', '#56277f'], INK = ['#fff', '#3a1206', '#fff', '#2e1002', '#fff'], VOLL = Math.PI * 2;
   const WAS = [      // auf dem Rad, groß darunter, Erklärung
-    ['1 Schluck', 'Ein Schluck', 'Das war ja noch harmlos.'], ['Verteilen', 'Verteile 3 Schlucke', 'An eine Person oder an mehrere.'], ['Wasser', 'Ein Glas Wasser', 'Tut gut. Danach geht es weiter.'], ['3 Schlucke', 'Drei Schlucke', 'Am Stück, ohne abzusetzen.'], ['Alle', 'Alle trinken', 'Jeder nimmt einen Schluck.'],
+    ['1 Schluck', 'Ein Schluck', 'Das war ja noch harmlos.'], ['Verteilen', 'Verteile 3 Schlucke', 'An eine Person oder an mehrere.'], ['Pause', 'Kurze Pause', 'Bis du wieder dran bist, trinkst du nichts.'], ['3 Schlucke', 'Drei Schlucke', 'Am Stück, ohne abzusetzen.'], ['Alle', 'Alle trinken', 'Jeder nimmt einen Schluck.'],
     ['Regel', 'Erfinde eine Regel', 'Sie gilt, bis du wieder dran bist. Wer sie bricht, trinkt einen Schluck.'], ['Nachbarn', 'Deine Nachbarn trinken', 'Links und rechts je zwei Schlucke.'], ['Glück', 'Glück gehabt', 'Du musst gar nichts tun.'], ['Duell', 'Fordere jemanden heraus', 'Schere, Stein, Papier. Wer verliert, trinkt zwei Schlucke.'], ['Wahrheit', 'Sag die Wahrheit', 'Die Runde stellt dir eine Frage. Keine Antwort kostet drei Schlucke.']];
   const $ = s => A.sheet.querySelector(s), offen = () => A.sheet.open && A.sheet.classList.contains('rad');
   function start(list) { namen = list; dran = ''; stufe = 'wer'; winkel = Math.random() * VOLL; zeige(); }

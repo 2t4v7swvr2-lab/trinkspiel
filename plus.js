@@ -13,18 +13,12 @@ const PLUS = (() => {
   const bild = (d, cls = '') => A.expired(d) ? `<span class="photo faded ${cls}">${A.icon(d.kind)}</span>` : `<img class="photo ${cls}" data-id="${A.esc(d.id)}" alt="Foto von ${A.esc(person(d.player)?.name)}" ${A.pics[d.id] ? `src="${A.pics[d.id]}"` : ''}>`;
   const laden = () => A.sheet.querySelectorAll('img[data-id]').forEach(i => { if (A.pics[i.dataset.id]) i.src = A.pics[i.dataset.id]; else A.photo(i); });
 
-  // ---------- Unter dem Podium: Abstand und Wasser ----------
+  // ---------- Unter dem Podium: Abstand ----------
   function abstand() {
     const ps = S().players, me = person(S().me); if (!me || me.points < 1 || ps.length < 2) return '';
     const vorn = ps.filter(p => p.points > me.points).sort((a, b) => a.points - b.points)[0], hinten = ps.filter(p => p.id !== me.id && p.points <= me.points).sort((a, b) => b.points - a.points)[0];
     const d = vorn ? vorn.points - me.points : me.points - hinten.points, name = A.esc((vorn || hinten).name), punkte = anz(d, 'Punkt', 'Punkte');
     return `<p class="abstand">${A.disc(vorn || me)}<span>${vorn ? `<b>${punkte}</b> hinter ${name}` : d ? `<b>${punkte}</b> vor ${name}` : `<b>Gleichauf</b> mit ${name}`}</span></p>`;
-  }
-  // Ab drei Getränken seit dem letzten Wasser, aber nur, solange der Abend noch läuft
-  function wasser() {
-    if (!('wasser' in S().points)) return '';
-    const l = vonTag(heute()).filter(d => d.player === S().me), n = l.length - 1 - l.findLastIndex(d => d.kind === 'wasser');
-    return n < 3 || Date.now() - new Date(l.at(-1).at) > 3 * H ? '' : `<button class="tipp" data-do="wasser">${A.icon('wasser')}<span><b>Zeit für ein Wasser?</b><small>${n} Getränke ohne Wasser</small></span><em>Eintragen</em></button>`;
   }
   const plusHeute = id => { const n = vonTag(heute()).reduce((a, d) => a + (d.player === id ? d.points : 0), 0); return n ? ` <span class="auf">heute +${A.zahl(n)}</span>` : ''; };
 
@@ -60,8 +54,8 @@ const PLUS = (() => {
     const e = echt(l), wer = [...new Set(l.map(d => d.player))], punkte = wer.map(id => ({ id, n: l.reduce((a, d) => a + (d.player === id ? d.points : 0), 0) })).sort((a, b) => b.n - a.n);
     const fotos = l.filter(d => !A.expired(d)).sort((a, b) => beliebt(b) - beliebt(a)), best = fotos[0], stunden = zaehl(e, d => new Date(d.at).getHours()), max = stunden[0]?.[1] || 1;
     const reihe = []; for (let t = new Date(l[0].at).getHours(), bis = new Date(l.at(-1).at).getHours(), i = 0; i < 24; i++, t = (t + 1) % 24) { reihe.push([t, +(stunden.find(x => +x[0] === t)?.[1] || 0)]); if (t === bis) break; }
-    const wasserHeld = zaehl(l.filter(d => d.kind === 'wasser'), d => d.player)[0], bunt = wer.map(id => [id, new Set(e.filter(d => d.player === id).map(d => d.kind)).size]).sort((a, b) => b[1] - a[1])[0], sorte = zaehl(e, d => d.kind)[0];
-    const titel = [['Den Abend eröffnet', l[0].player, `${zeit(l[0].at)} Uhr`], ['Am längsten dabei', l.at(-1).player, `${zeit(l.at(-1).at)} Uhr`], wasserHeld && ['Wasserheld', wasserHeld[0], `${wasserHeld[1]}× Wasser`], bunt?.[1] > 1 && ['Bunteste Mischung', bunt[0], `${bunt[1]} Sorten`]].filter(Boolean);
+    const bunt = wer.map(id => [id, new Set(e.filter(d => d.player === id).map(d => d.kind)).size]).sort((a, b) => b[1] - a[1])[0], sorte = zaehl(e, d => d.kind)[0];
+    const titel = [['Den Abend eröffnet', l[0].player, `${zeit(l[0].at)} Uhr`], ['Am längsten dabei', l.at(-1).player, `${zeit(l.at(-1).at)} Uhr`], bunt?.[1] > 1 && ['Bunteste Mischung', bunt[0], `${bunt[1]} Sorten`]].filter(Boolean);
     const sieger = punkte.filter(p => p.n === punkte[0].n), ich = punkte.find(p => p.id === S().me), meine = e.filter(d => d.player === S().me).length;
     zeige([
       { cls: 'st-titel', html: `<div class="faecher">${fotos.slice(0, 3).map(d => `<span class="pol">${bild(d)}</span>`).join('')}</div><h2>So war letzte Nacht</h2><p>${getraenke(e.length)} von ${wer.length} Leuten, ${zeit(l[0].at)} bis ${zeit(l.at(-1).at)} Uhr</p>` },
@@ -69,7 +63,7 @@ const PLUS = (() => {
       { cls: 'st-sieger', html: `<h2>${sieger.length > 2 ? `${sieger.length} Leute teilen sich den Sieg` : `${sieger.map(p => A.esc(person(p.id).name)).join(' und ')} ${sieger.length > 1 ? 'haben' : 'hat'} die Nacht gewonnen`}</h2><ol>${punkte.slice(0, 5).map(p => `<li class="${p.n === punkte[0].n ? 'gold' : ''}">${A.disc(person(p.id))}<b>${A.esc(person(p.id).name)}</b><span class="num">${A.zahl(p.n)}</span></li>`).join('')}</ol>` },
       best && beliebt(best) && { cls: 'st-foto', vorab: best.id, html: `<h2>Foto der Nacht</h2><div class="pol big">${bild(best)}<i class="fix"></i><span class="cap"><b>${A.esc(person(best.player).name)}</b><small>${A.esc(best.label || A.kindName(best.kind))}, ${zeit(best.at)} Uhr</small></span></div><p>${Object.values(best.react).join(' ')}</p>` },
       { cls: 'st-titelei', ms: 7000, html: `<h2>Und die Titel gehen an</h2><ul>${titel.map(([t, id, w]) => `<li>${A.disc(person(id))}<span><small>${t}</small><b>${A.esc(person(id).name)}</b></span><em>${w}</em></li>`).join('')}</ul>` },
-      { cls: 'st-du', ms: 9000, html: `${A.icon('wasser')}<h2>${ich ? `Du: ${getraenke(meine)}, ${anz(ich.n, 'Punkt', 'Punkte')}` : 'Du warst nicht dabei'}</h2><p>Trink ein großes Glas Wasser und iss was Ordentliches.</p><button class="st-knopf" data-do="nachtfotos">Alle Fotos der Nacht</button>` },
+      { cls: 'st-du', ms: 9000, html: `${A.icon('bier')}<h2>${ich ? `Du: ${getraenke(meine)}, ${anz(ich.n, 'Punkt', 'Punkte')}` : 'Du warst nicht dabei'}</h2><p>Schlaf dich aus und iss was Ordentliches.</p><button class="st-knopf" data-do="nachtfotos">Alle Fotos der Nacht</button>` },
     ].filter(Boolean), A.render);
   }
   // Höhen und Breiten setzt das Skript, die Sicherheitsregel der Seite verbietet style="" im HTML
@@ -150,7 +144,7 @@ const PLUS = (() => {
       <section class="karte"><h3>Die letzten fünf Wochen</h3><ol class="kal"><li class="wt">${TAGE.join('</li><li class="wt">')}</li>${kal}</ol></section>
       <section class="karte"><h3>Am meisten ${TAGNAME[topTag]}</h3><div class="saeulen">${w.woche.map((n, i) => `<span class="${i === topTag ? 'hoch' : ''}"><em>${n || ''}</em><i data-h="${n / mw}"></i><small>${TAGE[i]}</small></span>`).join('')}</div></section>
       <section class="karte"><h3>Am liebsten gegen ${topStd} Uhr</h3><div class="saeulen eng">${stunden.map(t => `<span class="${t === topStd ? 'hoch' : ''}" title="${t} Uhr: ${getraenke(w.std[t])}"><em>${t === topStd ? w.std[t] : ''}</em><i data-h="${w.std[t] / ms}"></i><small>${t % 2 && t !== topStd ? '' : t}</small></span>`).join('')}</div></section>
-      ${vergleich(id)}<p class="small dim fuss">Wasser zählt hier nicht mit. Ein Tag geht bis 6 Uhr früh.${st.fehlt ? ' Gezählt sind die letzten 200 Einträge der Runde.' : ''}</p>`;
+      ${vergleich(id)}<p class="small dim fuss">Ein Tag geht bis 6 Uhr früh.${st.fehlt ? ' Gezählt sind die letzten 200 Einträge der Runde.' : ''}</p>`;
   }
   function vergleich(id) {
     const andere = S().players.filter(p => p.id !== id && p.drinks > 0); if (!andere.length) return '';
@@ -173,7 +167,7 @@ const PLUS = (() => {
   }
 
   // ---------- Einführung ----------
-  const SEITEN = [['neu-fotowand', 'Trink was, mach ein Foto', 'Jedes Glas bekommt ein Foto und landet an der Fotowand. Wasser zählt auch.'], ['neu-podium', 'Sammle Punkte', 'Jede Sorte bringt Punkte. Die drei Besten stehen auf dem Treppchen.'], ['plakat-rad', 'Spielt zusammen', 'Acht Spiele für zwischendurch, an einem Handy oder jeder am eigenen.']];
+  const SEITEN = [['neu-fotowand', 'Trink was, mach ein Foto', 'Jedes Glas bekommt ein Foto und landet an der Fotowand.'], ['neu-podium', 'Sammle Punkte', 'Jede Sorte bringt Punkte. Die drei Besten stehen auf dem Treppchen.'], ['plakat-rad', 'Spielt zusammen', 'Acht Spiele für zwischendurch, an einem Handy oder jeder am eigenen.']];
   function willkommen() {
     A.memo('deckel-willkommen', 'da');
     A.open(`<div class="wk-band">${SEITEN.map(([b, t, x]) => `<section><img alt="" src="${b}.webp"><h2>${t}</h2><p>${x}</p></section>`).join('')}</div><div class="wk-punkte" aria-hidden="true">${SEITEN.map((_, i) => `<i class="${i ? '' : 'an'}"></i>`).join('')}</div><button class="go" id="wk-go">Weiter</button>`, 'willkommen');
@@ -189,5 +183,5 @@ const PLUS = (() => {
     nacht: nachtZeigen, nachtfotos: () => { A.sheet.close(); filter = 'alle'; A.zu('fotos'); document.querySelectorAll('.tag-kopf').forEach(k => { if (k.textContent === 'Gestern') scrollTo(0, k.offsetTop - 20); }); },
     wand: v => { filter = v; A.render(); scrollTo(0, 0); }, gegen: v => { gegen = v; A.render(); },
   };
-  return { start(a) { A = a; A.sheet.addEventListener('close', () => { if (!A.sheet.classList.contains('story')) return; A.sheet.className = ''; A.sheet.innerHTML = ''; danach?.(); }); }, abstand, wasser, plusHeute, nachtKarte, wand, wisch, zaehler, statistik, statKnopf, schnell, willkommen, nach, DO };
+  return { start(a) { A = a; A.sheet.addEventListener('close', () => { if (!A.sheet.classList.contains('story')) return; A.sheet.className = ''; A.sheet.innerHTML = ''; danach?.(); }); }, abstand, plusHeute, nachtKarte, wand, wisch, zaehler, statistik, statKnopf, schnell, willkommen, nach, DO };
 })();
