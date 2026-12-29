@@ -10,6 +10,17 @@ const GERAEUSCH = (() => {
   const hiss = (c, out, t, len, type, freq, q, pts) => { const n = noise(c), f = c.createBiquadFilter(), g = gain(c, out); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; n.connect(f).connect(g); env(g, t, pts); n.start(t, Math.random()); n.stop(t + len); return f; };
   const tone = (c, out, t, len, type, from, to, pts) => { const o = c.createOscillator(), g = gain(c, out); o.type = type; o.frequency.setValueAtTime(from, t); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(g); env(g, t, pts); o.start(t); o.stop(t + len); return o; };
   return {
+    // Dart: Pfeil nehmen, werfen, stecken, Mauer, guter Treffer, 180, überworfen, Pfeile ziehen, Sieg
+    dartnimm(c, out, t) { tone(c, out, t, .05, 'triangle', 2100, 1700, [[.003, .10], [.045, 0]]); },
+    dartziel(c, out, t) { tone(c, out, t, .09, 'sine', 1250, 1650, [[.004, .16], [.08, 0]]); },
+    dartwurf(c, out, t) { const f = hiss(c, out, t, .32, 'bandpass', 700, 1.2, [[.08, .22], [.22, .16], [.31, 0]]); f.frequency.exponentialRampToValueAtTime(2600, t + .3); },
+    dartsteck(c, out, t) { hiss(c, out, t, .06, 'lowpass', 1900, .8, [[.002, 1], [.02, .3], [.055, 0]]); tone(c, out, t, .16, 'sine', 210, 85, [[.003, .9], [.05, .4], [.15, 0]]); tone(c, out, t + .01, .2, 'triangle', 92, 88, [[.01, .3], [.19, 0]]); },
+    dartwand(c, out, t) { for (const [d, v] of [[0, .5], [.34, .22], [.43, .12]]) { tone(c, out, t + d, .12, 'triangle', 3100, 2700, [[.002, v * .6], [.11, 0]]); hiss(c, out, t + d, .05, 'highpass', 2600, .8, [[.002, v], [.045, 0]]); } },
+    dartgut(c, out, t) { t += .09; for (const [d, h] of [[0, 1319], [.08, 1760]]) tone(c, out, t + d, .4, 'sine', h, h, [[.004, .3], [.39, 0]]); },
+    darthundert(c, out, t) { [523, 659, 784, 1047, 1319].forEach((h, i) => { tone(c, out, t + i * .09, .9 - i * .09, 'sawtooth', h, h, [[.01, .13], [.4, .09], [.85 - i * .09, 0]]); }); hiss(c, out, t + .3, 1.6, 'bandpass', 1300, .5, [[.3, .5], [.9, .4], [1.55, 0]]); },
+    dartaus(c, out, t) { for (const [d, h] of [[0, 233], [.2, 185]]) tone(c, out, t + d, .3, 'sawtooth', h, h * .94, [[.01, .2], [.28, 0]]); },
+    dartzieh(c, out, t) { for (let i = 0; i < 3; i++) hiss(c, out, t + i * .06, .05, 'bandpass', 1500 + i * 250, 2, [[.005, .3], [.045, 0]]); },
+    dartsieg(c, out, t) { for (const [d, h, l] of [[0, 523, .12], [.14, 659, .12], [.28, 784, .12], [.42, 1047, .6]]) for (const q of [1, 1.26]) tone(c, out, t + d, l, 'triangle', h * q, h * q, [[.01, .24], [l - .02, 0]]); hiss(c, out, t + .5, 1.9, 'bandpass', 1200, .5, [[.3, .5], [1.1, .35], [1.85, 0]]); },
     // Reifenquietschen, dann rumst es
     quietschen(c, out, t) {
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(out);
@@ -126,7 +137,7 @@ const TON = (() => {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad|dart)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },

@@ -20,6 +20,7 @@ const ERR = {
   fehlt: 'Das ist noch nicht freigeschaltet.',
   team_laeuft: 'Es läuft schon ein Team-Abend.', team_aus: 'Der Team-Abend ist schon vorbei.', team_wenige: 'Dafür sind zu wenige Leute ausgewählt.', team_recht: 'Das darf nur, wer den Team-Abend gestartet hat, oder Tom.', team_punkte: 'Es gibt schon Punkte, neu mischen geht nicht mehr.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
+  dart_wer: 'Diese Person ist nicht mehr in deiner Runde.', dart_besetzt: 'Da läuft gerade schon ein anderes Dartspiel.',
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
   pferd_wenige: 'Es müssen mindestens 2 Leute gesetzt haben.',
   wurf_wenige: 'Es müssen mindestens 2 Leute mitspielen.',
@@ -95,14 +96,14 @@ let einzeln = false, halt = false, again = false;
 async function abruf(args, t) {
   if (!einzeln) try {
     const v = (x, von) => x && von === t ? x.v : -1;
-    return await api('poll', { ...args, p_v: { bus: v(bus, busFor), liar: v(lg, lgFor), cards: v(cd, cdFor), horse: v(hz, hzFor), dice: v(dz, dzFor), pyra: v(py, pyFor), team: TEAM.kennt(t) } });
+    return await api('poll', { ...args, p_v: { bus: v(bus, busFor), liar: v(lg, lgFor), cards: v(cd, cdFor), horse: v(hz, hzFor), dice: v(dz, dzFor), pyra: v(py, pyFor), dart: v(dt, dtFor), team: TEAM.kennt(t) } });
   } catch (e) { if (e.message !== 'fehlt') throw e; einzeln = true; }
   return { state: await api('state', args) };
 }
-function verteilen(x) {
+function verteilen(x, nr) {
   if (!S) return;
   // Ein Fehler in einem Spiel darf die anderen und die Rangliste nicht aufhalten
-  for (const f of [() => busTake(x.bus), () => lgTake(x.liar), () => cdTake(x.cards), () => hzTake(x.horse), () => dzTake(x.dice), () => pyTake(x.pyra), () => 'teamv' in x && TEAM.nimm(x.team, x.teamv)])
+  for (const f of [() => busTake(x.bus), () => lgTake(x.liar), () => cdTake(x.cards), () => hzTake(x.horse), () => dzTake(x.dice), () => pyTake(x.pyra), () => dtTake(x.dart, nr), () => 'teamv' in x && TEAM.nimm(x.team, x.teamv)])
     try { f(); } catch (e) { console.error(e); }
 }
 let lastSince, lastDay;
@@ -113,15 +114,15 @@ async function sync(force) {
   busy = true;
   try {
     const fresh = force || !S || s !== lastSince;
-    const alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
+    const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
     if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
-    try { verteilen(alles); } finally { halt = false; if (again) render(); }
+    try { verteilen(alles, nr); } finally { halt = false; if (again) render(); }
     if (d) { tidy(); faces(); talkUnder(); happyTick(); }
-    if (einzeln) { if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll(); }
+    if (einzeln) { if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll(); dtPoll(); }
     warteLos(); kastenTick(); review(); reports(); einzeln ? TEAM.poll() : TEAM.gruss(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
@@ -227,7 +228,7 @@ function render() {
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   PLUS.nach(); scrollTo(0, y); fresh = false; measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
@@ -689,8 +690,9 @@ const doing = (host, n, lobby) => lobby ? `${esc(host)} wartet auf Mitspieler, $
 const KREISEL = line('<path d="M4 9h3.500c6 0 7 10 13 10H24M4 19h3.500c2.200 0 3.700-1.300 5-3M15 12c1.300-1.700 3-3 5.500-3H24M21 6l3 3-3 3M21 16l3 3-3 3"/>');
 let leute = 0;                             // Filter: 0 alle, sonst wie viele mitspielen (3 heißt ab drei)
 const SPIELE = [['luegner', 3, 'Finde den Lügner', () => lgCard(), () => lgOn()], ['picolo', 3, 'Picolo', () => cdCard(), () => cdOn()], ['bus', 3, 'Busfahrer', () => busCard(), () => busOn()], ['rad', 2, 'Glücksrad', () => poster('p-rad', 'rad', 'Glücks&shy;rad', 'Ab 2 Leuten, an einem Handy', '', '<button class="go" data-do="rad" data-v="neu">Spielen</button>')],
-  ['bieramide', 3, 'Bieramide', () => pyCard(), () => pyOn()], ['pferd', 2, 'Pferderennen', () => hzCard(), () => hzOn()], ['wuerfel', 2, 'Würfelspiel', () => dzCard(), () => dzOn()], ['flipper', 1, 'Flipper', () => poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', '<button class="go" data-do="flipper" data-v="">Spielen</button>')]];
-const passt = g => !leute || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
+  ['bieramide', 3, 'Bieramide', () => pyCard(), () => pyOn()], ['pferd', 2, 'Pferderennen', () => hzCard(), () => hzOn()], ['wuerfel', 2, 'Würfelspiel', () => dzCard(), () => dzOn()], ['flipper', 1, 'Flipper', () => poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', '<button class="go" data-do="flipper" data-v="">Spielen</button>')],
+  ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
+const passt = g => !leute || g[0] === 'dart' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
 // Läuft gerade etwas, steht es ganz oben
 function games() {
   const l = SPIELE.filter(g => passt(g) || g[4]?.()).sort((a, b) => !!b[4]?.() - !!a[4]?.());
@@ -2120,6 +2122,40 @@ function fpPlay() {
 sheet.addEventListener('cancel', e => { if (sheet.classList.contains('fp') && !FLIPPER.zurueck()) e.preventDefault(); });
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('fp')) return; FLIPPER.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
+// ---------- Dart ----------
+// Das Spiel samt Dartzähler steht in dart.js. Hier ist nur die Verbindung für 1 gegen 1 an zwei Handys (update-dart.sql).
+let dt = null, dtFor = null, dtNr = 0, dtBusy = false;      // dtNr: Eine Antwort von vor dem letzten eigenen Zug zählt nicht mehr
+const dtOn = () => !!dt && dtFor === token() && (dt.phase === 'offen' || dt.phase === 'spiel');
+const dtWith = () => nameOf(dt.a === S.me ? dt.b : dt.a);
+function dtTake(d, nr) {
+  if (!d || nr !== dtNr || (dt && dtFor === token() && d.id && d.id === dt.id && d.v < dt.v)) return;
+  const neu = d.phase === 'offen' && d.b === S.me && (dt?.id !== d.id || dtFor !== token()), was = dt && `${dt.id} ${dt.phase}`; dt = d; dtFor = token();
+  DART.stand(d); if (neu && !sheet.classList.contains('dtx')) toast(`${dtWith()} fordert dich zu Dart heraus`);
+  if (was !== `${d.id} ${d.phase}`) halt ? again = true : render();
+}
+async function dtPoll() {
+  const t = token(), nr = dtNr; if (!t || !S || dtBusy) return; dtBusy = true;
+  try { const d = await api('dart', { p_token: t, p_v: dt && dtFor === t ? dt.v : -1 }, 8000); if (t === token()) dtTake(d, nr); } catch {} finally { dtBusy = false; }
+}
+beiOffen(() => { if (sheet.classList.contains('dtx') && DART.eilig()) dtPoll(); }, 1000);
+async function dtTue(was, args, fertig) {
+  const t = token(); dtNr++;
+  try { const d = await api('dart_do', { p_token: t, p_do: was, ...args }, 12000); dtNr++; fertig?.(); if (t === token()) dtTake(d, dtNr); } catch (e) { dtNr++; throw e; }
+}
+const dtCard = () => {
+  const B = (cls, v, t) => `<button class="${cls}" data-do="dart" data-v="${v}">${t}</button>`, P = (live, b) => poster('p-dart', 'dart', 'Dart', 'Allein, zu zweit oder gegen den Bot, mit Dartzähler', live, b);
+  if (!dtOn()) return P('', B('go', '', 'Spielen')); const n = esc(dtWith());
+  return dt.phase === 'spiel' ? P(`Du spielst gegen ${n}`, B('go', 'weiter', 'Weiterspielen')) : dt.b === S.me ? P(`${n} fordert dich heraus`, B('go', 'an', 'Annehmen') + B('link', 'nein', 'Ablehnen')) : P(`Du wartest auf ${n}`, B('go', '', 'Öffnen'));
+};
+async function dtPlay(v) {
+  if (v === 'nein') { try { await dtTue('weg', { p_id: dt.id }); } catch (e) { toast(say(e)); } return; }
+  open('', 'game dtx', 'dart');
+  $('.stack', sheet).append(DART.offen({ ich: S.me, leute: S.players.map(p => ({ id: p.id, name: p.name, disc: disc(p) })), zu: () => sheet.close(), fern: { tue: dtTue, text: say } }));
+  if (dt && dtFor === token()) DART.stand(dt); DART.los(v); dtPoll();
+}
+sheet.addEventListener('cancel', e => { if (sheet.classList.contains('dtx') && !DART.zurueck()) e.preventDefault(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('dtx')) return; DART.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
 // ---------- Getränk eintragen ----------
 let draft = null, vorwahl = '';
 // Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
@@ -2461,9 +2497,9 @@ const DO = {
   happy, happygo, happystop, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, team: TEAM.play,
 
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),

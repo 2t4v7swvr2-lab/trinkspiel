@@ -2,7 +2,7 @@
 // Legt die App auf dem Handy ab, damit sie auch ohne Empfang startet. Fotos und Anfragen an die Datenbank gehen hier nicht durch.
 const BOX = 'app', HOME = new URL('./', self.registration.scope).href, DAY = 864e5;
 const own = html => [...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|png)(?:\?v=\d+)?)"/g)].map(m => new URL(m[1], HOME).href);
-const FONTS = ['alfa-slab', 'caveat', 'special-elite', 'overpass', 'doto'].map(n => `${HOME}schrift-${n}.woff2`);
+const FONTS = ['alfa-slab', 'caveat', 'special-elite', 'overpass', 'doto', 'kreide', 'barlow'].map(n => `${HOME}schrift-${n}.woff2`);
 
 // Erst alle Dateien der neuen Version, dann ihre Seite: Bricht das Netz dazwischen ab, bleibt die alte Version vollständig.
 async function keep(res) {
