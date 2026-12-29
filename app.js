@@ -14,7 +14,7 @@ const ERR = {
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
-  zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
+  zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', zu_spaet: 'Das geht nur beim letzten Foto und nur 10 Minuten lang. Danach kann nur noch Tom das Foto löschen oder die Punkte ändern.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   happy_da: 'Es ist schon eine Happy Hour geplant.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
@@ -511,7 +511,8 @@ function comments(id) {
   const d = S.feed.find(d => d.id === id); if (!d) return toast(ERR.weg);
   under = { id, n: -1 };
   open(`<button class="shut" data-do="close" aria-label="Schließen">${CROSS}</button>${polaroid(d, true)}<div class="react" id="c-react" role="group" aria-label="Reaktionen">${reactions(d)}</div><p class="small dim" id="c-who"></p><div id="c-list" class="notes" aria-live="polite"><p class="dim">Wird geladen …</p></div>
-    ${S.admin ? `<div class="acts"><button data-do="points" data-v="${esc(id)}">Punkte ändern</button><button class="del" data-do="del" data-v="${esc(id)}">Löschen</button></div>` : ''}
+    ${S.admin || fixable(d) ? `<div class="acts">${fixable(d) ? `<button data-do="fix" data-v="${esc(id)}">Sorte ändern</button>` : ''}${S.admin ? `<button data-do="points" data-v="${esc(id)}">Punkte ändern</button>` : ''}<button class="del" data-do="del" data-v="${esc(id)}">Löschen</button></div>` : ''}
+    ${!S.admin && fixable(d) ? `<p class="small dim fixtime">Bis ${new Date(landed(d) + FIX).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr kannst du das noch selbst korrigieren.</p>` : ''}
     <form id="c-form" autocomplete="off"><input type="text" id="c-text" maxlength="300" placeholder="Kommentar" aria-label="Kommentar" enterkeyhint="send"><button aria-label="Senden">${UP}</button></form>`, 'single');
   const i = sheet.querySelector('img[data-id]'); if (i) photo(i);
   talkUnder();
@@ -520,7 +521,7 @@ const UP = line('<path d="M14 22V6M7 13l7-7 7 7" stroke-width="3"/>');
 async function talkUnder(force) {
   const box = $('#c-list'), id = under.id, d = S?.feed.find(d => d.id === id);
   if (!box || !sheet.open) return;
-  if (!d) { sheet.querySelectorAll('.pol,.react,.acts,#c-form').forEach(x => x.remove()); $('#c-who').textContent = ''; box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
+  if (!d) { sheet.querySelectorAll('.pol,.react,.acts,.fixtime,#c-form').forEach(x => x.remove()); $('#c-who').textContent = ''; box.innerHTML = `<p class="dim">${ERR.weg}</p>`; return; }
   $('#c-react').innerHTML = reactions(d); const em = sheet.querySelector('.cap em'); em.textContent = `+${zahl(d.points)}`; em.className = lang(d.points);
   $('#c-who').textContent = Object.entries(d.react).map(([p, e]) => `${e} ${nameOf(p)}`).join('   ');
   if (under.n === d.comments && !force) return;
@@ -2291,6 +2292,31 @@ function warteWahl(id) {
   draft = { id, file, flip: false, photo: w.photo, kind: '', label: w.label, at: w.at }; drink();
 }
 
+// ---------- Letztes eigenes Foto korrigieren ----------
+// Nur der neueste eigene Eintrag und nur 10 Minuten lang. Entscheiden tut die Datenbank (update-korrigieren.sql), hier geht es um die Knöpfe.
+const FIX = 10 * 60e3;
+const landed = d => frisch.get(d.id) ?? +new Date(d.at);      // nachgereichte Fotos zählen ab der Ankunft
+const fixable = d => d.player === S.me && Date.now() - landed(d) < FIX && S.feed.every(x => x.player !== S.me || landed(x) <= landed(d));
+let fixing = null;
+function fix(id) {
+  const d = S.feed.find(d => d.id === id); if (!d) return toast(ERR.weg);
+  fixing = { id, kind: d.kind };
+  const twice = k => k === d.kind ? d.mal > 1 : happyOn() && S.happy.kind === k && new Date(d.at) >= new Date(S.happy.from);
+  open(`<div class="top"><h2>Sorte ändern</h2><button data-do="comments" data-v="${esc(id)}">Abbrechen</button></div>
+    <div class="kinds">${kinds().map(k => `<button data-do="fixkind" data-v="${esc(k)}" aria-pressed="${k === d.kind}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k] * (twice(k) ? 2 : 1))}</small>${twice(k) ? '<i class="mal">×2</i>' : ''}</button>`).join('')}</div>
+    <label>Genauer (freiwillig)<input type="text" id="f-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
+    <p class="err" id="f-err" role="alert"></p><button class="go" data-do="fixsave">Speichern</button>`);
+  $('#f-label').value = d.label || '';
+}
+function fixkind(v, b) { fixing.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+async function fixsave(v, b) {
+  const { id, kind } = fixing; b.disabled = true; b.textContent = 'Wird gespeichert …'; $('#f-err').textContent = '';
+  try {
+    const n = await api('drink_fix', { p_token: token(), p_drink: id, p_kind: kind, p_label: $('#f-label').value });
+    await sync(true); toast(`Geändert: ${kindName(kind)}, ${pt(n)}`); if (b.isConnected && sheet.open) comments(id);
+  } catch (e) { if (b.isConnected && sheet.open) { $('#f-err').textContent = say(e); b.disabled = false; b.textContent = 'Speichern'; } else toast(say(e)); }
+}
+
 // ---------- Runde ----------
 const base = () => location.origin + location.pathname;
 function group() {
@@ -2376,6 +2402,8 @@ const DO = {
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
   send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
+
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
@@ -2393,7 +2421,7 @@ const DO = {
     bodysave({ p_kg: kg ? +kg : null, p_cm: cm ? +cm : null, p_sex: pick('#b-sex') || null, p_food: +pick('#b-food') }, 'Gespeichert');
   },
   bodydel: () => bodysave({}, 'Deine Angaben sind gelöscht'),
-  del: v => ask('Getränk löschen?', 'Das Foto und die Punkte dafür verschwinden für alle.', 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
+  del: v => ask('Getränk löschen?', `Das Foto und die Punkte dafür verschwinden für alle.${S.kasten?.some(k => k.id === v) ? ' Auch der gewonnene Kasten Bier ist dann weg.' : ''}`, 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
   addkind: () => {
