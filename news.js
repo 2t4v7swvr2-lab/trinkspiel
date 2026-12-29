@@ -4,7 +4,8 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
-  ['auswahl', '2026-12-29', 'anders', 'Nur noch richtige Getränke', 'Die Auswahl beim Eintragen ist kürzer. Im Glücksrad gibt es das neue Feld Pause.', 'neu-auswahl.webp'],
+  ['rad-hart', '2026-12-29', 'anders', 'Glücksrad ist härter', 'Mehr Schlucke und fiese Aufgaben: Handy her, Diener, Story und eine Höchststrafe. Glück gehabt gibt es nicht mehr.', 'neu-rad-hart.webp'],
+  ['auswahl', '2026-12-29', 'anders', 'Nur noch richtige Getränke', 'Die Auswahl beim Eintragen ist kürzer.', 'neu-auswahl.webp'],
   ['hoechststrafe', '2026-12-29', 'anders', 'Höchststrafe wieder lesbar', 'Bei Picolo lag der Text bei manchen Höchststrafen über dem Profilbild. Jetzt steht er darunter.', 'neu-hoechststrafe.webp'],
   ['dart-rangliste', '2026-12-29', 'neu', 'Dart-Rangliste', 'Wer hat die meisten Siege, wer die meisten Niederlagen? Es zählen nur Spiele gegen andere aus der Runde.', 'neu-dart-rangliste.webp'],
   ['dart-schwerer', '2026-12-29', 'anders', 'Dart ist schwerer', 'Richtung und Tempo beim Wischen müssen jetzt genauer stimmen. Der Rekord fürs Üben beginnt deshalb neu.'],

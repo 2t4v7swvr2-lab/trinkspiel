@@ -4,9 +4,10 @@
 const RAD = (() => {
   let A, namen = [], dran = '', stufe = 'wer', winkel = 0, dreht = false, lauf = 0, felder = [];
   const FARBEN = ['#c4162a', '#f7dcab', '#0f5f66', '#ee8a1d', '#56277f'], INK = ['#fff', '#3a1206', '#fff', '#2e1002', '#fff'], VOLL = Math.PI * 2;
-  const WAS = [      // auf dem Rad, groß darunter, Erklärung
-    ['1 Schluck', 'Ein Schluck', 'Das war ja noch harmlos.'], ['Verteilen', 'Verteile 3 Schlucke', 'An eine Person oder an mehrere.'], ['Pause', 'Kurze Pause', 'Bis du wieder dran bist, trinkst du nichts.'], ['3 Schlucke', 'Drei Schlucke', 'Am Stück, ohne abzusetzen.'], ['Alle', 'Alle trinken', 'Jeder nimmt einen Schluck.'],
-    ['Regel', 'Erfinde eine Regel', 'Sie gilt, bis du wieder dran bist. Wer sie bricht, trinkt einen Schluck.'], ['Nachbarn', 'Deine Nachbarn trinken', 'Links und rechts je zwei Schlucke.'], ['Glück', 'Glück gehabt', 'Du musst gar nichts tun.'], ['Duell', 'Fordere jemanden heraus', 'Schere, Stein, Papier. Wer verliert, trinkt zwei Schlucke.'], ['Wahrheit', 'Sag die Wahrheit', 'Die Runde stellt dir eine Frage. Keine Antwort kostet drei Schlucke.']];
+  const HART = 'Höchststrafe', WAS = [      // auf dem Rad, groß darunter, Erklärung. Mehr als die Höchststrafe trinkt niemand auf einmal.
+    ['5 Schlucke', 'Fünf Schlucke', 'Am Stück, ohne abzusetzen.'], ['Handy her', 'Handy her', 'Die Runde schreibt von deinem Handy eine Nachricht an jemanden. Weigern kostet sechs Schlucke.'], [HART, 'Trink dein Glas leer', 'Oder nimm zehn Schlucke. Gilt nicht für Schnaps.'], ['Verteilen', 'Verteile 8 Schlucke', 'An eine Person oder an mehrere.'],
+    ['Anruf', 'Ruf jemanden an', 'Sing ihm laut ein Lied vor, die Runde sucht beides aus. Weigern kostet sechs Schlucke.'], ['Alle', 'Alle trinken', 'Jeder nimmt drei Schlucke. Du nimmst fünf.'], ['Regel', 'Erfinde eine Regel', 'Sie gilt, bis du wieder dran bist. Wer sie bricht, trinkt drei Schlucke.'], ['Diener', 'Du bist der Diener', 'Bis zu deinem nächsten Mal holst du allen die Getränke und sagst immer „Jawohl, Chef“.'],
+    ['Duell', 'Fordere jemanden heraus', 'Schere, Stein, Papier. Wer verliert, trinkt fünf Schlucke.'], ['Wahrheit', 'Sag die Wahrheit', 'Die Runde stellt dir ihre fieseste Frage. Keine Antwort kostet sechs Schlucke.'], ['Nachbarn', 'Deine Nachbarn trinken', 'Links und rechts je vier Schlucke.'], ['Story', 'Ab in die Story', 'Die Runde macht ein hässliches Foto von dir und du postest es. Weigern kostet sechs Schlucke.']];
   const $ = s => A.sheet.querySelector(s), offen = () => A.sheet.open && A.sheet.classList.contains('rad');
   function start(list) { namen = list; dran = ''; stufe = 'wer'; winkel = Math.random() * VOLL; zeige(); }
   function zeige() {
@@ -20,10 +21,10 @@ const RAD = (() => {
     const c = $('canvas'), x = c.getContext('2d'), R = 450, n = felder.length, w = VOLL / n; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 900, 900); x.translate(R, R);
     felder.forEach((t, i) => {
       const f = n % 5 === 1 && i === n - 1 ? 2 : i % 5, a = i * w - Math.PI / 2;
-      x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a, a + w); x.closePath(); x.fillStyle = FARBEN[f]; x.fill();
+      x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a, a + w); x.closePath(); x.fillStyle = t === HART && stufe === 'was' ? '#140507' : FARBEN[f]; x.fill();
       x.save(); x.rotate(a + w / 2); const gross = Math.min(58, w * 150), kopf = stufe === 'wer' ? Math.min(54, w * 112) : 0;
       if (kopf) { const p = A.bild(t); x.save(); x.translate(R - 34 - kopf, 0); x.rotate(Math.PI / 2); x.beginPath(); x.arc(0, 0, kopf + 5, 0, VOLL); x.fillStyle = '#ffe2a0'; x.fill(); x.beginPath(); x.arc(0, 0, kopf, 0, VOLL); x.clip(); if (p.img) x.drawImage(p.img, -kopf, -kopf, kopf * 2, kopf * 2); else { x.fillStyle = p.farbe; x.fill(); x.fillStyle = '#000'; x.font = `700 ${kopf}px -apple-system,system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText([...t][0].toUpperCase(), 0, 3); } x.restore(); }
-      x.fillStyle = INK[f]; x.textAlign = 'right'; x.textBaseline = 'middle'; let g = gross; const platz = R - 60 - kopf * 2 - 100; x.font = `400 ${g}px Siegerschrift`; const b = x.measureText(t).width; if (b > platz) x.font = `400 ${g *= platz / b}px Siegerschrift`; x.fillText(t, R - 50 - kopf * 2 - (kopf ? 6 : 0), 3); x.restore();
+      x.fillStyle = t === HART && stufe === 'was' ? '#ffc83d' : INK[f]; x.textAlign = 'right'; x.textBaseline = 'middle'; let g = gross; const platz = R - 60 - kopf * 2 - 100; x.font = `400 ${g}px Siegerschrift`; const b = x.measureText(t).width; if (b > platz) x.font = `400 ${g *= platz / b}px Siegerschrift`; x.fillText(t, R - 50 - kopf * 2 - (kopf ? 6 : 0), 3); x.restore();
       x.beginPath(); x.moveTo(0, 0); x.lineTo(R * Math.cos(a), R * Math.sin(a)); x.strokeStyle = '#f0b84a'; x.lineWidth = 5; x.stroke();
     });
     const s = x.createRadialGradient(0, 0, R * .78, 0, 0, R); s.addColorStop(0, '#0000'); s.addColorStop(1, '#0007'); x.fillStyle = s; x.beginPath(); x.arc(0, 0, R, 0, VOLL); x.fill();
@@ -32,8 +33,8 @@ const RAD = (() => {
   }
   const setze = () => { const c = $('canvas'); if (c) c.style.transform = `rotate(${winkel}rad)`; };
   function text(fertig) {
-    const t = $('.rad-text'), go = $('.go'), w = WAS[fertig]; t.className = `rad-text ${w ? 'da' : ''}`;
-    t.innerHTML = w ? `<small>${A.esc(dran)}</small><h3>${w[1]}</h3><p>${w[2]}</p>` : stufe === 'was' ? `<small>Es trifft</small><h3>${A.esc(dran)}</h3><p>Und jetzt: Was passiert?</p>` : `<h3>Wen trifft es?</h3><p>Dreh mit dem Finger oder mit dem Knopf.</p>`;
+    const t = $('.rad-text'), go = $('.go'), w = WAS[fertig]; t.className = `rad-text ${w ? 'da' : ''} ${w?.[0] === HART ? 'rad-hoechst' : ''}`;
+    t.innerHTML = w ? `<small>${w[0] === HART ? 'Höchststrafe für ' : ''}${A.esc(dran)}</small><h3>${w[1]}</h3><p>${w[2]}</p>` : stufe === 'was' ? `<small>Es trifft</small><h3>${A.esc(dran)}</h3><p>Und jetzt: Was passiert?</p>` : `<h3>Wen trifft es?</h3><p>Dreh mit dem Finger oder mit dem Knopf.</p>`;
     go.textContent = w ? 'Nächste Runde' : stufe === 'was' ? 'Nochmal drehen' : 'Drehen'; go.dataset.v = w ? 'weiter' : 'dreh'; go.disabled = false;
   }
   function dreh(richtung = 1, kraft = 1) {
@@ -47,7 +48,7 @@ const RAD = (() => {
       const f = Math.floor(winkel / w); if (feld !== null && f !== feld) { A.ton('radtick'); if (!A.calm()) $('.rad-zeiger').animate([{ transform: `translateX(-50%) rotate(${richtung * -16}deg)` }, { transform: 'translateX(-50%)' }], { duration: 130 }); } feld = f;
       if (k < 1) { lauf = requestAnimationFrame(tick); return; }
       winkel = mod(winkel); dreht = false; $('.rad-feld').classList.remove('an'); A.ton('gong');
-      if (stufe === 'was') { text(i); if (!A.calm()) A.confetti(A.sheet); } else { dran = felder[i]; stufe = 'was'; $('.go').disabled = true; text(); $('.go').disabled = true; setTimeout(() => { if (offen()) { winkel = Math.random() * VOLL; male(); $('.rad-feld').animate(A.calm() ? [] : [{ transform: 'scale(.94)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }); } }, 1300); }
+      if (stufe === 'was') { text(i); if (!A.calm()) { if (felder[i] === HART) $('.rad-feld').animate([0, -11, 10, -8, 7, -4, 0].map(d => ({ transform: `translateX(${d}px)` })), { duration: 520 }); else A.confetti(A.sheet); } } else { dran = felder[i]; stufe = 'was'; $('.go').disabled = true; text(); $('.go').disabled = true; setTimeout(() => { if (offen()) { winkel = Math.random() * VOLL; male(); $('.rad-feld').animate(A.calm() ? [] : [{ transform: 'scale(.94)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }); } }, 1300); }
     })(t0);
   }
   function finger() {
