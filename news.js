@@ -5,6 +5,7 @@
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
   ['netz', '2026-12-29', 'neu', 'Fotos ohne Empfang', 'Ohne Netz merkt sich die App dein Foto und lädt es hoch, sobald sie offen ist und wieder Empfang hat. Es zählt zu der Zeit, zu der du es eingetragen hast.', 'neu-netz.webp'],
+  ['korrigieren', '2026-12-29', 'neu', 'Fehler selbst korrigieren', 'Falsche Sorte erwischt? Tippe dein letztes Foto an. 10 Minuten lang kannst du es löschen oder die Sorte ändern, ohne Tom zu fragen.', 'neu-korrigieren.webp'],
   ['kasten', '2026-12-28', 'neu', 'Gewinn einen Kasten Bier', 'Jedes Bild kann einen Kasten Bier gewinnen, die Chance ist 1 zu 100.000. Wenn jemand gewinnt, steht es bei allen über der Rangliste.', 'neu-kasten.webp'],
   ['news', '2026-12-28', 'neu', 'Neuigkeiten', 'Hier steht ab jetzt alles, was in der App neu ist oder sich geändert hat. Ein Punkt am Profil zeigt dir, dass etwas dazugekommen ist.'],
   ['team', '2026-12-28', 'neu', 'Team-Abend', 'Die App lost 2 bis 6 Teams aus. Bis 6 Uhr morgens zählen Punkte und Spielsiege zusammen. Der Knopf ist ganz unten in der Rangliste.', 'neu-team.webp'],
