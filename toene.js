@@ -42,6 +42,8 @@ const GERAEUSCH = (() => {
       hiss(c, out, t, 1, 'highpass', 3600, .7, [[.01, .5], [.3, .25], [.95, 0]]);
       for (let i = 0; i < 5; i++) tone(c, out, t + .5 + i * .19, .13, 'sine', 190 + i * 22, 430 + i * 38, [[.03, .55], [.12, 0]]);
     },
+    // Glücksrad: der Zeiger springt über einen Stift
+    radtick(c, out, t) { tone(c, out, t, .035, 'triangle', 1500, 900, [[.001, .35], [.03, 0]]); hiss(c, out, t, .02, 'highpass', 3000, .8, [[.001, .2], [.015, 0]]); },
     // Haltegong: eine Haltestelle geschafft
     gong(c, out, t) { for (const [d, h] of [[0, 1047], [.16, 1319]]) { tone(c, out, t + d, .7, 'sine', h, h, [[.005, .4], [.68, 0]]); tone(c, out, t + d, .3, 'sine', h * 2.76, h * 2.76, [[.003, .09], [.28, 0]]); } },
     // Pferderennen: Trompete zum Start, Hufschlag je Karte, Wiehern beim Zurückgehen, Jubel im Ziel
@@ -124,7 +126,7 @@ const TON = (() => {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },
