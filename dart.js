@@ -92,7 +92,7 @@ const DART = (() => {
     halt(); const alt = lies(KS), za = lies(KZ), rek = lies(KR) || {}, w = wahl, k = w.da ? 'da' : 'ea', z = w.art === 'zaehler'; el.className = 'menue'; const los = !(w.art === 'duell' && !andere().length) && !(z && !w.zl.length);
     const wahlen = (n, l, v) => `<div class="reihe" role="group">${l.map(([i, t]) => `<button data-n="${n}" data-v="${i}" aria-pressed="${i === v}">${t}</button>`).join('')}</div>`;
     const leute = (n, l, an, nr) => `<div class="leute" role="group">${l.map(l => `<button data-n="${n}" data-v="${esc(l.id)}" aria-pressed="${an(l.id)}">${l.disc}<span>${esc(l.name)}</span>${nr && an(l.id) ? `<em>${w.zl.indexOf(l.id) + 1}</em>` : ''}</button>`).join('')}</div>`;
-    const weiter = (n, l) => `<button class="dweiter" data-n="${n}"><b>Weiterspielen</b><span>${l}</span></button>`; let wz = '';
+    const weiter = (n, l) => `<div class="lauf"><button class="dweiter" data-n="${n}"><b>Weiterspielen</b><span>${l}</span></button><button data-n="loeschen" data-v="${n === 'zweiter' ? 'z' : ''}">Beenden</button></div>`; let wz = '';
     if (z && za) { const t = zaehle(za); wz = weiter('zweiter', za.leute.slice(0, 2).map((id, i) => `${esc(wer(id).name)} ${t.rest[i]}`).join(' : ') + (za.leute.length > 2 ? ' …' : '')); }
     el.innerHTML = `<button class="zu" data-n="zu" aria-label="Schließen">${KREUZ}</button><div class="inhalt"><header><h2>Dart</h2>${O.liste ? `<button class="rangk" data-n="rang">${POKAL}Rangliste</button>` : ''}</header><div class="fernk" aria-live="polite">${fernkarte()}</div>
       <div class="arten" role="group">${ARTEN.map(([i, t, s]) => `<button data-n="art" data-v="${i}" aria-pressed="${i === w.art}"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ZEICHEN[i]}</svg><b>${t}</b><span>${i === 'ueben' && rek[k] ? `Rekord: ${rek[k]} Pfeile` : s}</span></button>`).join('')}</div>
@@ -105,9 +105,22 @@ const DART = (() => {
     const f = $('form.name'); if (f) f.onsubmit = e => { e.preventDefault(); e.stopPropagation(); const n = $('#dt-name').value.trim(); if (!n) return; const da = O.leute.find(l => l.name.toLowerCase() === n.toLowerCase()), id = da ? da.id : 'x:' + n; if (!da && !w.namen.includes(n)) w.namen.push(n); if (!w.zl.includes(id) && w.zl.length < 8) w.zl.push(id); neu(); };
   };
   const neu = (unten = false) => { merke(KW, wahl); const y = $('.inhalt').scrollTop; menue(); $('.inhalt').scrollTop = unten ? ($('.arten').offsetTop + $('.arten').offsetHeight * .5 - 60) : y; };
+  // X im Spiel: weiterspielen, später weiter oder ganz beenden. true heißt, das Fenster darf zu.
+  const zurueck = () => {
+    if (el.classList.contains('menue')) return true; const f = $('.pause'); if (f) { f.remove(); return false; }
+    const z = el.classList.contains('zaehlt'); if (z ? !ZL.ein.length || zaehle(ZL).sieger != null : !el.classList.contains('spiel') || G.fertig || !G.nid && !G.leute.some(q => q.pfeile)) { menue(); return false; }
+    const d = document.createElement('div'), g = !z && G.nid && esc(wer(G.leute[1]).name); d.className = 'ende pause'; d.innerHTML = `<div><h2>Aufhören?</h2><p>${g ? (G.step ? `Beendest du das Spiel, gewinnt ${g} und du bekommst eine Niederlage.` : 'Es ist noch kein Pfeil geflogen, das Spiel zählt also nicht.') : z ? 'Beendest du den Zähler, ist der Stand weg.' : G.art === 'duell' ? 'Beendet ihr das Spiel, zählt es für niemanden.' : 'Beendest du das Spiel, ist der Stand weg.'}</p><button class="los" data-n="zu">Weiterspielen</button><button class="spaeter" data-n="menue">Später weiterspielen</button><button class="stopp" data-n="aufhoeren">Spiel beenden</button></div>`; el.append(d); $('.pause .los').focus({ preventScroll: true }); return false;
+  };
+  const aufhoeren = async b => {
+    if (ZL) { merke(KZ); return menue(); } if (!G.nid) { merke(KS); return menue(); }
+    const g = G; g.fertig = true; post = []; if (V?.id === g.nid && V.phase === 'spiel') await tue('weg', { p_id: g.nid }, b); if (!el || G !== g) return;
+    if (V?.id === g.nid && V.phase === 'spiel') g.fertig = false; else menue();      // ohne Netz geht das Spiel weiter
+  };
   const klick = e => {
     const b = e.target.closest('[data-n]'); if (!b || !el.contains(b)) return; const n = b.dataset.n, v = b.dataset.v;
-    if (n === 'zu') return el.classList.contains('menue') ? O.zu() : menue();
+    if (n === 'zu') return zurueck() && O.zu();
+    if (n === 'aufhoeren') return aufhoeren(b);
+    if (n === 'loeschen') { if (!b.dataset.sicher) { b.dataset.sicher = 1; b.textContent = 'Wirklich?'; return; } merke(v === 'z' ? KZ : KS); return neu(); }
     if (n === 'menue') return menue(); if (n === 'k') return taste(v);
     if (n === 'rang') return rangliste(v);
     if (n === 'fern') return fernklick(v, b);
@@ -200,7 +213,7 @@ const DART = (() => {
 
   // ---------- Ende ----------
   const schluss = (l, titel, text, koepfe, z, knopf) => {
-    const d = document.createElement('div'); d.className = 'ende'; d.innerHTML = `<div>${l.disc}<h2>${titel}</h2><p>${text}</p><div class="scroll"><table>${koepfe.length > 1 ? `<thead><tr><td></td>${koepfe.map(a => `<th>${esc(a)}</th>`).join('')}</tr></thead>` : ''}<tbody>${z.map(([t, ...f]) => `<tr><th>${t}</th>${f.map(a => `<td>${a}</td>`).join('')}</tr>`).join('')}</tbody></table></div><button class="los" data-n="nochmal">${knopf}</button><button class="leise" data-n="${ZL ? 'k' : 'menue'}" data-v="${ZL ? 'zurueck' : ''}">${ZL ? 'Letzte Eingabe zurücknehmen' : 'Zur Auswahl'}</button></div>`; el.append(d); $('.ende .los').focus({ preventScroll: true });
+    $('.pause')?.remove(); const d = document.createElement('div'); d.className = 'ende'; d.innerHTML = `<div>${l.disc}<h2>${titel}</h2><p>${text}</p><div class="scroll"><table>${koepfe.length > 1 ? `<thead><tr><td></td>${koepfe.map(a => `<th>${esc(a)}</th>`).join('')}</tr></thead>` : ''}<tbody>${z.map(([t, ...f]) => `<tr><th>${t}</th>${f.map(a => `<td>${a}</td>`).join('')}</tr>`).join('')}</tbody></table></div><button class="los" data-n="nochmal">${knopf}</button><button class="leise" data-n="${ZL ? 'k' : 'menue'}" data-v="${ZL ? 'zurueck' : ''}">${ZL ? 'Letzte Eingabe zurücknehmen' : 'Zur Auswahl'}</button></div>`; el.append(d); $('.ende .los').focus({ preventScroll: true });
   };
   const ende = () => {
     const q = p(), l = wer(q), ich = q.id === O.ich, solo = G.leute.length < 2, k = G.da ? 'da' : 'ea', rek = lies(KR) || {}; let neu = false; G.fertig = true; soll = { x: 0, y: 0, z: 1 }; los();
@@ -355,7 +368,7 @@ const DART = (() => {
       wahl = { art: 'ueben', da: true, stufe: 1, handy: 'eins', gegen: null, start: 501, legs: 1, zl: [O.ich], namen: [], ein: 'pfeil', ...lies(KW) }; if (!andere().some(l => l.id === wahl.gegen)) wahl.gegen = andere()[0]?.id ?? null; wahl.zl = wahl.zl.filter(i => i.startsWith('x:') || O.leute.some(l => l.id === i));
       ['wand', 'theke', 'rot', 'blau', 'schatten'].forEach(n => bild(`dart-${n}.webp`)); menue(); addEventListener('resize', messe); document.addEventListener('visibilitychange', sicht); return el;
     },
-    zurueck() { if (el && !el.classList.contains('menue')) { menue(); return false; } return true; },
+    zurueck: () => !el || zurueck(),
     stand,
     // Knopf auf dem Plakat: 'weiter' ins laufende Spiel, 'an' nimmt die Einladung an
     los(v) { if (v === 'weiter' && V?.phase === 'spiel') fernlos(); else if (v === 'an' && V?.phase === 'offen' && V.b === O.ich) annehmen(); },
