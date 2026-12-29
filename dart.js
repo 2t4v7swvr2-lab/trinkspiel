@@ -71,7 +71,7 @@ const DART = (() => {
   const nach = (ms, f) => { const l = lauf; uhr.push(setTimeout(() => l === lauf && f(), ms)); };
   const halt = () => { lauf++; warte = false; uhr.forEach(clearTimeout); uhr = []; cancelAnimationFrame(raf); raf = 0; zug = flug = blitz = null; frei = false; schlaf(); };
   const lies = k => { try { return JSON.parse(localStorage[`${k}-${O.ich}`]); } catch { return null; } }, merke = (k, v) => { k += `-${O.ich}`; try { v == null ? delete localStorage[k] : localStorage[k] = JSON.stringify(v); } catch {} };
-  const KS = 'deckel-dart-stand', KW = 'deckel-dart-wahl', KR = 'deckel-dart-rekord', KZ = 'deckel-dart-zaehler';
+  const KS = 'deckel-dart-stand', KW = 'deckel-dart-wahl', KR = 'deckel-dart-rekord-2', KZ = 'deckel-dart-zaehler';
   const komma = n => n.toFixed(1).replace('.', ','), schnitt = p => p.pfeile ? komma(p.punkte / p.pfeile * 3) : '0,0';
   const disc = (t, f) => `<span class="disc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="${f}"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#fff">${esc(t)}</text></svg></span>`;
   const FARBEN = ['#a8323a', '#2f6f8f', '#8a5a1c', '#4d6f2a', '#6a4a8f', '#a34a78'];
@@ -80,6 +80,7 @@ const DART = (() => {
 
   // ---------- Auswahl ----------
   const KREUZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const POKAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 5H3.500c0 4 1.500 6 4 6M17 5h3.500c0 4-1.500 6-4 6M12 14v4M8 20.500h8"/></svg>';
   const ZEICHEN = {
     ueben: '<circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="11.500"/><circle cx="24" cy="24" r="3.500" fill="currentColor"/><path d="M24 5v7.500M24 35.500V43M5 24h7.500M35.500 24H43"/>',
     duell: '<path d="M7 41L31 17M41 41L17 17"/><path d="M31 17l1-8 8-3-1 5 5-1-3 8z" fill="currentColor"/><path d="M17 17l-1-8-8-3 1 5-5-1 3 8z" fill="currentColor"/>',
@@ -93,7 +94,7 @@ const DART = (() => {
     const leute = (n, l, an, nr) => `<div class="leute" role="group">${l.map(l => `<button data-n="${n}" data-v="${esc(l.id)}" aria-pressed="${an(l.id)}">${l.disc}<span>${esc(l.name)}</span>${nr && an(l.id) ? `<em>${w.zl.indexOf(l.id) + 1}</em>` : ''}</button>`).join('')}</div>`;
     const weiter = (n, l) => `<button class="dweiter" data-n="${n}"><b>Weiterspielen</b><span>${l}</span></button>`; let wz = '';
     if (z && za) { const t = zaehle(za); wz = weiter('zweiter', za.leute.slice(0, 2).map((id, i) => `${esc(wer(id).name)} ${t.rest[i]}`).join(' : ') + (za.leute.length > 2 ? ' …' : '')); }
-    el.innerHTML = `<button class="zu" data-n="zu" aria-label="Schließen">${KREUZ}</button><div class="inhalt"><header><h2>Dart</h2></header><div class="fernk" aria-live="polite">${fernkarte()}</div>
+    el.innerHTML = `<button class="zu" data-n="zu" aria-label="Schließen">${KREUZ}</button><div class="inhalt"><header><h2>Dart</h2>${O.liste ? `<button class="rangk" data-n="rang">${POKAL}Rangliste</button>` : ''}</header><div class="fernk" aria-live="polite">${fernkarte()}</div>
       <div class="arten" role="group">${ARTEN.map(([i, t, s]) => `<button data-n="art" data-v="${i}" aria-pressed="${i === w.art}"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ZEICHEN[i]}</svg><b>${t}</b><span>${i === 'ueben' && rek[k] ? `Rekord: ${rek[k]} Pfeile` : s}</span></button>`).join('')}</div>
       ${!z && alt ? weiter('weiter', alt.leute.map(p => `${esc(wer(p).name)} ${p.rest}`).join(' : ')) : wz}
       ${w.art === 'duell' ? `<h3>Gegen wen?</h3>${andere().length ? leute('gegen', andere(), i => i === w.gegen) : '<p class="klein">In deiner Runde ist noch niemand außer dir.</p>'}${wahlen('handy', [['eins', 'Ein Handy'], ['zwei', 'Jeder am eigenen']], w.handy)}${w.handy === 'zwei' ? '<p class="klein">Dein Gegenüber bekommt eine Einladung im Bereich Spiele.</p>' : ''}` : ''}
@@ -108,6 +109,7 @@ const DART = (() => {
     const b = e.target.closest('[data-n]'); if (!b || !el.contains(b)) return; const n = b.dataset.n, v = b.dataset.v;
     if (n === 'zu') return el.classList.contains('menue') ? O.zu() : menue();
     if (n === 'menue') return menue(); if (n === 'k') return taste(v);
+    if (n === 'rang') return rangliste(v);
     if (n === 'fern') return fernklick(v, b);
     if (n === 'nochmal' && G?.nid) return nochmal();
     if (n === 'los' && wahl.art === 'duell' && wahl.handy === 'zwei') return fordern(wahl.gegen, wahl.da, b);
@@ -157,10 +159,10 @@ const DART = (() => {
   const bot = q => { if (q.fern) { warte = true; tipp(`${wer(q).name} wirft`); return abgleich(); } const [x, y] = botwurf(q.rest, G.da, 3 - G.wurf.length, q.bot ?? 1); wirf(x, y); };
 
   // ---------- Wischen: Richtung gegen die Linie Hand → Ziel, Tempo gegen einen breiten guten Bereich ----------
-  const HART = 2.2;                                               // gutes Tempo in Bildschirmhöhen je Sekunde, gut ist alles von etwa 1 bis 4,6
+  const HART = 2.2, SCHWER = { quer: .95, lang: 48, rand: .3, steil: 150, zittern: 6.5 };      // gutes Tempo in Bildschirmhöhen je Sekunde; wie stark Richtung und Tempo zählen und wie viel Zufall dazukommt
   const wisch = (vx, vy) => {                                     // Geschwindigkeit in Pixel je Sekunde → Abweichung in mm und Hinweis
     const [zx, zy] = mitte(marke), dx = MX + zx * K - MX, dy = MY + zy * K - HY, weit = Math.hypot(dx, dy), soll = Math.atan2(dx, -dy), ist = Math.atan2(vx, -vy), wd = Math.max(-1.1, Math.min(1.1, ist - soll));
-    const e = Math.log(Math.hypot(vx, vy) / H / HART), rand = .75, lang = Math.max(-190, Math.min(190, e * 14 + (Math.abs(e) > rand ? (e - Math.sign(e) * rand) * 120 : 0))), quer = Math.tan(wd) * weit / K * .72, c = Math.cos(soll), s = Math.sin(soll);
+    const e = Math.log(Math.hypot(vx, vy) / H / HART), S = SCHWER, lang = Math.max(-190, Math.min(190, e * S.lang + (Math.abs(e) > S.rand ? (e - Math.sign(e) * S.rand) * S.steil : 0))), quer = Math.tan(wd) * weit / K * S.quer, c = Math.cos(soll), s = Math.sin(soll);
     return { x: zx + quer * c + lang * s, y: zy + quer * s - lang * c, quer, lang, tipp: Math.abs(quer) < 16 && Math.abs(lang) < 14 ? '' : Math.abs(quer) > Math.abs(lang) ? (quer < 0 ? 'Zu weit links gewischt' : 'Zu weit rechts gewischt') : lang < 0 ? 'Etwas schneller wischen' : 'Etwas sanfter wischen' };
   };
   const runter = e => { if (zug || e.button > 0 || flug) return; try { cv.setPointerCapture(e.pointerId); } catch {} zug = { id: e.pointerId, l: [[e.clientX, e.clientY, e.timeStamp]] }; los(); };
@@ -171,7 +173,7 @@ const DART = (() => {
     if (weit < 14) { if (t - a[2] < 600) tippe((z[0] - r.left - MX) / K, (z[1] - r.top - MY) / K); return; }
     if (!frei) return; const v = l.findLast(q => t - q[2] >= 110) || a, steht = l.filter(q => t - q[2] < 70 && q !== z), dt = Math.max(16, t - v[2]) / 1000, vx = (z[0] - v[0]) / dt, vy = (z[1] - v[1]) / dt, tempo = Math.hypot(vx, vy) / H;
     if (vy > 0 || tempo < .55 || !steht.length && t - v[2] > 130) return tipp(vy > 0 && weit > 40 ? 'Wisch nach oben, zur Scheibe' : 'Schneller nach oben wischen', 1800);
-    const w = wisch(vx, vy); frei = false; tipp(w.tipp, 1500); const x = w.x + zufall() * 3.4, y = w.y + zufall() * 3.4; if (G.nid) senden(x, y); wirf(x, y, tempo);
+    const w = wisch(vx, vy); frei = false; tipp(w.tipp, 1500); const x = w.x + zufall() * SCHWER.zittern, y = w.y + zufall() * SCHWER.zittern; if (G.nid) senden(x, y); wirf(x, y, tempo);
   };
   const ab = () => { zug = null; los(); };
   const tippe = (x, y) => {
@@ -205,7 +207,7 @@ const DART = (() => {
     if (solo) { neu = !rek[k] || q.pfeile < rek[k]; if (neu) merke(KR, { ...rek, [k]: q.pfeile }); }
     ton(solo || ich || !fremd(q) ? 'dartsieg' : 'dartaus');
     schluss(l, solo ? 'Auf null!' : ich ? 'Du gewinnst' : `${esc(l.name)} gewinnt`, solo ? `Du hast ${q.pfeile} Pfeile gebraucht.${neu ? ' Das ist dein neuer Rekord.' : ` Dein Rekord: ${rek[k]}.`}` : `Ausgemacht mit ${G.wurf.at(-1).kurz}.`, G.leute.map(a => wer(a).name),
-      [['Pfeile', a => a.pfeile], ['Schnitt', schnitt], ['Beste Aufnahme', a => a.hoch], ['Rest', a => a.rest]].slice(0, solo ? 3 : 4).map(([t, f]) => [t, ...G.leute.map(f)]), solo ? 'Nochmal' : 'Revanche'); if (G.nid) revanche();
+      [['Pfeile', a => a.pfeile], ['Schnitt', schnitt], ['Beste Aufnahme', a => a.hoch], ['Rest', a => a.rest]].slice(0, solo ? 3 : 4).map(([t, f]) => [t, ...G.leute.map(f)]), solo ? 'Nochmal' : 'Revanche'); if (G.nid) revanche(); else if (G.art === 'duell') O.sieg?.(q.id, G.leute[1 - G.dran].id);
   };
 
   // ---------- 1 gegen 1, jeder am eigenen Handy ----------
@@ -223,7 +225,7 @@ const DART = (() => {
   const tue = async (was, args, b) => { const l = lauf; if (b) b.disabled = true; try { await O.fern.tue(was, args); return l === lauf; } catch (e) { sag(e); return false; } finally { if (b) b.disabled = false; } };
   const fordern = async (wen, da, b) => { if (V?.phase === 'spiel') { sag(`Du spielst noch gegen ${name(dort(V))}. Spiel weiter oder gib auf.`); $('.inhalt')?.scrollTo(0, 0); return; } will = true; if (await tue('fordern', { p_player: wen, p_da: da }, b)) $('.inhalt')?.scrollTo(0, 0); will = false; };
   const annehmen = async b => { will = true; await tue('annehmen', { p_id: V.id }, b); will = false; };
-  const fernklick = (v, b) => { if (!V) return; if (v === 'weiter') return fernlos(); if (v === 'an') return annehmen(b); if (v === 'auf' && !gefragt) { gefragt = true; b.textContent = 'Wirklich aufgeben?'; return; } tue('weg', { p_id: V.id }, b); };
+  const fernklick = (v, b) => { if (!V) return; if (v === 'weiter') return fernlos(); if (v === 'an') return annehmen(b); if (v === 'auf' && !gefragt) { gefragt = true; b.textContent = V.step ? 'Als Niederlage aufgeben?' : 'Wirklich aufgeben?'; return; } tue('weg', { p_id: V.id }, b); };
   const ausV = () => {                                            // Spielstand aus der Antwort der Datenbank, eigene Seite links
     const l = V.a === O.ich ? [0, 1] : [1, 0]; G = { art: 'fern', nid: V.id, da: V.da, step: V.step, start: l.indexOf(V.first - 1), dran: l.indexOf(V.turn - 1), vor: V.before, leute: l.map(i => ({ id: i ? V.b : V.a, fern: (i ? V.b : V.a) !== O.ich, rest: V.rest[i], pfeile: V.darts[i], punkte: V.points[i], hoch: V.high[i] })), wurf: V.visit.map(([x, y]) => { const t = treffer(x, y); return { x, y, d: 0, p: t.p, kurz: t.kurz }; }) };
   };
@@ -236,7 +238,7 @@ const DART = (() => {
   // Eigenes Bild mit der Datenbank vergleichen, sobald hier nichts mehr fliegt
   const abgleich = () => {
     if (!G?.nid || G.fertig || !el.classList.contains('spiel')) return;
-    if (V?.id !== G.nid) { if (flug) return; halt(); G.fertig = true; const g = G.leute[1]; schluss(wer(g), 'Spiel beendet', `${esc(wer(g).name)} ist nicht mehr dabei.`, G.leute.map(a => wer(a).name), [['Rest', ...G.leute.map(a => a.rest)], ['Schnitt', ...G.leute.map(schnitt)]], 'Neu einladen'); return revanche(); }
+    if (V?.id !== G.nid) { if (flug) return; halt(); G.fertig = true; const g = G.leute[1], n = esc(wer(g).name); schluss(wer(G.step ? O.ich : g), G.step ? 'Du gewinnst' : 'Spiel beendet', G.step ? `${n} hat aufgegeben.` : `${n} ist nicht mehr dabei.`, G.leute.map(a => wer(a).name), [['Rest', ...G.leute.map(a => a.rest)], ['Schnitt', ...G.leute.map(schnitt)]], 'Neu einladen'); return revanche(); }
     if (flug || zug || post.length || !(frei || warte)) return; const i = V.a === O.ich ? 0 : 1;
     if (V.step === G.step && V.rest[i] === G.leute[0].rest && V.rest[1 - i] === G.leute[1].rest) return;
     const n = warte && V.step - G.step < 7 && V.last.find(l => l[0] === G.step + 1); if (n) { warte = false; tipp(''); return wirf(n[1], n[2]); }
@@ -258,6 +260,19 @@ const DART = (() => {
     const alt = V; V = v?.id ? v : null; if (!el || !O.fern) return; const m = el.classList.contains('menue');
     if (V?.phase === 'spiel' && V.id !== alt?.id || V?.phase === 'spiel' && alt.phase === 'offen') { if ((will || alt?.phase === 'offen') && (m || G?.nid && G.fertig)) { ausV(); return tisch(); } if (!m && alt?.phase === 'offen' && !(G?.nid === V.id)) sag(`${name(dort(V))} ist bereit für euer Spiel.`); }
     if (m) karte(); else if (G?.nid) G.fertig ? revanche() : abgleich();
+  };
+
+  // ---------- Rangliste: Siege und Niederlagen gegen andere aus der Runde ----------
+  let L = null, LN = 0;
+  const rangliste = async v => {
+    halt(); el.className = 'rang'; const s = v !== 'n', nr = ++LN;
+    const zeig = t => {
+      const k = s ? 's' : 'n', a = s ? 'n' : 's', wort = (n, siege) => siege ? (n === 1 ? 'Sieg' : 'Siege') : n === 1 ? 'Niederlage' : 'Niederlagen', l = (L || []).filter(x => x[k] && O.leute.some(p => p.id === x.p)).sort((x, y) => y[k] - x[k] || x[a] - y[a]);
+      el.innerHTML = `<button class="zu" data-n="zu" aria-label="Zurück zur Auswahl">${KREUZ}</button><div class="regel">Dart-Rangliste</div><div class="reihe" role="group">${[['s', 'Meiste Siege'], ['n', 'Meiste Niederlagen']].map(([i, t]) => `<button data-n="rang" data-v="${i}" aria-pressed="${s === (i === 's')}">${t}</button>`).join('')}</div>
+        <div class="dtafel platz">${l.length ? l.map(x => { const p = wer(x.p); return `<div class="${x.p === O.ich ? 'an' : ''}"><i>${1 + l.filter(y => y[k] > x[k]).length}</i>${p.disc}<span><b>${esc(p.name)}</b><small>${x[a]} ${wort(x[a], !s)}</small></span><strong aria-label="${x[k]} ${wort(x[k], s)}">${x[k]}</strong></div>`; }).join('') : `<p>${t || (s ? 'Noch kein Sieg. Fordert euch zu einem Spiel heraus!' : 'Noch keine Niederlage.')}</p>`}</div>
+        <p class="klein">Es zählen nur Spiele 1 gegen 1 aus deiner Runde, nicht Üben, Bot und Dartzähler. Wer mittendrin aufgibt, verliert.</p>`;
+    };
+    zeig(L ? '' : 'Wird geladen …'); try { const l = await O.liste(); if (!el) return; L = l; if (nr === LN && el.classList.contains('rang')) zeig(); } catch (e) { if (el && nr === LN && el.classList.contains('rang')) L ? sag(e) : zeig(esc(O.fern.text(e))); }
   };
 
   // ---------- Dartzähler ----------
@@ -334,7 +349,7 @@ const DART = (() => {
 
   const sicht = () => { if (document.hidden) { if (zug) ab(); } else { los(); wecke(); } };
   return {
-    // o: ich (Id), leute [{id, name, disc}], zu(), pfad(name), fern { tue(was, werte, gespeichert), text(Fehler) }
+    // o: ich (Id), leute [{id, name, disc}], zu(), pfad(name), sieg(Gewinner, Verlierer) von einem Handy, liste() → [{p, s, n}], fern { tue(was, werte, gespeichert), text(Fehler) }
     offen(o) {
       O = o; el = document.createElement('div'); el.id = 'dt'; el.addEventListener('click', klick);
       wahl = { art: 'ueben', da: true, stufe: 1, handy: 'eins', gegen: null, start: 501, legs: 1, zl: [O.ich], namen: [], ein: 'pfeil', ...lies(KW) }; if (!andere().some(l => l.id === wahl.gegen)) wahl.gegen = andere()[0]?.id ?? null; wahl.zl = wahl.zl.filter(i => i.startsWith('x:') || O.leute.some(l => l.id === i));
@@ -346,7 +361,7 @@ const DART = (() => {
     los(v) { if (v === 'weiter' && V?.phase === 'spiel') fernlos(); else if (v === 'an' && V?.phase === 'offen' && V.b === O.ich) annehmen(); },
     // Muss die App gerade öfter nachfragen?
     eilig: () => !!(el && V && (V.phase === 'offen' || V.phase === 'spiel' && V[V.turn === 1 ? 'a' : 'b'] !== O.ich || V.phase === 'ende' && G?.nid === V.id)),
-    weg() { ZL = null; halt(); removeEventListener('resize', messe); document.removeEventListener('visibilitychange', sicht); el = O = G = V = null; },
-    kern: { treffer, mitte, weg, werte, ziel, botwurf, feld, zaehle, zufall, SUMMEN, ALLE, STUFEN, wisch: (...a) => wisch(...a), get G() { return G; }, get frei() { return frei; }, get marke() { return marke; }, set lage(l) { ({ H, K, MX, MY, HY } = l); marke = l.marke; }, get lage() { return { W, H, K, MX, MY, HY, cam }; }, tisch },
+    weg() { ZL = null; halt(); removeEventListener('resize', messe); document.removeEventListener('visibilitychange', sicht); el = O = G = V = L = null; },
+    kern: { treffer, mitte, weg, werte, ziel, botwurf, feld, zaehle, zufall, SUMMEN, ALLE, STUFEN, SCHWER, wisch: (...a) => wisch(...a), get G() { return G; }, get frei() { return frei; }, get marke() { return marke; }, set lage(l) { ({ H, K, MX, MY, HY } = l); marke = l.marke; }, get lage() { return { W, H, K, MX, MY, HY, cam }; }, tisch },
   };
 })();
