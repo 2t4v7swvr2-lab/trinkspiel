@@ -2,7 +2,7 @@
 // TISCH ist die einzige Quelle für alle Maße: Physik, Zeichnung und die gerenderten Bilder flipper-*.webp gehören zusammen.
 const FLIPPER = (() => {
 'use strict';
-const HTML = `<section id="fp-halle"><img class="kopf" src="plakat-flipper.webp?v=69" alt="">
+const HTML = `<section id="fp-halle"><img class="kopf" alt="">
 <h2 id="fp-htitel">Flipper</h2><div id="fp-ergebnis" hidden><b id="fp-epunkte"></b><p id="fp-etext"></p></div>
 <p id="fp-hinfo">Drei Kugeln, elf Ziele, acht Missionen und ein Finale. Links und rechts tippen bewegt die Flipper.</p>
 <button class="gold" id="fp-los">Kugel einwerfen</button>
@@ -559,5 +559,5 @@ if (typeof module !== 'undefined') module.exports = Flipper;
   const zurueck = () => { if (!imSpiel()) return true; if (ende <= 0) halt(); return false; };
   $('zu').onclick = () => zurueck() && app.zu();
   document.addEventListener('visibilitychange', () => { if (document.hidden) halt(); });
-  return { offen: a => { app = a; vorn(); return W; }, liste, zurueck, weg: () => fahr(false), get spiel() { return F; } };
+  return { offen: a => { app = a; W.querySelector('.kopf').src = 'plakat-flipper.webp'; vorn(); return W; }, liste, zurueck, weg: () => fahr(false), get spiel() { return F; } };
 })();

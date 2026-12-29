@@ -70,6 +70,11 @@ async function api(fn, args, ms = 25000) {
     throw e.known ? e : new Error('netz');
   } finally { clearTimeout(timer); }
 }
+// Schnelle Zeitgeber der Spiele: laufen nur, solange das Fenster offen ist, sonst schläft das Handy nie richtig
+function beiOffen(f, ms) {
+  let t = 0;
+  new MutationObserver(() => { if (sheet.open && !t) t = setInterval(f, ms); else if (!sheet.open && t) { clearInterval(t); t = 0; } }).observe(sheet, { attributes: true, attributeFilter: ['open'] });
+}
 const say = e => ERR[e.message] || ERR.netz;
 const token = () => runs[0]?.token;
 
@@ -84,6 +89,22 @@ function since() {
   d.setHours(6, 0, 0, 0);
   return d.toISOString();
 }
+// Eine Anfrage für alles statt acht einzelner (update-tempo.sql). Kennt die Datenbank sie nicht, fragt die App einzeln wie früher.
+// Ein offenes Spiel fragt zusätzlich selbst und öfter nach.
+let einzeln = false, halt = false, again = false;
+async function abruf(args, t) {
+  if (!einzeln) try {
+    const v = (x, von) => x && von === t ? x.v : -1;
+    return await api('poll', { ...args, p_v: { bus: v(bus, busFor), liar: v(lg, lgFor), cards: v(cd, cdFor), horse: v(hz, hzFor), dice: v(dz, dzFor), pyra: v(py, pyFor), team: TEAM.kennt(t) } });
+  } catch (e) { if (e.message !== 'fehlt') throw e; einzeln = true; }
+  return { state: await api('state', args) };
+}
+function verteilen(x) {
+  if (!S) return;
+  // Ein Fehler in einem Spiel darf die anderen und die Rangliste nicht aufhalten
+  for (const f of [() => busTake(x.bus), () => lgTake(x.liar), () => cdTake(x.cards), () => hzTake(x.horse), () => dzTake(x.dice), () => pyTake(x.pyra), () => 'teamv' in x && TEAM.nimm(x.team, x.teamv)])
+    try { f(); } catch (e) { console.error(e); }
+}
 let lastSince, lastDay;
 function range(v) { if (span === v) return; span = v; sync(true); }
 async function sync(force) {
@@ -92,15 +113,16 @@ async function sync(force) {
   busy = true;
   try {
     const fresh = force || !S || s !== lastSince;
-    const d = await api('state', { p_token: t, p_since: s, p_version: fresh ? 0 : S.version });
+    const alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
     if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
-    if (d || back || next) render();
+    halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
+    try { verteilen(alles); } finally { halt = false; if (again) render(); }
     if (d) { tidy(); faces(); talkUnder(); happyTick(); }
-    if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
-    warteLos(); kastenTick(); review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
+    if (einzeln) { if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll(); }
+    warteLos(); kastenTick(); review(); reports(); einzeln ? TEAM.poll() : TEAM.gruss(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -193,6 +215,7 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="1
 
 // ---------- Ansichten ----------
 function render() {
+  if (halt) { again = true; return; }    // sync() zeichnet gleich selbst
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
@@ -583,12 +606,12 @@ async function faces() {
   facing = true; let neu = false;
   try {
     const box = await self.caches?.open('fotos').catch(() => null);
-    for (const p of S.players) if (p.pic && av[p.id]?.v !== p.pic) {
+    await Promise.all(S.players.filter(p => p.pic && av[p.id]?.v !== p.pic).map(async p => { try {
       const key = `av-${p.id}-${p.pic}`;
       let data = await (await box?.match(key))?.text();
       if (!data) { data = await api('avatar', { p_token: token(), p_player: p.id }); if (data) box?.put(key, new Response(data)).catch(() => {}); }
       if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) { av[p.id] = { v: p.pic, src: data }; neu = true; }
-    }
+    } catch {} }));                      // eins, das nicht lädt, hält die anderen nicht auf
   } catch {} finally { facing = false; }
   if (neu && S) { render(); if (sheet.open && sheet.className === 'game' && !pressed && !$('#g-name')?.value) showGame(false); }
 }
@@ -867,8 +890,8 @@ async function busPoll() {
   if (busOpen && bus && busIdle !== busSlow()) busShow();
 }
 const busLost = v => { const e = $('#bus-net'); if (e) e.hidden = !v; };
-setInterval(() => busOpen && busPoll(), 1500); setInterval(() => busOpen || busPoll(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || busPoll());
+setInterval(() => busOpen && busPoll(), 1500); setInterval(() => busOpen || !einzeln || busPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (busOpen || einzeln)) busPoll(); });
 async function busDo(what, arg) {
   sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = bus?.v;
@@ -1014,7 +1037,7 @@ function lgTake(d) {
   const was = lgOn(), old = lg && lgFor === token() ? lg : null;
   lg = d; lgFor = token(); lgAt = Date.now();
   if (old?.v === d.v) return;
-  if (old?.step !== d.step || old.phase !== d.phase) { lgSeen = false; lgPick = []; }
+  if (old?.step !== d.step || old?.phase !== d.phase) { lgSeen = false; lgPick = []; }
   if (lgOpen() && old && old.phase !== d.phase && d.phase === 'ende') TON.play('stempel');
   if (lgOpen()) { lgDraw(); if (old && old.phase !== d.phase && d.phase === 'ende' && !d.broken && allCaught(lgList(), d.k) && !calm()) confetti(sheet); }
   else if (S && !adding && (tab === 'spiele' || was !== lgOn())) render();
@@ -1030,8 +1053,8 @@ async function lgPoll() {
   if (lgOpen() && lgIdle !== lgSlow()) lgDraw();
 }
 const lgLost = v => { const e = $('#lg-net'); if (e) e.hidden = !v; };
-setInterval(() => lgOpen() && lgPoll(), 1500); setInterval(() => lgOpen() || lgPoll(), 5000);
-document.addEventListener('visibilitychange', () => { document.hidden || lgPoll(); });
+setInterval(() => lgOpen() && lgPoll(), 1500); setInterval(() => lgOpen() || !einzeln || lgPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (lgOpen() || einzeln)) lgPoll(); });
 async function lgDo(what, arg) {
   sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = lg?.v;
@@ -1159,7 +1182,7 @@ const cdStake = c => c.m ? 'die Höchststrafe' : sips(+c.s || 1);
 const cdSound = (c, shown) => TON.play(c.m && (shown || !cdWaits(c)) ? 'leeren' : shown ? '' : 'zischen');
 let cdAnswer = false, cdClock = 0;        // Strafe (und Antwort) aufgedeckt, Ende der laufenden Zeit
 const clockText = z => { const s = Math.ceil((cdClock - Date.now()) / 1000); return !cdClock ? `${z} Sekunden starten` : s > 0 ? `Noch ${s}` : 'Zeit ist um!'; };
-setInterval(() => { const e = $('#clock'); if (!e || !cdClock) return; const t = clockText(+e.dataset.v); if (e.textContent !== t) { e.textContent = t; if (Date.now() >= cdClock) navigator.vibrate?.([200, 100, 200]); } }, 200);
+beiOffen(() => { const e = $('#clock'); if (!e || !cdClock) return; const t = clockText(+e.dataset.v); if (e.textContent !== t) { e.textContent = t; if (Date.now() >= cdClock) navigator.vibrate?.([200, 100, 200]); } }, 200);
 // Die Karte selbst, erst ohne Strafe. done: Es wurde geantwortet, jetzt kommt die Strafe. solo: an einem Handy, dann wird mit Fingern und Daumen abgestimmt
 function cdFace(c, a, b, solo, done) {
   const cast = [['{A}', a], ['{B}', b]].filter(([k]) => String(c.t).includes(k)), vote = c.k === 'wahl', camp = c.k === 'lager', hard = c.m && (done || !cdWaits(c));
@@ -1240,7 +1263,7 @@ function cdTake(d) {
   const was = cdOn(), old = cd && cdFor === token() ? cd : null;
   cd = d; cdFor = token(); cdAt = Date.now();
   if (old?.v === d.v) return;
-  const turn = old?.step !== d.step || old.phase !== d.phase, told = !turn && d.shown && !old.shown;       // told: Strafe aufgedeckt
+  const turn = old?.step !== d.step || old?.phase !== d.phase, told = !turn && d.shown && !old.shown;       // told: Strafe aufgedeckt
   if (turn) { cdAnswer = false; cdClock = 0; }
   if (told && cdOpen() && d.card.m) cdSound(d.card, true);
   if (cdOpen() && turn && old && d.phase === 'karte') { if (d.shown) setTimeout(() => cdOpen() && cd.step === d.step && cdSound(d.card, true), 2200); else cdSound(d.card, false); }
@@ -1258,8 +1281,8 @@ async function cdPoll() {
   if (cdOpen() && cdIdle !== cdSlow()) cdDraw();
 }
 const cdLost = v => { const e = $('#cd-net'); if (e) e.hidden = !v; };
-setInterval(() => cdOpen() && cdPoll(), 1500); setInterval(() => cdOpen() || cdPoll(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || cdPoll());
+setInterval(() => cdOpen() && cdPoll(), 1500); setInterval(() => cdOpen() || !einzeln || cdPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (cdOpen() || einzeln)) cdPoll(); });
 async function cdDo(what, arg) {
   sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = cd?.v;
@@ -1399,7 +1422,7 @@ function raceView(mine) {
     <div class="ansage" aria-live="polite">${rcCall(i)}</div>${mine ? `<p class="center">Du hast ${sips(mine.s)} auf ${SUIT[mine.h][0]} gesetzt.</p>` : ''}`;
 }
 // Einmal je Karte: Pferd versetzen, Karte zeigen, Ton. Die Bewegung selbst macht spiele.css.
-setInterval(() => {
+beiOffen(() => {
   if (!rc || !sheet.open || !$('.bahn', sheet)) return;
   if (rcOver()) { const f = rc.done; return f(); }
   const i = rcAt(); if (i === rc.i) return;
@@ -1498,8 +1521,8 @@ async function hzPoll() {
   if (hzOpen() && hzIdle !== hzSlow()) hzDraw();
 }
 const hzLost = v => { const e = $('#hz-net'); if (e) e.hidden = !v; };
-setInterval(() => hzOpen() && hzPoll(), 1500); setInterval(() => hzOpen() || hzPoll(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || hzPoll());
+setInterval(() => hzOpen() && hzPoll(), 1500); setInterval(() => hzOpen() || !einzeln || hzPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (hzOpen() || einzeln)) hzPoll(); });
 async function hzDo(what, arg) {
   sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = hz?.v;
@@ -1774,8 +1797,8 @@ async function dzPoll() {
   if (dzOpen() && dzIdle !== dzSlow()) dzDraw();
 }
 const dzLost = v => { const e = $('#dz-net'); if (e) e.hidden = !v; };
-setInterval(() => dzOpen() && dzPoll(), 1000); setInterval(() => dzOpen() || dzPoll(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || dzPoll());
+setInterval(() => dzOpen() && dzPoll(), 1000); setInterval(() => dzOpen() || !einzeln || dzPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (dzOpen() || einzeln)) dzPoll(); });
 async function dzDo(what) {
   if (!wOn()) sheet.querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = dz?.v, step = dz?.step ?? null;
@@ -1866,8 +1889,8 @@ async function pyPoll() {
   if (pyOpen() && py && pyIdle !== pySlow()) pyDraw();
 }
 const pyLost = v => { const e = $('#py-net'); if (e) e.hidden = !v; };
-setInterval(() => pyOpen() && pyPoll(), 1200); setInterval(() => pyOpen() || pyPoll(), 5000);
-document.addEventListener('visibilitychange', () => document.hidden || pyPoll());
+setInterval(() => pyOpen() && pyPoll(), 1200); setInterval(() => pyOpen() || !einzeln || pyPoll(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (pyOpen() || einzeln)) pyPoll(); });
 async function pyDo(what, arg) {
   sheet.querySelectorAll(pyScene() ? '.ptun button' : '.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
   const t = token(), v = py?.v;

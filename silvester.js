@@ -124,7 +124,7 @@ const SILVESTER = (() => {
     } else if (!gefeiert && app.bereit()) mitternacht();      // auch für alle, die erst nach Mitternacht in die App schauen
     zuletzt = s; wachBleiben();
   }
-  setInterval(takt, 100);
+  (function weiter() { takt(); setTimeout(weiter, nacht() && !document.hidden ? 100 : 1000); })();      // außerhalb der Nacht reicht einmal je Sekunde
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (typeof wach === 'string') wach = null; } else takt(); });
   document.addEventListener('click', e => { if (e.target.closest('[data-sv-feuer]')) { feuer(12000); TON.play('svrakete'); rakete(w / 2, h * .25, 'krug'); } });
   const FEST = ['#5a49c8', '#1a1250'];

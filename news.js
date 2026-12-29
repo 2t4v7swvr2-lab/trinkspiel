@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['tempo', '2026-12-29', 'anders', 'Schneller und sparsamer', 'Die App startet schneller und braucht weniger Akku und Datenvolumen. Am Aussehen ändert sich nichts.'],
   ['netz', '2026-12-29', 'neu', 'Fotos ohne Empfang', 'Ohne Netz merkt sich die App dein Foto und lädt es hoch, sobald sie offen ist und wieder Empfang hat. Es zählt zu der Zeit, zu der du es eingetragen hast.', 'neu-netz.webp'],
   ['korrigieren', '2026-12-29', 'neu', 'Fehler selbst korrigieren', 'Falsche Sorte erwischt? Tippe dein letztes Foto an. 10 Minuten lang kannst du es löschen oder die Sorte ändern, ohne Tom zu fragen.', 'neu-korrigieren.webp'],
   ['kasten', '2026-12-28', 'neu', 'Gewinn einen Kasten Bier', 'Jedes Bild kann einen Kasten Bier gewinnen, die Chance ist 1 zu 100.000. Wenn jemand gewinnt, steht es bei allen über der Rangliste.', 'neu-kasten.webp'],
@@ -11,7 +12,7 @@ const NEWS = [
   ['team', '2026-12-28', 'neu', 'Team-Abend', 'Die App lost 2 bis 6 Teams aus. Bis 6 Uhr morgens zählen Punkte und Spielsiege zusammen. Der Knopf ist ganz unten in der Rangliste.', 'neu-team.webp'],
   ['happy', '2026-12-28', 'neu', 'Happy Hour', 'Eine Stunde lang zählt ein Getränk doppelt. Tom schaltet sie ein, manchmal auch als Überraschung am Abend.', 'neu-happy.webp'],
   ['punkte', '2026-12-28', 'anders', 'Mehr Punkte für ein Foto', 'Tom kann einem einzelnen Foto jetzt bis zu 999.999.999 Punkte geben.'],
-  ['flipper', '2026-12-27', 'neu', 'Neues Spiel: Flipper', 'Spiel allein an deinem Handy und hol dir den höchsten Score der Runde.', 'plakat-flipper.webp?v=69'],
+  ['flipper', '2026-12-27', 'neu', 'Neues Spiel: Flipper', 'Spiel allein an deinem Handy und hol dir den höchsten Score der Runde.', 'plakat-flipper.webp'],
   ['picolo-karten', '2026-12-27', 'anders', 'Picolo: 300 neue Karten', '200 neue Fragen, 55 Abstimmungen und 45 Aufgaben sind dazugekommen.'],
   ['picolo-3d', '2026-12-27', 'anders', 'Picolo sieht neu aus', 'Bierdeckel, Krüge und Tresen sind jetzt in 3D.', 'plakat-picolo.webp'],
   ['luegner-3d', '2026-12-27', 'anders', 'Finde den Lügner sieht neu aus', 'Akte, Vorhang und Pinnwand sind jetzt in 3D.', 'plakat-luegner.webp'],

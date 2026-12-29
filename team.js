@@ -2,7 +2,7 @@
 // Team-Abend: 2 bis 6 Teams für einen Abend. Die Datenbank lost aus und zählt, hier ist nur die Anzeige.
 // app.js reicht über TEAM.start(...) herein, was gebraucht wird. Eigene Datei wie flipper.js.
 const TEAM = (() => {
-  let A, d = null, forT = null, at = 0, off = 0, busy = false, here = new Set(), late = false, many = 2, seen = '', view = '', run = 0;
+  let A, d = null, forT = null, at = 0, off = 0, busy = false, here = new Set(), summe = null, late = false, many = 2, seen = '', view = '', run = 0;
   const FARBE = ['Rot', 'Blau', 'Grün', 'Gelb', 'Lila', 'Schwarz'], NAME = FARBE.map(f => `Team\u00a0${f}`), MAX = FARBE.length, KEY = 'deckel-team';
   const S = () => A.state(), sheet = () => A.sheet, on = () => d && forT === A.token() && !d.end;
   const over = () => d && forT === A.token() && d.end && Date.now() - Date.parse(d.end) < 432e5;      // das Ergebnis bleibt zwölf Stunden stehen
@@ -24,7 +24,7 @@ const TEAM = (() => {
   // ---------- Daten ----------
   function take(x) {
     const old = forT === A.token() ? JSON.stringify(d) : '', was = isOpen();
-    d = x; forT = A.token(); at = Date.now();
+    d = x; forT = A.token(); at = Date.now(); summe = null;
     if (JSON.stringify(d) === old) return;
     if (was) { if (view === 'stand' && on()) stand(true); else if (view === 'stand' && over()) ende(); else if (view === 'losen' && on() && mark() !== `${d.id}-${d.draw}`) losen(); }      // neu gemischt, während die alte Auslosung offen ist
     else A.render();
@@ -37,6 +37,8 @@ const TEAM = (() => {
     catch (e) { if (e.message === 'fehlt') off = Date.now() + 60000; }
     finally { busy = false; }
   }
+  // Kommt der Stand mit der gemeinsamen Abfrage aus sync(), fragt hier niemand mehr selbst nach
+  const kennt = t => forT === t ? summe : null, nimm = (x, s) => { take(x); summe = s; };
   async function tell(what, arg, zahl) {
     sheet().querySelectorAll('.stack button:not(.shut,.ton)').forEach(b => { b.disabled = true; });
     try { take(await A.api('team_do', { p_token: A.token(), p_do: what, p_arg: arg ?? null, ...(zahl > 2 ? { p_teams: zahl } : {}) })); return true; }
@@ -152,11 +154,11 @@ const TEAM = (() => {
   }
 
   return {
-    card, knopf, play, poll,
+    card, knopf, play, poll, nimm, gruss: greet, kennt,
     start(ctx) {
       A = ctx;
       A.sheet.addEventListener('close', () => { run++; if (!A.sheet.classList.contains('te')) return; view = ''; late = false; A.sheet.className = ''; A.sheet.innerHTML = ''; if (S()) A.render(); });
-      setInterval(poll, 5000); document.addEventListener('visibilitychange', poll);
+      
     },
   };
 })();
