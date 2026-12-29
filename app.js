@@ -44,12 +44,19 @@ const save = () => { try { localStorage.deckel = JSON.stringify(runs); } catch {
 const enter = (token, name, code) => { runs = [{ token, name, code }, ...runs.filter(r => r.token !== token && !(code && r.code === code))]; save(); S = null; who = null; };
 // Abgelaufene Zugänge merken, damit ein altes Symbol auf dem Home-Bildschirm sie nicht wieder hervorholt
 const dead = () => { try { return JSON.parse(localStorage.deckelAlt) || []; } catch { return []; } };
-const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; if (r) try { localStorage.deckelAlt = JSON.stringify([r.token, ...dead()].slice(0, 20)); } catch {} };
+// Der letzte Stand der Runde: damit steht die Rangliste sofort da, auch ganz ohne Empfang
+const STAND = 'deckel-stand';
+const standSave = t => { if (lastSince === null) try { localStorage[STAND] = JSON.stringify({ t, d: S }); } catch { try { localStorage.removeItem(STAND); } catch {} } };
+function standLoad() {
+  if (S || !token() || since() !== null) return;
+  try { const x = JSON.parse(localStorage[STAND] || 'null'); if (x?.t === token() && x.d?.players) { S = x.d; lastSince = null; } } catch {}
+}
+const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; try { localStorage.removeItem(STAND); } catch {} if (r) try { localStorage.deckelAlt = JSON.stringify([r.token, ...dead()].slice(0, 20)); } catch {} };
 
-async function api(fn, args) {
+async function api(fn, args, ms = 25000) {
   const { url, key } = window.DECKEL;
   let r;
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
   try {
     r = await fetch(`${url}/rest/v1/rpc/deckel_${fn}`, {
       method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: stop.signal,
@@ -88,12 +95,12 @@ async function sync(force) {
     const d = await api('state', { p_token: t, p_since: s, p_version: fresh ? 0 : S.version });
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } }
+    if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     if (d || back || next) render();
     if (d) { tidy(); faces(); talkUnder(); happyTick(); }
     if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll();
-    kastenTick(); review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
+    warteLos(); kastenTick(); review(); reports(); TEAM.poll(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -101,6 +108,8 @@ async function sync(force) {
   } finally { busy = false; }
 }
 setInterval(() => document.hidden || sync(), 5000);
+addEventListener('offline', () => { if (!offline && token()) { offline = true; render(); } });
+addEventListener('online', () => { warteAb = 0; sync(true); });
 // Nach einer Pause beginnt die App wieder mit der Rangliste für „Gesamt“, außer man ist gerade beim Eintragen, Schreiben oder Spielen.
 let left = 0;
 document.addEventListener('visibilitychange', () => {
@@ -190,7 +199,7 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill" data-do="group">Einladen</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? kastenCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : feed(S.feed)}
+    ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
@@ -2184,14 +2193,102 @@ function ready() { const b = $('#d-go'); if (!(draft.kind in S.points)) draft.ki
 async function send() {
   const b = $('#d-go'), d = draft; b.disabled = true; b.textContent = 'Wird eingetragen …'; $('#d-err').textContent = '';
   d.label = $('#d-label').value;
+  const w = { id: d.id, me: S.me, token: token(), kind: d.kind, label: d.label, photo: d.photo, at: d.at || Date.now() }, kept = await warteMerken(w), before = S.players.find(p => p.id === S.me);
+  // Erst merken, dann senden: Geht das Handy aus oder bricht das Netz ab, ist das Foto nicht weg.
+  // Dauert es länger, läuft das Hochladen im Hintergrund weiter und man kann das Handy wegstecken.
+  const job = hochladen(w), slow = kept && new Promise(r => setTimeout(r, offline || navigator.onLine === false ? 400 : 8000, 'spaeter'));
   try {
-    const n = await api('drink', { p_token: token(), p_id: d.id, p_kind: d.kind, p_label: d.label, p_photo: d.photo });
+    const n = await (slow ? Promise.race([job, slow]) : job);
+    if (n === 'spaeter') { job.then(n => hochgeladen([[w, n]]), e => warteFehler(w, e)); return gemerkt(d); }
+    await warteWeg(w.id);
     pics[d.id] = d.photo; draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : d.kind === 'wasser' ? `Gute Idee! +${pt(n)}` : `Prost! +${pt(n)}`);
-    const p = lastSince === null && S?.players.find(p => p.id === S.me), before = p && { points: p.points, rank: rank(p) };
+    const p = lastSince === null && before, old = p && { points: p.points, rank: rank(p) };
     TON.play('zischen'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
-    sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, before));
+    sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, old));
     if (d.kind !== 'wasser') api('promille', { p_token: token(), p_player: S.me }).then(v => { if (v >= 1) setTimeout(toast, 3400, 'Trink auch mal ein Wasser und mach eine Pause.'); }).catch(() => {});
-  } catch (e) { if (draft === d && sheet.open) { $('#d-err').textContent = say(e); ready(); } }
+  } catch (e) {
+    if (kept && !e.known) { warteFehler(w, e); return gemerkt(d); }
+    if (draft === d && sheet.open && $('#d-go')) { await warteWeg(w.id); $('#d-err').textContent = say(e); ready(); }
+    else if (kept) warteFehler(w, e);
+  }
+}
+
+// ---------- Fotos ohne Empfang ----------
+// Jedes Foto liegt bis zur Bestätigung vom Server im Speicher des Handys (Cache "warten") und wird nachgereicht, sobald wieder Netz da ist.
+// Der Server erkennt es an der Kennung wieder, deshalb zählt nichts doppelt. Es zählt zu der Zeit, zu der man es eingetragen hat (update-netz.sql).
+// Das geht nur, solange die App offen ist: Das iPhone lädt für Webseiten nichts im Hintergrund hoch.
+let warten = [], warteAb = 0, warteMal = 0, warteLauf = false;
+const unterwegs = new Set(), frisch = new Map();      // gerade beim Hochladen; auf diesem Handy eben nachgereicht: Kennung -> Ankunft
+const warteBox = () => caches.open('warten');
+const meine = () => warten.filter(w => w.me === S?.me);
+async function warteLaden() {
+  try {
+    const box = await warteBox(), list = [];
+    for (const q of await box.keys()) { const w = await (await box.match(q)).json().catch(() => null); if (!w || Date.now() - w.at > 30 * 864e5) await box.delete(q); else list.push(w); }
+    warten = [...list.filter(w => !warten.some(x => x.id === w.id)), ...warten].sort((a, b) => a.at - b.at);
+    if (list.length && S) render();
+  } catch {}
+}
+async function warteMerken(w) {
+  warten = [...warten.filter(x => x.id !== w.id), w];
+  try { await (await warteBox()).put(`foto-${w.id}`, new Response(JSON.stringify(w))); return true; }
+  catch { warten = warten.filter(x => x !== w); return false; }
+}
+async function warteWeg(id) { warten = warten.filter(w => w.id !== id); try { await (await warteBox()).delete(`foto-${id}`); } catch {} }
+async function hochladen(w) {
+  unterwegs.add(w.id);
+  const args = { p_token: w.me === S?.me ? token() : w.token, p_id: w.id, p_kind: w.kind, p_label: w.label, p_photo: w.photo }, ago = Math.round((Date.now() - w.at) / 1000);
+  try { return await (ago < 30 ? api('drink', args, 90000) : api('drink_spaeter', { ...args, p_ago: ago }, 90000)); }
+  finally { unterwegs.delete(w.id); }
+}
+function gemerkt(d) {
+  if (draft === d) { draft = null; if (sheet.open) sheet.close(); }
+  tab = 'rang'; boardOf = 'drinks'; who = null; album = false; render(); scrollTo(0, 0); toast('Foto gemerkt. Es wird hochgeladen, sobald du Netz hast.');
+}
+async function hochgeladen(list) {
+  for (const [w] of list) { await warteWeg(w.id); pics[w.id] = w.photo; frisch.set(w.id, Date.now()); }
+  warteMal = 0; warteAb = 0;
+  const n = list.filter(([w]) => w.me === S?.me), sum = n.reduce((a, [, p]) => a + p, 0);
+  if (n.length) { toast(n.length > 1 ? `${n.length} Fotos hochgeladen, +${pt(sum)}` : `Foto hochgeladen, +${pt(sum)}`); TON.play('zischen'); }
+  render(); warteListe(); sync(true);
+}
+function warteFehler(w, e) {
+  // Bei diesen Antworten hilft Warten nicht. Alles andere wird mit wachsendem Abstand wieder versucht.
+  if (['getraenk', 'foto'].includes(e.message)) { w.fehler = e.message; warteMerken(w); }
+  else { warteMal++; warteAb = Date.now() + Math.min(60000, 5000 * 2 ** Math.min(warteMal, 5)); }
+  if (S) { render(); warteListe(); }
+}
+// Nach jedem geglückten Abgleich, dann ist sicher Netz da. Eins nach dem anderen, damit schwaches Netz reicht.
+async function warteLos() {
+  if (warteLauf || Date.now() < warteAb) return;
+  warteLauf = true; const done = [];
+  try {
+    for (const w of [...warten]) {
+      if (S?.feed.some(d => d.id === w.id) && !unterwegs.has(w.id)) { await warteWeg(w.id); render(); continue; }      // kam doch schon an
+      if (w.fehler || unterwegs.has(w.id) || (draft?.id === w.id && sheet.open) || (w.zu && Date.now() - w.zu < 36e5)) continue;
+      try { const job = hochladen(w); render(); warteListe(); done.push([w, await job]); await warteWeg(w.id); }
+      catch (e) { if (e.message === 'zugang') { w.zu = Date.now(); continue; } warteFehler(w, e); if (!w.fehler) break; }
+    }
+  } finally { warteLauf = false; }
+  if (done.length) hochgeladen(done);
+}
+function warteCard() {
+  const l = meine(); if (!l.length) return '';
+  const n = l.length, bad = l.some(w => w.fehler), on = l.some(w => unterwegs.has(w.id)) && !offline;
+  return `<button class="warte-karte" data-do="warten"><span class="warte-bild"><img alt="" src="${l[n - 1].photo}">${n > 1 ? `<i>${n}</i>` : ''}</span><span><b>${on ? (n > 1 ? `${n} Fotos werden hochgeladen …` : 'Foto wird hochgeladen …') : bad ? 'Ein Foto braucht dich' : n > 1 ? `${n} Fotos warten auf Empfang` : '1 Foto wartet auf Empfang'}</b><small>${bad && !on ? 'Tippe hier, um es anzusehen.' : 'Lass die App kurz offen, sobald du Netz hast.'}</small></span></button>`;
+}
+function warteListe(auf) {
+  if (!auf && !(sheet.open && $('#warte'))) return;
+  const l = meine(); if (!l.length) { if (!auf) sheet.close(); return; }
+  open(`<div class="top"><h2>Wartet auf Empfang</h2><button data-do="close">Fertig</button></div><p class="dim">Diese Fotos sind auf deinem Handy gespeichert. Die App lädt sie hoch, sobald sie offen ist und Netz hat. Sie zählen zu der Zeit, zu der du sie eingetragen hast.</p>
+    <div class="list" id="warte">${l.map(w => `<div class="warte-reihe"><img alt="" src="${w.photo}"><span><b>${esc(w.label || kindName(w.kind))}</b><small>${w.fehler ? ERR[w.fehler] : unterwegs.has(w.id) && !offline ? 'Wird gerade hochgeladen …' : when(w.at)}</small></span>${unterwegs.has(w.id) && !offline ? '' : `<span class="tun">${w.fehler === 'getraenk' ? `<button data-do="wartewahl" data-v="${esc(w.id)}">Ändern</button>` : ''}<button class="del" data-do="warteweg" data-v="${esc(w.id)}">Löschen</button></span>`}</div>`).join('')}</div>`);
+}
+const warteLoeschen = id => ask('Foto löschen?', 'Es wurde noch nicht hochgeladen und ist danach weg.', 'Löschen', async () => { await warteWeg(id); render(); });
+// Die Sorte gibt es nicht mehr: noch mal ins Formular, die Zeit bleibt
+function warteWahl(id) {
+  const w = warten.find(w => w.id === id); if (!w) return;
+  const raw = atob(w.photo.split(',')[1]), file = new Blob([Uint8Array.from(raw, c => c.charCodeAt(0))], { type: 'image/jpeg' });
+  draft = { id, file, flip: false, photo: w.photo, kind: '', label: w.label, at: w.at }; drink();
 }
 
 // ---------- Runde ----------
@@ -2277,6 +2374,7 @@ const DO = {
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
   happy, happygo, happystop, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
+  warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
   send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
@@ -2364,6 +2462,7 @@ async function boot() {
     if (i >= 0) { const [r] = runs.splice(i, 1); runs.unshift(r); save(); S = null; adding = false; }
     else { pending = code; adding = true; }
   }
+  warteLaden(); standLoad();
   if (adding) start(); else { render(); sync(true); }
 }
 // Neue Version sofort holen, sonst zeigt das Handy bis zu 10 Minuten die alte
@@ -2371,7 +2470,7 @@ async function update() {
   try {
     const find = t => t.match(/app\.js\?v=(\d+)/)?.[1], now = find($('script[src*="app.js"]').src);
     const next = find(await (await fetch(location.pathname, { cache: 'reload' })).text());
-    if (!next || next === now || sheet.open || adding || !token() || sessionStorage.neu === next) return;
+    if (!next || next === now || sheet.open || unterwegs.size || adding || !token() || sessionStorage.neu === next) return;
     sessionStorage.neu = next; location.reload();
   } catch {}
 }
@@ -2382,5 +2481,7 @@ SILVESTER.start({
   zeigen: () => { range('alles'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); },
 });
 boot().then(update);
+// Die App selbst liegt auf dem Handy, damit sie auch ohne Empfang startet (sw.js)
+navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 }
