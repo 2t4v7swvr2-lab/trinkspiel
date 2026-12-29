@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['hoechststrafe', '2026-12-29', 'anders', 'Höchststrafe wieder lesbar', 'Bei Picolo lag der Text bei manchen Höchststrafen über dem Profilbild. Jetzt steht er darunter.', 'neu-hoechststrafe.webp'],
   ['dart-rangliste', '2026-12-29', 'neu', 'Dart-Rangliste', 'Wer hat die meisten Siege, wer die meisten Niederlagen? Es zählen nur Spiele gegen andere aus der Runde.', 'neu-dart-rangliste.webp'],
   ['dart-schwerer', '2026-12-29', 'anders', 'Dart ist schwerer', 'Richtung und Tempo beim Wischen müssen jetzt genauer stimmen. Der Rekord fürs Üben beginnt deshalb neu.'],
   ['dart', '2026-12-29', 'neu', 'Neues Spiel: Dart', 'Von 501 auf null, geworfen wird mit einem Wisch. Allein, gegen den Bot oder gegen Freunde, auch jeder am eigenen Handy. Doppelaus stellst du selbst ein.', 'plakat-dart.webp'],

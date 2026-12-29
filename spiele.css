@@ -357,7 +357,8 @@ dialog.game[data-scene=bier]::before{content:"";position:fixed;z-index:-1;inset:
 .cast .mug+.mug{margin-left:-14px}
 /* Bei langen Texten sitzt das Gesicht unten auf dem Rand */
 .pcard:is(.mittel,.lang) .cast{--k:104px;position:absolute;bottom:-26px;left:0;right:0}
-.pcard.max .cast{--k:min(148px,18dvh);margin-top:4px}
+/* Bei der Höchststrafe steht das Gesicht immer über dem Text, auch bei langen */
+.pcard.max:is(.kurz,.mittel,.lang) .cast{--k:min(148px,18dvh);position:static;margin-top:4px}
 /* Regel, Antwort und Strafe stehen auf einem Kassenbon mit gezackten Rändern */
 .rule,.answer{position:relative;justify-self:center;width:min(100%,320px);padding:18px 18px 19px;rotate:-1.500deg;border-radius:0;background:none;box-shadow:none;isolation:isolate;color:#2b1608;text-align:center;font:700 clamp(22px,6.600vw,26px)/1.12 var(--hand);letter-spacing:0;filter:drop-shadow(0 8px 8px #0008)}
 .rule::after,.answer::after{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(#0000 0 5px,#c9ac7a1f 5px 6px),linear-gradient(100deg,#f6ead0,#fffdf6 40%,#ecdcbc);--a:#0000,#000 1deg 89deg,#0000 90deg;-webkit-mask:conic-gradient(from 135deg at top,var(--a)) top/12px 51% repeat-x,conic-gradient(from -45deg at bottom,var(--a)) bottom/12px 51% repeat-x;mask:conic-gradient(from 135deg at top,var(--a)) top/12px 51% repeat-x,conic-gradient(from -45deg at bottom,var(--a)) bottom/12px 51% repeat-x}
