@@ -14,6 +14,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Spiel „Würfelspiel“ (Tab „Spiele“): an einem Handy ohne Server oder jeder am eigenen Handy über die Datenbank (`update-wuerfel.sql`, auch in `schema.sql`). Beide Modi zeigen denselben Tisch (`wShow()` in `app.js`). Zählt nicht für Rangliste und Meilensteine.
 - Spiel „Bieramide“ (Tab „Spiele“): jeder am eigenen Handy, Ablauf in der Datenbank (`update-bieramide.sql`, auch in `schema.sql`). Die Reihen stehen doppelt: `PYROW` in `app.js` und `pyra_row` in der Datenbank. Zählt nicht für Rangliste und Meilensteine.
 - Spiel „Flipper“ (Tab „Spiele“): allein am eigenen Handy, `flipper.js` und `flipper.css`. Die Datenbank merkt sich nur den höchsten Score jeder Person (`update-flipper.sql`, auch in `schema.sql`). Zählt nicht für Rangliste und Meilensteine.
+- Spiel „Glücksrad“ (Tab „Spiele“): an einem Handy ohne Server, `rad.js`, Aussehen in `plus.css`, Bilder `rad-*.webp`. Zählt nicht für Rangliste und Meilensteine
 - Spiele-Rangliste (Tab „Rangliste“, Umschalter „Spiele“): Siege und Titel zählt die Datenbank mit Triggern (`update-siege.sql`, auch in `schema.sql`), Partien an einem Handy meldet die App nach dem Auflösen
 - Admin eines Spiels (jeder am eigenen Handy): wer als Erstes in der Lobby ist, danach der Nächste. Nur er startet und macht weiter, ab 3 Minuten Stillstand dürfen andere aushelfen (`AWAY` in `app.js`). Die Datenbank lässt das Aushelfen schon früher zu, die Grenze setzt die App. Tom kann jedes Spiel beenden.
 - Meilensteine und Abzeichen (Profil): Stufen und Zeichnungen in `abzeichen.js`, gezählt in der Datenbank (`update-meilensteine.sql`, auch in `schema.sql`)
@@ -29,6 +30,8 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - Punkte eines einzelnen Fotos: Tom ändert sie von 0 bis 999.999.999 (`deckel_entry`, `update-punkte.sql`, auch in `schema.sql`), Sorten bleiben bei 0 bis 99. Lange Zahlen macht `lang()` in `app.js` kleiner.
 - Getränkeliste: feste Sorten in `KINDS` (`app.js`) und `default_points()`, Namen und eigene Sorten je Runde in `groups.extra`. Tom benennt um und entfernt (`update-getraenke.sql`, auch in `schema.sql`). „Mische“ heißt intern `longdrink`.
 - Abfragen: Alle 5 Sekunden holt `sync()` in `app.js` alles mit einer Anfrage (`deckel_poll` in `update-tempo.sql`, auch in `schema.sql`), nur ein offenes Spiel fragt zusätzlich selbst. Ein neues Spiel gehört in `deckel_poll`, `abruf()` und `verteilen()`. Fehlt `deckel_poll`, fragt die App einzeln. Schnelle Zeitgeber mit `beiOffen()` anlegen, dann ruhen sie bei geschlossenem Fenster.
+- `plus.js` und `plus.css`: Rückblick am Morgen danach, Filter der Fotowand, Statistik (`deckel_stats` in `update-statistik.sql`, auch in `schema.sql`), Schnellwahl, Wasser-Hinweis und Einführung
+- `qr.js`: malt den QR-Code zum Einladen, ohne fremde Bibliothek
 - `toene.js`: Geräusche der Spiele, auf dem Handy erzeugt (Web Audio), ohne Dateien. Ausschalten mit dem Lautsprecher im Spiel
 - `hintergrund-*.webp`: Hintergründe je nach Uhrzeit (Tag 6 bis 18, Abend 18 bis 22, Nacht 22 bis 6 Uhr)
 - `pferde-*.webp`: gerenderte Bilder fürs Pferderennen (Pferde, 8 Galoppbilder je Pferd, Rennbahn, Kranz, Chips). `pferde-bahn.webp` und die Maße `--u` in `spiele.css` gehören zusammen

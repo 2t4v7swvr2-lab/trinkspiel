@@ -4,6 +4,12 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['gluecksrad', '2026-12-29', 'neu', 'Neues Spiel: Glücksrad', 'Erst dreht sich, wen es trifft, dann, was passiert. Alle spielen an einem Handy.', 'plakat-rad.webp'],
+  ['letzte-nacht', '2026-12-29', 'neu', 'So war letzte Nacht', 'Am Morgen danach zeigt dir die Rangliste einen Rückblick mit Sieger, Titeln und dem Foto der Nacht.', 'neu-nacht.webp'],
+  ['deine-statistik', '2026-12-29', 'neu', 'Statistik', 'Im Profil siehst du deine Abende, Wochentage und Uhrzeiten und kannst dich mit anderen vergleichen.', 'neu-statistik.webp'],
+  ['fotofilter', '2026-12-29', 'anders', 'Fotowand mit Filter', 'Die Fotos sind nach Tagen sortiert und lassen sich nach Personen filtern. Große Fotos kannst du wischen, doppelt tippen gibt ein 🍻.', 'neu-fotofilter.webp'],
+  ['schnellwahl', '2026-12-29', 'neu', 'Schneller eintragen', 'Deine letzten Getränke stehen beim Eintragen ganz oben. Nach drei Getränken ohne Wasser erinnert dich die App an ein Glas.', 'neu-schnellwahl.webp'],
+  ['aufgeraeumt', '2026-12-29', 'anders', 'Einladen und Einstellungen', 'Oben rechts lädst du Freunde mit einem QR-Code ein. Daneben liegen jetzt alle Einstellungen, auch Promille und Töne.', 'neu-aufgeraeumt.webp'],
   ['tempo', '2026-12-29', 'anders', 'Schneller und sparsamer', 'Die App startet schneller und braucht weniger Akku und Datenvolumen. Am Aussehen ändert sich nichts.'],
   ['netz', '2026-12-29', 'neu', 'Fotos ohne Empfang', 'Ohne Netz merkt sich die App dein Foto und lädt es hoch, sobald sie offen ist und wieder Empfang hat. Es zählt zu der Zeit, zu der du es eingetragen hast.', 'neu-netz.webp'],
   ['korrigieren', '2026-12-29', 'neu', 'Fehler selbst korrigieren', 'Falsche Sorte erwischt? Tippe dein letztes Foto an. 10 Minuten lang kannst du es löschen oder die Sorte ändern, ohne Tom zu fragen.', 'neu-korrigieren.webp'],

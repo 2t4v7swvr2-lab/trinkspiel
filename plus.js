@@ -1,5 +1,5 @@
 'use strict';
-// Heute-Leiste, Bildergeschichten, Rückblick auf die letzte Nacht, Filter der Fotowand, Statistik, Schnellwahl und Einführung.
+// Rückblick auf die letzte Nacht, Filter der Fotowand, Statistik, Schnellwahl und Einführung.
 // Rechnet alles aus dem Stand der Runde (die letzten 200 Einträge), nur die Statistik fragt den Server (update-statistik.sql).
 // app.js reicht über PLUS.start(...) herein, was gebraucht wird. Eigene Datei wie team.js.
 const PLUS = (() => {
@@ -12,17 +12,6 @@ const PLUS = (() => {
   const PFEIL = '<i aria-hidden="true">›</i>', beliebt = d => Object.keys(d.react).length * 2 + (d.comments || 0);
   const bild = (d, cls = '') => A.expired(d) ? `<span class="photo faded ${cls}">${A.icon(d.kind)}</span>` : `<img class="photo ${cls}" data-id="${A.esc(d.id)}" alt="Foto von ${A.esc(person(d.player)?.name)}" ${A.pics[d.id] ? `src="${A.pics[d.id]}"` : ''}>`;
   const laden = () => A.sheet.querySelectorAll('img[data-id]').forEach(i => { if (A.pics[i.dataset.id]) i.src = A.pics[i.dataset.id]; else A.photo(i); });
-
-  // ---------- Heute-Leiste ----------
-  // Wer heute schon etwas eingetragen hat, der Neueste zuerst. Ein bunter Ring heißt: noch nicht angesehen.
-  const gesehen = () => A.memo('deckel-gesehen') || {};
-  function leiste() {
-    const l = vonTag(heute()), letzte = {}; for (const d of l) letzte[d.player] = d;
-    const me = S().me, leute = Object.values(letzte).sort((a, b) => b.at < a.at ? -1 : 1), g = gesehen();
-    if (!leute.length) return '';
-    const vor = t => { const m = Math.floor((Date.now() - new Date(t)) / 6e4); return m < 1 ? 'gerade' : m < 60 ? `${m} Min` : zeit(t); };
-    return `<div class="heute" data-rolle="heute" role="group" aria-label="Heute unterwegs">${letzte[me] ? '' : `<button data-do="shoot"><span class="um leer">${A.disc(person(me))}<em>+</em></span><b>Du</b><small>noch nichts</small></button>`}${leute.map(d => `<button data-do="story" data-v="${A.esc(d.player)}" aria-label="Fotos von heute: ${A.esc(person(d.player).name)}"><span class="um ${g[d.player] === d.id ? '' : 'neu'}">${A.disc(person(d.player))}<em>${A.icon(d.kind)}</em></span><b>${d.player === me ? 'Du' : A.esc(person(d.player).name)}</b><small>${vor(d.at)}</small></button>`).join('')}</div>`;
-  }
 
   // ---------- Unter dem Podium: Abstand und Wasser ----------
   function abstand() {
@@ -39,7 +28,7 @@ const PLUS = (() => {
   }
   const plusHeute = id => { const n = vonTag(heute()).reduce((a, d) => a + (d.player === id ? d.points : 0), 0); return n ? ` <span class="auf">heute +${A.zahl(n)}</span>` : ''; };
 
-  // ---------- Bildergeschichte ----------
+  // ---------- Seiten im Rückblick ----------
   // Tippen rechts geht weiter, links zurück, halten hält an. Läuft von selbst weiter, außer bei „Bewegung reduzieren“.
   let folien = [], stelle = 0, danach = null;
   function zeige(l, ende) {
@@ -56,11 +45,6 @@ const PLUS = (() => {
     const f = folien[stelle], b = $('.st-buehne', A.sheet); b.innerHTML = f.html; b.className = `st-buehne ${f.cls || ''}`; f.da?.();
     A.sheet.querySelectorAll('.st-balken i').forEach((x, i) => { x.className = i < stelle ? 'voll' : i === stelle ? 'jetzt' : ''; x.style.setProperty('--dauer', `${f.ms || 5000}ms`); });
     laden(); const n = folien[stelle + 1]?.vorab; if (n && !A.pics[n]) { const i = new Image(); i.dataset.id = n; i.hidden = true; b.append(i); A.photo(i); }
-  }
-  function story(id) {
-    const l = vonTag(heute()).filter(d => d.player === id), p = person(id); if (!l.length) return;
-    A.memo('deckel-gesehen', { ...gesehen(), [id]: l.at(-1).id });
-    zeige(l.map((d, i) => ({ vorab: d.id, html: `<div class="st-kopf">${A.disc(p)}<span><b>${A.esc(p.name)}</b><small>${i + 1}. von heute, ${zeit(d.at)} Uhr</small></span></div>${bild(d)}<div class="st-fuss"><h2>${A.esc(d.label || A.kindName(d.kind))}</h2><p>+${A.zahl(d.points)} ${d.points === 1 ? 'Punkt' : 'Punkte'}${beliebt(d) ? `<span>${[...new Set(Object.values(d.react))].join('')} ${Object.keys(d.react).length || ''}</span>` : ''}</p></div><button class="st-knopf" data-do="comments" data-v="${A.esc(d.id)}">Reagieren</button>`, cls: 'bild' })), A.render);
   }
 
   // ---------- Rückblick auf die letzte Nacht ----------
@@ -202,8 +186,8 @@ const PLUS = (() => {
   const stand = {}; document.addEventListener('scroll', e => { const r = e.target.dataset?.rolle; if (r) stand[r] = e.target.scrollLeft; }, true);
   function nach() { hoehen(); document.querySelectorAll('[data-rolle]').forEach(x => { x.scrollLeft = stand[x.dataset.rolle] || 0; }); }
   const DO = {
-    story, nacht: nachtZeigen, nachtfotos: () => { A.sheet.close(); filter = 'alle'; A.zu('fotos'); document.querySelectorAll('.tag-kopf').forEach(k => { if (k.textContent === 'Gestern') scrollTo(0, k.offsetTop - 20); }); },
+    nacht: nachtZeigen, nachtfotos: () => { A.sheet.close(); filter = 'alle'; A.zu('fotos'); document.querySelectorAll('.tag-kopf').forEach(k => { if (k.textContent === 'Gestern') scrollTo(0, k.offsetTop - 20); }); },
     wand: v => { filter = v; A.render(); scrollTo(0, 0); }, gegen: v => { gegen = v; A.render(); },
   };
-  return { start(a) { A = a; A.sheet.addEventListener('close', () => { if (!A.sheet.classList.contains('story')) return; A.sheet.className = ''; A.sheet.innerHTML = ''; danach?.(); }); }, leiste, abstand, wasser, plusHeute, nachtKarte, wand, wisch, zaehler, statistik, statKnopf, schnell, willkommen, nach, DO };
+  return { start(a) { A = a; A.sheet.addEventListener('close', () => { if (!A.sheet.classList.contains('story')) return; A.sheet.className = ''; A.sheet.innerHTML = ''; danach?.(); }); }, abstand, wasser, plusHeute, nachtKarte, wand, wisch, zaehler, statistik, statKnopf, schnell, willkommen, nach, DO };
 })();

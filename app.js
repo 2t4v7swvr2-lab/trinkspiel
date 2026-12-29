@@ -237,9 +237,9 @@ const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<bu
 const rank = (p, ps = S.players) => p.points > 0 ? 1 + ps.filter(q => q.points > p.points).length : '–';
 const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewechselt, neue Zahlen kommen gleich
 function board() {
-  if (boardOf === 'spiele' && !resOff) return PLUS.leiste() + wahl() + TEAM.card() + gameBoard() + TEAM.knopf();
+  if (boardOf === 'spiele' && !resOff) return wahl() + TEAM.card() + gameBoard() + TEAM.knopf();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
-  return PLUS.leiste() + wahl() + TEAM.card() + PLUS.nachtKarte() + weekCard() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return wahl() + TEAM.card() + PLUS.nachtKarte() + weekCard() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (top.length ? PLUS.abstand() : '') + PLUS.wasser() + (rest.length ? reihen(rest, ps, p => (p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`) + (span === 'heute' ? '' : PLUS.plusHeute(p.id)), 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="invite">Freunde einladen</button>' : '') + '</div>' + TEAM.knopf();
 }

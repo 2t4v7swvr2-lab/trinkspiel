@@ -5,21 +5,9 @@
 header{gap:9px}
 header h1{font-size:clamp(25px,8.4vw,34px)}
 
-/* Heute-Leiste: Wer heute dabei ist */
-.heute,.chips{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.heute::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
-.heute{gap:4px;margin:-4px -16px 12px;padding:4px 12px 2px}
-.heute button{flex:none;display:grid;justify-items:center;width:74px;text-shadow:0 1px 2px rgb(var(--tint)),0 0 5px rgb(var(--tint)),0 0 9px rgb(var(--tint)),0 0 14px rgb(var(--tint))}
-.um{position:relative;display:block;padding:4px;border-radius:50%;background:#ffffff4d;-webkit-mask:none}
-.um::before{content:"";position:absolute;inset:2.5px;border-radius:50%;background:rgb(var(--tint))}
-.um.neu{background:conic-gradient(from 210deg,#ffcf5c,#ff7a1a,#ff375f,#ffcf5c)}
-.um .disc{width:56px;height:56px}
-.um kopf-streak{display:none}
-.um em{position:absolute;right:-3px;bottom:-2px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:rgb(var(--tint));font:700 18px/1 var(--font)}
-.um em svg{width:20px;height:20px}
-.um.leer{background:none;box-shadow:inset 0 0 0 2px #ffffff59}.um.leer .disc{opacity:.6}.um.leer em{background:var(--gold);color:#2e1a02}
-.heute b{max-width:100%;margin-top:5px;font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.heute small{font-size:12px;line-height:1.2;color:rgb(255 255 255/.86)}
+/* Reihen zum Wischen */
+.chips{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
 
 /* Getränke/Spiele und Zeitraum in einer Zeile */
 .wahl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-bottom:14px}
@@ -88,16 +76,9 @@ dialog.story.story{width:100%;max-width:none;height:100dvh;max-height:none;margi
 .st-buehne p{font-size:18px;text-shadow:0 1px 6px #000a}
 .st-buehne>*{animation:st-rein .5s cubic-bezier(.2,.9,.25,1) backwards}.st-buehne>*+*{animation-delay:.09s}.st-buehne>*+*+*{animation-delay:.18s}
 @keyframes st-rein{from{opacity:0;transform:translateY(22px)}}
+.story kopf-streak{display:none}
 .st-knopf{position:relative;z-index:3;padding:0 24px;min-height:50px;border-radius:25px;background:#fff;color:#1a1018;font-weight:650}
-.st-buehne.bild{padding:0;gap:0;justify-content:flex-end}
-.bild>.photo{position:absolute;inset:0;width:100%;height:100%;border-radius:0;aspect-ratio:auto;animation:none}
-.bild::after{content:"";position:absolute;inset:0;background:linear-gradient(#000a,#0000 22% 58%,#000c)}
-.st-kopf{position:absolute;z-index:3;left:16px;top:calc(24px + var(--st));display:flex;align-items:center;gap:10px;text-align:left}
-.st-kopf .disc{width:42px;height:42px}.story kopf-streak{display:none}
-.st-kopf b{display:block;line-height:1.2}.st-kopf small{font-size:14px;color:#ffffffd9}
-.st-fuss{z-index:3;width:100%;padding:0 20px;text-align:left}
-.st-fuss p{display:flex;justify-content:space-between;margin-top:4px;font-weight:600}
-.bild .st-knopf{align-self:stretch;margin:16px 20px calc(24px + var(--sb));background:#ffffff33;color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+
 .faecher{position:relative;width:min(74vw,300px);height:min(82vw,335px)}
 .faecher .pol{position:absolute;left:14%;top:4%;width:72%;padding:9px 9px 38px;rotate:3deg;z-index:3}
 .faecher .pol+.pol{rotate:-11deg;translate:-17% 4%;z-index:2}.faecher .pol+.pol+.pol{rotate:14deg;translate:18% 7%;z-index:1}
