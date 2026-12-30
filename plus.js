@@ -38,7 +38,7 @@ const PLUS = (() => {
   function male() {
     const f = folien[stelle], b = $('.st-buehne', A.sheet); b.innerHTML = f.html; b.className = `st-buehne ${f.cls || ''}`; f.da?.();
     A.sheet.querySelectorAll('.st-balken i').forEach((x, i) => { x.className = i < stelle ? 'voll' : i === stelle ? 'jetzt' : ''; x.style.setProperty('--dauer', `${f.ms || 5000}ms`); });
-    laden(); const n = folien[stelle + 1]?.vorab; if (n && !A.pics[n]) { const i = new Image(); i.dataset.id = n; i.hidden = true; b.append(i); A.photo(i); }
+    laden();
   }
 
   // ---------- Rückblick auf die letzte Nacht ----------
@@ -52,7 +52,7 @@ const PLUS = (() => {
   function nachtZeigen() {
     const l = nacht(); if (!l) return; A.memo('deckel-nacht', heute());
     const e = echt(l), wer = [...new Set(l.map(d => d.player))], punkte = wer.map(id => ({ id, n: l.reduce((a, d) => a + (d.player === id ? d.points : 0), 0) })).sort((a, b) => b.n - a.n);
-    const fotos = l.filter(d => !A.expired(d)).sort((a, b) => beliebt(b) - beliebt(a)), best = fotos[0], stunden = zaehl(e, d => new Date(d.at).getHours()), max = stunden[0]?.[1] || 1;
+    const fotos = l.filter(d => !A.expired(d)).sort((a, b) => beliebt(b) - beliebt(a)), stunden = zaehl(e, d => new Date(d.at).getHours()), max = stunden[0]?.[1] || 1;
     const reihe = []; for (let t = new Date(l[0].at).getHours(), bis = new Date(l.at(-1).at).getHours(), i = 0; i < 24; i++, t = (t + 1) % 24) { reihe.push([t, +(stunden.find(x => +x[0] === t)?.[1] || 0)]); if (t === bis) break; }
     const bunt = wer.map(id => [id, new Set(e.filter(d => d.player === id).map(d => d.kind)).size]).sort((a, b) => b[1] - a[1])[0], sorte = zaehl(e, d => d.kind)[0];
     const titel = [['Den Abend eröffnet', l[0].player, `${zeit(l[0].at)} Uhr`], ['Am längsten dabei', l.at(-1).player, `${zeit(l.at(-1).at)} Uhr`], bunt?.[1] > 1 && ['Bunteste Mischung', bunt[0], `${bunt[1]} Sorten`]].filter(Boolean);
@@ -61,7 +61,6 @@ const PLUS = (() => {
       { cls: 'st-titel', html: `<div class="faecher">${fotos.slice(0, 3).map(d => `<span class="pol">${bild(d)}</span>`).join('')}</div><h2>So war letzte Nacht</h2><p>${getraenke(e.length)} von ${wer.length} Leuten, ${zeit(l[0].at)} bis ${zeit(l.at(-1).at)} Uhr</p>` },
       { cls: 'st-zahlen', html: `<h2>Um ${stunden[0]?.[0] || 0} Uhr war am meisten los</h2><div class="saeulen">${reihe.map(([t, n]) => `<span class="${n === max ? 'hoch' : ''}"><em>${n || ''}</em><i data-h="${n / max}"></i><small>${t}</small></span>`).join('')}</div><p>${sorte ? `Am häufigsten im Glas: <b>${A.esc(A.kindName(sorte[0]))}</b>, ${sorte[1]}×` : ''}</p>`, da: hoehen },
       { cls: 'st-sieger', html: `<h2>${sieger.length > 2 ? `${sieger.length} Leute teilen sich den Sieg` : `${sieger.map(p => A.nam(person(p.id))).join(' und ')} ${sieger.length > 1 ? 'haben' : 'hat'} die Nacht gewonnen`}</h2><ol>${punkte.slice(0, 5).map(p => `<li class="${p.n === punkte[0].n ? 'gold' : ''}">${A.disc(person(p.id))}<b>${A.nam(person(p.id))}</b><span class="num">${A.zahl(p.n)}</span></li>`).join('')}</ol>` },
-      best && beliebt(best) && { cls: 'st-foto', vorab: best.id, html: `<h2>Foto der Nacht</h2><div class="pol big">${bild(best)}<i class="fix"></i><span class="cap"><b>${A.nam(person(best.player))}</b><small>${A.esc(best.label || A.kindName(best.kind))}, ${zeit(best.at)} Uhr</small></span></div><p>${Object.values(best.react).join(' ')}</p>` },
       { cls: 'st-titelei', ms: 7000, html: `<h2>Und die Titel gehen an</h2><ul>${titel.map(([t, id, w]) => `<li>${A.disc(person(id))}<span><small>${t}</small><b>${A.nam(person(id))}</b></span><em>${w}</em></li>`).join('')}</ul>` },
       { cls: 'st-du', ms: 9000, html: `${A.icon('bier')}<h2>${ich ? `Du: ${getraenke(meine)}, ${anz(ich.n, 'Punkt', 'Punkte')}` : 'Du warst nicht dabei'}</h2><p>Schlaf dich aus und iss was Ordentliches.</p><button class="st-knopf" data-do="nachtfotos">Alle Fotos der Nacht</button>` },
     ].filter(Boolean), A.render);

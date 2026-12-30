@@ -85,7 +85,6 @@ dialog.story.story{width:100%;max-width:none;height:100dvh;max-height:none;margi
 .st-sieger li.gold:not(.gold+.gold){grid-template-columns:76px minmax(0,1fr) auto;font-size:22px}
 .st-sieger li.gold:not(.gold+.gold) .disc{width:76px;height:76px}.st-sieger li.gold:not(.gold+.gold) .num{font-size:44px}
 .st-titelei small{display:block;font-size:14px;color:var(--dim)}.st-titelei b{font-size:18px}.st-titelei em{font-style:normal;font-weight:600;font-size:15px}
-.st-foto .pol.big{color:#1d1a18;text-align:left;width:min(70vw,40dvh,320px)}.st-foto .cap b,.st-foto .cap small{text-shadow:none}.st-foto>p{font-size:28px}
 .st-du>svg{width:112px;height:112px;filter:drop-shadow(0 8px 20px #0008)}
 
 /* Säulen und Kalender: eine Farbe, die höchste Säule hell */

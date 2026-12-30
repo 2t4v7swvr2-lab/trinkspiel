@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['nacht-ohne-foto', '2026-12-30', 'anders', 'Rückblick ohne Foto der Nacht', 'Der Rückblick am Morgen kürt kein Foto der Nacht mehr. Sieger, Titel und alle Fotos der Nacht sind weiter da.', 'neu-nacht.webp'],
   ['casino-rahmen', '2026-12-30', 'neu', '20 neue Rahmen im Casino', 'Drache, Krake, Schaumkrone, Donut und viele mehr: Im Shop gibt es jetzt 20 neue Rahmen für dein Profilbild. Alle sehen sie, einige bewegen sich sogar.', 'neu-rahmen.webp'],
   ['team-chips', '2026-12-30', 'neu', 'Chips fürs Siegerteam', 'Gewinnt dein Team den Team-Abend, bekommst du deine eigenen Punkte vom Abend zusätzlich als Chips fürs Casino. In der Rangliste behältst du sie trotzdem.', 'neu-team-chips.webp'],
   ['feedback', '2026-12-30', 'neu', 'Anonymes Feedback', 'Im Profil kannst du jetzt schreiben, was dir an Deckel gefällt oder fehlt. Nur Tom liest es und sieht nicht, von wem es kommt.', 'neu-feedback.webp'],
@@ -20,7 +21,7 @@ const NEWS = [
   ['dart', '2026-12-29', 'neu', 'Neues Spiel: Dart', 'Von 501 auf null, geworfen wird mit einem Wisch. Allein, gegen den Bot oder gegen Freunde, auch jeder am eigenen Handy. Doppelaus stellst du selbst ein.', 'plakat-dart.webp'],
   ['dartzaehler', '2026-12-29', 'neu', 'Dartzähler', 'Ihr werft auf eine echte Scheibe und die App rechnet mit, für bis zu 8 Leute. Du findest ihn im neuen Spiel Dart.', 'neu-dartzaehler.webp'],
   ['gluecksrad', '2026-12-29', 'neu', 'Neues Spiel: Glücksrad', 'Erst dreht sich, wen es trifft, dann, was passiert. Alle spielen an einem Handy.', 'plakat-rad.webp'],
-  ['letzte-nacht', '2026-12-29', 'neu', 'So war letzte Nacht', 'Am Morgen danach zeigt dir die Rangliste einen Rückblick mit Sieger, Titeln und dem Foto der Nacht.', 'neu-nacht.webp'],
+  ['letzte-nacht', '2026-12-29', 'neu', 'So war letzte Nacht', 'Am Morgen danach zeigt dir die Rangliste einen Rückblick mit Sieger und Titeln.', 'neu-nacht.webp'],
   ['deine-statistik', '2026-12-29', 'neu', 'Statistik', 'Im Profil siehst du deine Abende, Wochentage und Uhrzeiten und kannst dich mit anderen vergleichen.', 'neu-statistik.webp'],
   ['fotofilter', '2026-12-29', 'anders', 'Fotowand mit Filter', 'Die Fotos sind nach Tagen sortiert und lassen sich nach Personen filtern. Große Fotos kannst du wischen, doppelt tippen gibt ein 🍻.', 'neu-fotofilter.webp'],
   ['schnellwahl', '2026-12-29', 'neu', 'Schneller eintragen', 'Deine letzten Getränke stehen beim Eintragen ganz oben.', 'neu-schnellwahl.webp'],
