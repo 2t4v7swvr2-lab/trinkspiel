@@ -193,8 +193,8 @@ const kopf = (p, which, blank) => {
   const n = streak(p.id)[which];
   return `<kopf-bild class="disc">${pic}${chef(p.id)}${blank ? '' : deko(p.id)}${n ? `<kopf-streak aria-hidden="true">${FLAME}${n}</kopf-streak>` : ''}</kopf-bild>`;
 };
-// Admin-Rahmen mit Blitzen, nur für Tom (deko.css). Ersetzt gekaufte Ringe, Hut und Flammen aus dem Casino bleiben.
-const chef = id => S?.players.find(x => x.id === id)?.admin ? '<kopf-macht aria-hidden="true"><kopf-welle></kopf-welle></kopf-macht><kopf-rahmen class="admin" aria-hidden="true"></kopf-rahmen>' : '';
+// Admin-Rahmen mit Blitzen, nur für Tom (deko.css), von Tom für alle abschaltbar (update-rahmen.sql). Ersetzt gekaufte Ringe, Hut und Flammen aus dem Casino bleiben.
+const chef = id => S?.rahmen !== false && S?.players.find(x => x.id === id)?.admin ? '<kopf-macht aria-hidden="true"><kopf-welle></kopf-welle></kopf-macht><kopf-rahmen class="admin" aria-hidden="true"></kopf-rahmen>' : '';
 // Aus dem Casino (Abschnitt Casino): Hut, Rahmen und Tomate am Bild, goldener oder fremder Name, Titel
 const deko = id => { const t = casLeute(id), g = t?.t || {}; return !t ? '' : `${g.rahmen && (g.rahmen === 'feuer' || !chef(id)) ? `<kopf-rahmen class="${esc(g.rahmen)}" aria-hidden="true"></kopf-rahmen>` : ''}${g.kopf ? `<kopf-hut class="${esc(g.kopf)}" aria-hidden="true"></kopf-hut>` : ''}${t.f > Date.now() ? '<kopf-fleck aria-hidden="true"></kopf-fleck>' : ''}`; };
 const hatEr = (id, k) => casLeute(id)?.t?.[k];
@@ -2509,7 +2509,7 @@ function group() {
   open(`<div class="top"><h2>Einstellungen</h2><button data-do="close">Fertig</button></div>
     <button class="ich" data-do="face">${disc(me)}<span><b>${nam(me)}</b><small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
     <h3>${esc(S.name)}</h3><div class="list">${zeile('leuteliste', 'Mitspieler', S.players.length)}${zeile('sorts', 'Getränke und Punkte', kinds().length)}${runs.slice(1).map((r, i) => zeile('switch', `Wechseln zu „${esc(r.name)}“`, '', i + 1)).join('')}${zeile('other', 'Anderer Runde beitreten')}${S.admin ? zeile('fresh', 'Neue Runde anlegen') : ''}</div>
-    <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
+    <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}${S.admin && 'rahmen' in S ? `<button class="row" data-do="rahmen" role="switch" aria-checked="${S.rahmen}"><span>Admin-Rahmen</span><em class="schalter"></em></button>` : ''}</div>
     <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
     <button class="link" data-do="leave">Von diesem Handy abmelden</button>${S.admin ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : ''}`);
 }
@@ -2572,6 +2572,13 @@ const fotoPunkte = v => { v = v.replace(/[.\s]/g, ''); if (!/^\d{1,9}$/.test(v))
 const DO = {
   ...PLUS.DO, ...FEEDBACK.DO, invite, sorts: () => sorts(), leuteliste: leuteListe, willkommen: PLUS.willkommen, los: losen, leute: v => { leute = +v; render(); }, rad: v => v === 'neu' ? play('setup', null, { horse: true, rad: true }) : RAD.play(v),
   losgeht: v => { sheet.close(); tab = 'spiele'; who = null; const b = document.querySelector(`[data-spiel=${v}] .go`); if (b) setTimeout(() => $(`[data-spiel=${v}] .go`)?.click(), 60); },
+  rahmen: async (v, b) => {
+    if (b.disabled) return; b.disabled = true;
+    const an = !S.rahmen, zeig = x => { S.rahmen = x; b.setAttribute('aria-checked', x); const d = $('.ich .disc', sheet), me = S.players.find(p => p.id === S.me); if (d && me) d.outerHTML = disc(me); render(); };
+    zeig(an);
+    try { await api('rahmen', { p_token: token(), p_an: an }); await sync(true); } catch (e) { zeig(!an); toast(say(e)); }
+    b.disabled = false;
+  },
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
