@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['blackjack-splitten', '2026-12-30', 'anders', 'Blackjack: Splitten und Gleichstand', 'Zwei gleichwertige Startkarten kannst du jetzt auf zwei Stapel mit demselben Einsatz teilen. Bei Gleichstand mit Herrn Maß bekommst du deinen Einsatz zurück.', 'plakat-casino.webp'],
   ['tempo-zwei', '2026-12-30', 'anders', 'Rangliste und Fotowand sind schneller', 'Beide öffnen sich spürbar flotter, auch wenn viele Fotos da sind. Die Fotos brauchen außerdem ein Viertel weniger Platz auf deinem Handy.', 'neu-fotowand.webp'],
   ['gefuehl', '2026-12-30', 'anders', 'Fühlt sich mehr nach App an', 'Fenster gleiten auf und zu und lassen sich herunterziehen. Aus einem Profil wischst du vom linken Rand zurück, wenn Deckel auf deinem Home-Bildschirm liegt.', 'neu-gefuehl.webp'],
   ['casino-wischen', '2026-12-30', 'anders', 'Casino wischt nur noch gerade', 'Der Shop lässt sich nicht mehr zur Seite ziehen und verzieht sich beim Wischen nicht mehr.', 'plakat-casino.webp'],

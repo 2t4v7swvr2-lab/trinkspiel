@@ -80,8 +80,9 @@ const GBK = (() => {
   }
   // ---------- Blackjack ----------
   const punkte = k => { let s = 0, a = 0; for (const c of k) { const w = c % 13; if (w === 12) { a++; s += 11; } else s += Math.min(10, w + 2); } while (s > 21 && a) { s -= 10; a--; } return { s, weich: a > 0, bj: k.length === 2 && s === 21 }; };
-  // Ergebnis einer Hand gegen die Bank: Gewinn in Chips, negativ heißt an die Bank. Gleichstand gehört der Bank, Blackjack zahlt 6 zu 5.
-  const bjzahlt = (k, bank, e) => { const a = punkte(k), b = punkte(bank); return a.s > 21 || b.bj ? -e : a.bj ? Math.max(1, Math.floor(e * 1.2)) : b.s > 21 || a.s > b.s ? e : -e; };
+  // Ergebnis einer Hand gegen die Bank: Gewinn in Chips, negativ heißt an die Bank. Bei Gleichstand kommt der Einsatz zurück, Blackjack zahlt 6 zu 5 (nicht nach dem Splitten).
+  const bjzahlt = (k, bank, e, geteilt) => { const a = punkte(k), b = punkte(bank); return a.s > 21 ? -e : a.bj && !geteilt ? (b.bj ? 0 : Math.max(1, Math.floor(e * 1.2))) : b.bj ? -e : b.s > 21 || a.s > b.s ? e : a.s === b.s ? 0 : -e; };
+  const darfteilen = k => k.length === 2 && punkte([k[0]]).s === punkte([k[1]]).s;
   const bankzieht = k => { const p = punkte(k); return p.s < 17 || (p.s === 17 && p.weich); };
   const darfdoppelt = k => k.length === 2 && [10, 11].includes(punkte(k).s);
 
@@ -129,6 +130,6 @@ const GBK = (() => {
     spitz: ['Streiche', 'streich', 'Spitzname', 300, 'Für jemand anderen', 'Such dir jemanden aus. Die Person heißt 24 Stunden lang überall so, wie du willst.', 864e5],
   };
   const TITEL = ['Highroller', 'Freibierminister', 'Bankräuber', 'Chefin vom Ganzen', 'Chef vom Ganzen', 'Trinkt nur Wasser'];
-  return { WERT, FARBE, zufall, wahl, mischen, stapel, vergleich, blatt, Poker, punkte, bjzahlt, bankzieht, darfdoppelt, KESSEL, ROT, ZAHL, FARB, FELD, rouletteBilanz, SYMBOL, ROLLE, LINIEN, JACKAB, fenster, dreh, slotGewinn, WARE, TITEL, KASTEN };
+  return { WERT, FARBE, zufall, wahl, mischen, stapel, vergleich, blatt, Poker, punkte, bjzahlt, bankzieht, darfdoppelt, darfteilen, KESSEL, ROT, ZAHL, FARB, FELD, rouletteBilanz, SYMBOL, ROLLE, LINIEN, JACKAB, fenster, dreh, slotGewinn, WARE, TITEL, KASTEN };
 })();
 if (typeof module === 'object') module.exports = GBK;

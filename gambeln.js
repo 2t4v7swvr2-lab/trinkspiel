@@ -52,7 +52,7 @@ const GAMBELN = (() => {
     // Wartet auf eine Runde, in der man mitspielt, und liefert ihr erstes Ereignis
     t.neue = async () => { for (;;) { if (t.tot) await new Promise(() => {}); if (!platz() || t.v.phase === 'lobby') throw WEG; if (t.v.runde !== t.runde && !platz().wartet && t.v.log[0]?.t === 'start') { const erst = !t.runde; t.runde = t.v.runde; t.i = 1; t.eile = t.v.log.length > 2 && erst || t.v.log.length > 6; if (welt) welt.tempo = t.eile ? .02 : 1; return t.v.log[0]; } await warte(); } };
     // Chips vor dieser Runde: Was schon gesetzt oder ausgezahlt ist, wird herausgerechnet, damit die Anzeige nichts verrät
-    t.vorher = () => { let n = t.v.chips, e = 0; for (const x of t.v.log) { if (x.id === O.ich && x.t === 'satz') e = x.n ?? Object.values(x.e).reduce((a, b) => a + b, 0); if (x.id === O.ich && x.was === 'doppelt') e *= 2; if (x.g && !Array.isArray(x.g) && O.ich in x.g) return n - x.g[O.ich]; } return n + e; };
+    t.vorher = () => { let n = t.v.chips, e = 0; for (const x of t.v.log) { if (x.id === O.ich && x.t === 'satz') e = x.n ?? Object.values(x.e).reduce((a, b) => a + b, 0); if (x.id === O.ich && (x.was === 'doppelt' || x.was === 'teilen')) e *= 2; if (x.g && !Array.isArray(x.g) && O.ich in x.g) return n - x.g[O.ich]; } return n + e; };
     t.zu = () => { t.tot = true; if (T === t) T = null; };
     return t;
   };
@@ -101,7 +101,7 @@ const GAMBELN = (() => {
     roulette: { n: 'Roulette', bis: 6, wer: '2 bis 6 Leute',
       regeln: ['Alle setzen gegen Herrn Maß, so viel sie wollen und auf so viele Felder, wie sie wollen.', 'Eine Zahl zahlt 35 zu 1, Dutzend und Reihe 2 zu 1, Farbe, gerade und halb 1 zu 1.', 'Es gibt 39 Fächer: 1 bis 36, dazu 0, 00 und den Krug.', 'Bei 0 und 00 gewinnt nur, wer genau darauf gesetzt hat. Beim Krug bekommt Herr Maß alles.'] },
     black: { n: 'Blackjack', bis: 4, wer: 'Ab 1 Person',
-      regeln: ['Du spielst gegen Herrn Maß, allein oder mit bis zu drei anderen am Tisch. Setzen kannst du, so viel du willst.', 'Komm näher an 21 als er, aber nicht darüber. Bilder zählen 10, das Ass 1 oder 11.', 'Bei Gleichstand gewinnt Herr Maß.', 'Ass und Zehnerkarte sind ein Blackjack und zahlen 6 zu 5.', 'Verdoppeln geht nur mit 10 oder 11: doppelter Einsatz und genau eine Karte.', 'Herr Maß zieht bis 16 und auch bei 17 mit einem Ass, das als 11 zählt.'] },
+      regeln: ['Du spielst gegen Herrn Maß, allein oder mit bis zu drei anderen am Tisch. Setzen kannst du, so viel du willst.', 'Komm näher an 21 als er, aber nicht darüber. Bilder zählen 10, das Ass 1 oder 11.', 'Bei Gleichstand bekommst du deinen Einsatz zurück.', 'Ass und Zehnerkarte sind ein Blackjack und zahlen 6 zu 5.', 'Verdoppeln geht nur mit 10 oder 11: doppelter Einsatz und genau eine Karte.', 'Splitten geht mit zwei gleichwertigen Startkarten: Du spielst zwei Stapel nacheinander, der zweite bekommt denselben Einsatz. 21 zahlt dort 1 zu 1.', 'Herr Maß zieht bis 16 und auch bei 17 mit einem Ass, das als 11 zählt.'] },
     slots: { n: 'Slots', bis: 1, wer: 'Nur allein',
       regeln: ['Du spielst allein gegen den Automaten. Tipp so viele Chips zusammen, wie du willst, und zieh.', 'Drei gleiche Bilder auf einer der fünf Linien zahlen: drei quer, zwei schräg.', `Drei Sieben zahlen den 100-fachen Einsatz. Ab ${K.JACKAB} Chips Einsatz gibt es den Jackpot dazu.`, 'Auf Dauer gewinnt der Automat. Er gibt ungefähr 80 von 100 Chips zurück.'] },
   };
@@ -236,14 +236,20 @@ const GAMBELN = (() => {
     const w = await aufstellen('black', st.da); if (!w) return; const V = w.V; w.tempo = t.eile ? .02 : 1; let S = {}; const auf = () => offen ? aufstehen('Dein Einsatz geht an Herrn Maß.', gehen) : gehen();
     for (;;) try {
       if (r !== runde) return; zurueckTun = auf; const da = [HAUS, ...st.da]; setze(t.vorher()); offen = false;
-      for (const s of Object.values(S)) { s.karten.forEach(k => k.weg()); s.satz.weg(); for (const m of [s.e, s.b, s.w]) { w.ohne(m); m.remove(); } } S = {};
-      const sp = da.filter(x => x !== bank), h = Object.fromEntries(da.map(x => [x, { k: [], e: 0 }])), anderen = sp.filter(x => x !== O.ich);
+      for (const s of Object.values(S)) { s.p.flatMap(q => q.karten).forEach(k => k.weg()); s.satz.weg(); for (const m of [s.e, s.b, ...s.p.map(q => q.w)]) { w.ohne(m); m.remove(); } } S = {};
+      const sp = da.filter(x => x !== bank), h = Object.fromEntries(da.map(x => [x, { e: 0 }])), anderen = sp.filter(x => x !== O.ich);
       const orte = { 0: [], 1: [[-1.8, -.35]], 2: [[-1.85, -.35], [1.85, -.35]], 3: [[-1.85, .75], [-1.6, -.95], [1.85, .3]] }[anderen.length];
-      for (const id of da) { const ich = id === O.ich, b = id === bank && !ich, [x, zz] = ich ? [0, 1.75] : b ? [0, -1.5] : orte[anderen.indexOf(id)], gr = ich ? 1.3 : b ? 1.08 : .84; S[id] = { x, z: zz, gr, ich, karten: [], satz: w.haufen(ich ? V(-1.35, .01, 1.55) : V(x * .62, .01, zz + .78), 6), b: marke('<b class="g-betrag"></b>', ich ? -1.35 : x * .62, .05, ich ? 1.98 : zz + 1.12), wo: V(x + (ich ? 1.05 : b ? .95 : .55), .1, ich ? zz + .55 : zz - gr * .48), w: null, e: marke(`<div class="g-sitz ${ich ? 'g_ich' : ''}">${ich ? '' : kopf(id)}<span><b>${ich ? 'Du' : nam(id)}</b>${b ? '<u>Bank</u>' : ''}</span></div>`, ich ? 0 : x * 1.04, .1, ich ? 3.2 : b ? -2.62 : zz + .8) }; S[id].w = w.marke(el('<i class="g-wert"></i>', $('.g-marken')), S[id].wo); }
-      const satz = (id, von) => { const s = S[id]; s.b.textContent = h[id].e ? z(h[id].e) : ''; s.satz.setz(h[id].e, von || V(s.x, .3, s.z + 1)); };
-      const wert = (id, verdeckt) => { const p = K.punkte(verdeckt ? h[id].k.slice(0, 1) : h[id].k), m = S[id].w; m.textContent = !h[id].k.length ? '' : p.s > 21 ? (id === O.ich ? `${p.s} zu viel` : p.s) : p.bj && !verdeckt ? 'Blackjack' : p.s; m.className = 'g-wert' + (p.s > 21 ? ' aus' : p.bj ? ' bj' : ''); };
-      const legen = id => { const s = S[id], n = s.karten.length, a = s.gr * (n > 2 ? .34 : .5); s.wo.x = Math.min(2.35, s.x + (n - 1) / 2 * a + s.gr * .4); s.karten.forEach((k, i) => { const o = V(s.x + (i - (n - 1) / 2) * a, .02 + i * .022, s.z + (i % 2) * .03); k.ziel = o; if (i < n - 1) k.nach(o, { r: k.r, s: s.gr, zu: k.zuge, ms: 200, hoch: 0 }); }); };
-      const nimm = async (id, c, zu) => { h[id].k.push(c); const k = w.karte(); if (c != null) k.zeig(c); k.zuge = true; k.r = [0, (Math.random() - .5) * .06, 0]; S[id].karten.push(k); legen(id); ton('gbkarte'); await Promise.race([k.nach(k.ziel, { r: k.r, s: S[id].gr, zu: true, ms: 400, hoch: .9 }), schlaf(900)]); if (!zu && r === runde) { k.zuge = false; ton('gbflip'); k.auf(300); wert(id); await schlaf(270); } };
+      // Ein Stapel Karten mit eigener Wertanzeige, nach dem Splitten hat ein Platz zwei davon
+      const wohin = q => { const s = S[q.id]; q.wo.z = s.ich ? s.z + q.gr * .42 : s.z - q.gr * .48; };
+      const stapel = (id, x, gr) => { const q = { id, x, gr, k: [], karten: [], wo: V(x + gr * .75, .1, 0) }; q.w = w.marke(el('<i class="g-wert"></i>', $('.g-marken')), q.wo); S[id].p.push(q); wohin(q); return q; };
+      for (const id of da) { const ich = id === O.ich, b = id === bank && !ich, [x, zz] = ich ? [0, 1.75] : b ? [0, -1.5] : orte[anderen.indexOf(id)], gr = ich ? 1.3 : b ? 1.08 : .84; S[id] = { x, z: zz, gr, ich, p: [], satz: w.haufen(ich ? V(-1.35, .01, 1.55) : V(x * .62, .01, zz + .78), 6), b: marke('<b class="g-betrag"></b>', ich ? -1.35 : x * .62, .05, ich ? 1.98 : zz + 1.12), e: marke(`<div class="g-sitz ${ich ? 'g_ich' : ''}">${ich ? '' : kopf(id)}<span><b>${ich ? 'Du' : nam(id)}</b>${b ? '<u>Bank</u>' : ''}</span></div>`, ich ? 0 : x * 1.04, .1, ich ? 3.2 : b ? -2.62 : zz + .8) }; stapel(id, x, gr); }
+      const satz = (id, von) => { const s = S[id]; s.b.textContent = !h[id].e ? '' : s.p.length > 1 ? `2 × ${z(h[id].e / 2)}` : z(h[id].e); s.satz.setz(h[id].e, von || V(s.x, .3, s.z + 1)); };
+      const wert = (q, verdeckt) => { const p = K.punkte(verdeckt ? q.k.slice(0, 1) : q.k), m = q.w, geteilt = S[q.id].p.length > 1, bj = p.bj && !geteilt && !verdeckt; m.textContent = !q.k.length ? '' : p.s > 21 ? (q.id === O.ich && !geteilt ? `${p.s} zu viel` : p.s) : bj ? 'Blackjack' : p.s; m.className = 'g-wert' + (p.s > 21 ? ' aus' : bj ? ' bj' : ''); };
+      const legen = (q, alle, ms = 200) => { const s = S[q.id], n = q.karten.length, a = q.gr * (s.p.length > 1 ? Math.min(.42, .66 / Math.max(1, n - 1)) : n > 2 ? .34 : .5); q.wo.x = Math.min(2.35, q.x + (n - 1) / 2 * a + q.gr * .4); wohin(q); return Promise.all(q.karten.map((k, i) => { const o = V(q.x + (i - (n - 1) / 2) * a, .02 + i * .022, s.z + (i % 2) * .03); k.ziel = o; return i < n - 1 || alle ? k.nach(o, { r: k.r, s: q.gr, zu: k.zuge, ms, hoch: 0 }) : 0; })); };
+      const nimm = async (q, c, zu) => { q.k.push(c); const k = w.karte(); if (c != null) k.zeig(c); k.zuge = true; k.r = [0, (Math.random() - .5) * .06, 0]; q.karten.push(k); legen(q); ton('gbkarte'); await Promise.race([k.nach(k.ziel, { r: k.r, s: q.gr, zu: true, ms: 400, hoch: .9 }), schlaf(900)]); if (!zu && r === runde) { k.zuge = false; ton('gbflip'); k.auf(300); wert(q); await schlaf(270); } };
+      // Splitten: Die zweite Karte wandert auf einen eigenen Stapel, jeder bekommt eine neue dazu
+      const teile = async (id, c) => { const s = S[id], a = s.p[0], [x1, x2, gr] = s.ich ? [-.29, 1.31, .96] : s.x < 0 ? [s.x - .12, s.x + .66, .6] : [s.x - .66, s.x + .12, .6]; const b = stapel(id, x2, gr); a.x = x1; a.gr = gr; b.k = a.k.splice(1); b.karten = a.karten.splice(1); h[id].e *= 2; satz(id); ton('gbchip'); wert(a); wert(b); await Promise.race([Promise.all([legen(a, 1, 380), legen(b, 1, 380)]), schlaf(900)]); if (r !== runde) return; await nimm(a, c[0]); if (r === runde) await nimm(b, c[1]); };
+      const aktiv = (id, i) => S[id].p.forEach((q, j) => q.w.classList.toggle('jetzt', S[id].p.length > 1 && i === j));
       sage('Setz, so viel du willst');
       // Setzen: Die eigenen Chips liegen erst nur hier, mit dem goldenen Knopf gehen sie an den Server
       const setzen = () => {
@@ -256,28 +262,37 @@ const GAMBELN = (() => {
       if (!t.v.log.some(x => x.t === 'satz' && x.id === O.ich) && t.v.phase === 'setzen') setzen(); let e;
       while ((e = await t.naechstes()).t !== 'geben') { if (r !== runde) return; if (e.t === 'satz') { gesetzt.add(e.id); if (h[e.id].e !== e.n || e.id !== O.ich) { h[e.id].e = e.n; ton('gbchip'); satz(e.id); } if (e.id === O.ich) offen = true; } else if (e.t === 'raus') { raus.add(e.id); S[e.id]?.e.classList.add('raus'); } if (gesetzt.has(O.ich)) wartet(); }
       t.knapp = null; fuss.onclick = null; if (r !== runde) return; sage(''); if (!e.h[O.ich] && h[O.ich].e) { h[O.ich].e = 0; satz(O.ich); } if (!e.h[O.ich]) sage('Du setzt diese Runde aus'); fuss.innerHTML = '<p class="g-warten">Karten werden gegeben</p>'; const spielt = sp.filter(id => e.h[id]);
-      for (const id of spielt) await nimm(id, e.h[id][0]); await nimm(bank, e.b); for (const id of spielt) await nimm(id, e.h[id][1]); await nimm(bank, null, 1); if (r !== runde) return;
+      for (const id of spielt) await nimm(S[id].p[0], e.h[id][0]); await nimm(S[bank].p[0], e.b); for (const id of spielt) await nimm(S[id].p[0], e.h[id][1]); const B0 = S[bank].p[0]; await nimm(B0, null, 1); if (r !== runde) return;
       // Steht jemand auf, solange er noch nicht dran war, geht es ohne ihn weiter
       const zug = async id => { for (;;) { const e = await t.naechstes(); if (e.t === 'raus') { raus.add(e.id); S[e.id]?.e.classList.add('raus'); if (e.id !== id) continue; return null; } return e; } };
       for (const id of spielt) {
-        if (K.punkte(h[id].k).bj) { if (id === O.ich) { ruf('Blackjack', 'Zahlt 6 zu 5', 'sieg'); ton('gbgewinn'); } await schlaf(600); continue; }
+        if (K.punkte(S[id].p[0].k).bj) { if (id === O.ich) { ruf('Blackjack', 'Zahlt 6 zu 5', 'sieg'); ton('gbgewinn'); } await schlaf(600); continue; }
         if (raus.has(id)) continue; S[id].e.classList.add('dran'); sage(ist(id, 'bist dran', 'ist dran'));
-        while (K.punkte(h[id].k).s < 21) {
-          const darf2 = K.darfdoppelt(h[id].k) && hat(id) >= h[id].e * 2;
-          const fragen = () => { fuss.innerHTML = `<div class="g-tasten"><button data-t="stehen">Stehen</button>${darf2 ? '<button data-t="doppelt" class="gut">Verdoppeln</button>' : ''}<button data-t="karte" class="gold">Karte</button></div>`; if (!t.eile) navigator.vibrate?.(20); fuss.onclick = async e => { const b = e.target.closest('button'); if (!b?.dataset.t) return; fuss.onclick = null; fuss.querySelectorAll('button').forEach(x => { x.disabled = true; }); const nr = t.nr(); await t.tue('tat', { art: b.dataset.t }, nr); if (r === runde && t.nr() === nr) fragen(); }; };
-          if (id !== O.ich) fuss.innerHTML = `<p class="g-warten">${name(id)} überlegt</p>`; else if (!t.eile) fragen();
-          const e = await zug(id); if (r !== runde) return; fuss.onclick = null; if (!e) break; if (id === O.ich) fuss.innerHTML = '<p class="g-warten"></p>';
-          if (e.was === 'stehen') { ton('gbklopf'); break; } if (e.was === 'doppelt') { h[id].e *= 2; satz(id); ton('gbchip'); } await nimm(id, e.c); if (r !== runde) return; if (e.was === 'doppelt') break;
+        let da = true;
+        for (let i = 0; da && i < S[id].p.length; i++) {
+          const q = S[id].p[i], geteilt = () => S[id].p.length > 1, dran = () => { if (!geteilt()) return; aktiv(id, i); sage(ist(id, `spielst den ${i ? 'rechten' : 'linken'} Stapel`, `spielt den ${i ? 'rechten' : 'linken'} Stapel`)); }; dran();
+          while (K.punkte(q.k).s < 21) {
+            const mehr = !geteilt() && hat(id) >= h[id].e * 2, darf2 = mehr && K.darfdoppelt(q.k), darf3 = mehr && K.darfteilen(q.k);
+            const fragen = () => { fuss.innerHTML = `<div class="g-tasten"><button data-t="stehen">Stehen</button>${darf3 ? '<button data-t="teilen" class="gut">Splitten</button>' : ''}${darf2 ? '<button data-t="doppelt" class="gut">Verdoppeln</button>' : ''}<button data-t="karte" class="gold">Karte</button></div>`; if (!t.eile) navigator.vibrate?.(20); fuss.onclick = async e => { const b = e.target.closest('button'); if (!b?.dataset.t) return; fuss.onclick = null; fuss.querySelectorAll('button').forEach(x => { x.disabled = true; }); const nr = t.nr(); await t.tue('tat', { art: b.dataset.t }, nr); if (r === runde && t.nr() === nr) fragen(); }; };
+            if (id !== O.ich) fuss.innerHTML = `<p class="g-warten">${name(id)} überlegt</p>`; else if (!t.eile) fragen();
+            const e = await zug(id); if (r !== runde) return; fuss.onclick = null; if (!e) { da = false; break; } if (id === O.ich) fuss.innerHTML = '<p class="g-warten"></p>';
+            if (e.was === 'stehen') { ton('gbklopf'); break; } if (e.was === 'teilen') { await teile(id, e.c); if (r !== runde) return; dran(); continue; }
+            if (e.was === 'doppelt') { h[id].e *= 2; satz(id); ton('gbchip'); } await nimm(q, e.c); if (r !== runde) return; if (geteilt()) aktiv(id, i); if (e.was === 'doppelt') break;
+          }
+          if (K.punkte(q.k).s > 21) { q.karten.forEach(k => k.dunkel(1)); if (id === O.ich) { ton('gbaus'); navigator.vibrate?.(80); herr('lacht'); } } await schlaf(300); if (r !== runde) return;
         }
-        const p = K.punkte(h[id].k); if (p.s > 21) { S[id].karten.forEach(k => k.dunkel(1)); if (id === O.ich) { ton('gbaus'); navigator.vibrate?.(80); herr('lacht'); } } S[id].e.classList.remove('dran'); await schlaf(300);
+        aktiv(id, -1); S[id].e.classList.remove('dran');
       }
-      fuss.innerHTML = '<p class="g-warten">Herr Maß deckt auf</p>'; sage('Herr Maß deckt auf'); let en; do { en = await t.naechstes(); if (en.t === 'raus') raus.add(en.id); } while (en.t !== 'ende'); S[bank].e.classList.add('dran'); await schlaf(400); h[bank].k[1] = en.b[1]; S[bank].karten[1].zeig(en.b[1]); S[bank].karten[1].zuge = false; S[bank].karten[1].auf(); ton('gbflip'); wert(bank); await schlaf(800); if (r !== runde) return;
-      for (const c of en.b.slice(2)) { await nimm(bank, c); await schlaf(350); if (r !== runde) return; }
+      fuss.innerHTML = '<p class="g-warten">Herr Maß deckt auf</p>'; sage('Herr Maß deckt auf'); let en; do { en = await t.naechstes(); if (en.t === 'raus') raus.add(en.id); } while (en.t !== 'ende'); S[bank].e.classList.add('dran'); await schlaf(400); B0.k[1] = en.b[1]; B0.karten[1].zeig(en.b[1]); B0.karten[1].zuge = false; B0.karten[1].auf(); ton('gbflip'); wert(B0); await schlaf(800); if (r !== runde) return;
+      for (const c of en.b.slice(2)) { await nimm(B0, c); await schlaf(350); if (r !== runde) return; }
       S[bank].e.classList.remove('dran'); offen = false; let mein = 0; const bort = V(S[bank].x, .2, S[bank].z);
-      for (const id of spielt) { const g = en.g[id], s = S[id]; if (g == null) continue; if (id === O.ich) mein = g; s.e.classList.add(g > 0 ? 'g_sieger' : 'verloren'); s.b.textContent = vor(g); s.b.classList.add(g > 0 ? 'plus' : 'minus'); if (g > 0) s.satz.setz(h[id].e + g, bort); else s.satz.zu(bort); ton('gbchip'); if (id === O.ich) setze(hat(id) + g); await schlaf(260); }
-      const gleich = mein < 0 && K.punkte(h[O.ich].k).s === K.punkte(h[bank].k).s;
-      if (en.g[O.ich] != null) { ruf(mein > 0 ? `Du gewinnst ${z(mein)}` : `Du verlierst ${z(-mein)}`, gleich ? 'Gleichstand gehört Herrn Maß' : `Herr Maß hat ${K.punkte(h[bank].k).s}`, mein > 0 ? 'sieg' : ''); ton(mein > 0 ? 'gbgewinn' : 'gbaus'); herr(mein > 0 ? 'traurig' : 'lacht'); if (mein >= 15) regen(20); }
-      sage(''); st = await pause(fuss, en.g[O.ich] == null ? 'Diese Runde hast du ausgesetzt' : `Diese Runde: <b>${vor(mein)}</b>`, hat(O.ich) > 0);
+      for (const id of spielt) { const g = en.g[id], s = S[id]; if (g == null) continue; if (id === O.ich) mein = g; const je = en.je?.[id] || [g], n = h[id].e / je.length, art = x => x > 0 ? 'plus' : x < 0 ? 'minus' : 'gleich', zurueck = je.reduce((a, x) => a + (x < 0 ? 0 : n + x), 0);
+        if (g) s.e.classList.add(g > 0 ? 'g_sieger' : 'verloren'); s.b.textContent = g ? vor(g) : zurueck > n ? '±0' : 'zurück'; s.b.classList.add(art(g)); if (je.length > 1) je.forEach((x, i) => { const q = s.p[i]; if (q) { if (s.ich) q.w.textContent = `${K.punkte(q.k).s}: ${x ? vor(x) : '±0'}`; q.w.classList.add(art(x)); } }); if (zurueck) s.satz.setz(zurueck, bort); else s.satz.zu(bort); ton('gbchip'); if (id === O.ich) setze(hat(id) + g); await schlaf(260); }
+      if (en.g[O.ich] != null) {
+        const zwei = en.je?.[O.ich], einzeln = x => x ? vor(x) : '±0';
+        ruf(mein > 0 ? `Du gewinnst ${z(mein)}` : mein < 0 ? `Du verlierst ${z(-mein)}` : 'Unentschieden', zwei ? `Links ${einzeln(zwei[0])}, rechts ${einzeln(zwei[1])}` : mein ? `Herr Maß hat ${K.punkte(B0.k).s}` : 'Du bekommst deinen Einsatz zurück', mein > 0 ? 'sieg' : ''); ton(mein > 0 ? 'gbgewinn' : mein ? 'gbaus' : 'gbzahl'); herr(mein > 0 ? 'traurig' : mein ? 'lacht' : 'normal'); if (mein >= 15) regen(20);
+      }
+      sage(''); st = await pause(fuss, en.g[O.ich] == null ? 'Diese Runde hast du ausgesetzt' : `Diese Runde: <b>${mein ? vor(mein) : 'unentschieden'}</b>`, hat(O.ich) > 0);
     } catch (e) { if (r !== runde) return; t.knapp = null; fuss.onclick = null; if (e !== RUNDE) { if (e !== WEG) console.error(e); return vorbei(t.sp); } try { st = await t.neue(); } catch { return vorbei(t.sp); } }
   };
 
