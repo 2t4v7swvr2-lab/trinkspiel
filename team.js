@@ -26,7 +26,7 @@ const TEAM = (() => {
     const old = forT === A.token() ? JSON.stringify(d) : '', was = isOpen();
     d = x; forT = A.token(); at = Date.now(); summe = null;
     if (JSON.stringify(d) === old) return;
-    if (was) { if (view === 'stand' && on()) stand(true); else if (view === 'stand' && over()) ende(); else if (view === 'losen' && on() && mark() !== `${d.id}-${d.draw}`) losen(); }      // neu gemischt, während die alte Auslosung offen ist
+    if (was) { if (view === 'stand' && on()) stand(true); else if (view === 'stand' && over()) ende(); else if (view === 'ende' && over()) ende(true); else if (view === 'losen' && on() && mark() !== `${d.id}-${d.draw}`) losen(); }      // neu gemischt, während die alte Auslosung offen ist
     else A.render();
     if (on()) for (const p of d.players) here.add(p.id);
   }
@@ -119,8 +119,9 @@ const TEAM = (() => {
   // Der Krug des führenden Teams ist voll, der andere im Verhältnis dazu
   const krug = (s, x, top) => `<span class="te-krug l${top ? Math.round(x / top * 20) : 0}" aria-hidden="true"><img alt="" src="picolo-krug-leer.webp"><img class="voll" alt="" src="picolo-krug-voll.webp">${x ? '<img class="schaum" alt="" src="picolo-krug-schaum.webp">' : ''}</span>`;
   const tafel = () => { const { x, top } = lage(); return `<div class="te-tafel t${x.length}">${teams().map(s => `<div class="s${s}">${krug(s, x[s], top)}<span class="te-rund">${klein(s)}<b class="te-zahl ${A.lang(x[s])}">${A.zahl(x[s])}</b></span><b class="te-name">${x.length > 2 ? FARBE[s] : NAME[s]}</b></div>`).join('')}</div>`; };
-  const liste = () => `<div class="te-listen">${teams().map(s => `<ul class="s${s}" aria-label="${NAME[s]}">${teams().length > 2 ? `<li class="te-wem">${NAME[s]}</li>` : ''}${side(s).sort((a, b) => score(b) - score(a)).map(p => `<li>${A.disc(person(p.id))}<span><b>${A.nam(person(p.id))}</b><small>${[p.pts && n(p.pts, 'Punkt', 'Punkte'), p.wins && n(p.wins, 'Sieg', 'Siege')].filter(Boolean).join(', ') || 'Noch nichts'}</small></span><strong class="${A.lang(score(p))}">${A.zahl(score(p))}</strong></li>`).join('')}</ul>`).join('')}</div>`;
-  const regeln = () => `<details class="te-regeln"><summary>So wird gezählt</summary><ul><li>Jedes Getränk zählt mit seinen normalen Punkten fürs Team.</li><li>Jeder Sieg in einem Spiel bringt ${d.win} Punkte extra.</li><li>Gezählt wird ab der Auslosung bis 6 Uhr morgens.</li><li>In der allgemeinen Rangliste bekommt jeder seine Punkte und Siege wie immer.</li><li>Starten und Nachzügler dazulosen darf jeder. Beenden und neu mischen darf, wer gestartet hat, und Tom.</li></ul></details>`;
+  const chips = p => (d.end && d.chips?.[p.id]) || 0;      // Siegerteam: eigene Punkte auch als Chips, rechnet die Datenbank ab
+  const liste = () => `<div class="te-listen">${teams().map(s => `<ul class="s${s}" aria-label="${NAME[s]}">${teams().length > 2 ? `<li class="te-wem">${NAME[s]}</li>` : ''}${side(s).sort((a, b) => score(b) - score(a)).map(p => `<li>${A.disc(person(p.id))}<span><b>${A.nam(person(p.id))}</b><small>${[p.pts && n(p.pts, 'Punkt', 'Punkte'), p.wins && n(p.wins, 'Sieg', 'Siege')].filter(Boolean).join(', ') || 'Noch nichts'}</small>${chips(p) ? `<small class="te-chips"><img alt="" src="gambeln-chip10.webp">+${n(chips(p), 'Chip', 'Chips')}</small>` : ''}</span><strong class="${A.lang(score(p))}">${A.zahl(score(p))}</strong></li>`).join('')}</ul>`).join('')}</div>`;
+  const regeln = () => `<details class="te-regeln"><summary>So wird gezählt</summary><ul><li>Jedes Getränk zählt mit seinen normalen Punkten fürs Team.</li><li>Jeder Sieg in einem Spiel bringt ${d.win} Punkte extra.</li><li>Wer im Siegerteam ist, bekommt seine eigenen Punkte vom Abend zusätzlich als Chips fürs Casino. Bei Gleichstand aller Teams gibt es keine.</li><li>Gezählt wird ab der Auslosung bis 6 Uhr morgens.</li><li>In der allgemeinen Rangliste bekommt jeder seine Punkte und Siege wie immer.</li><li>Starten und Nachzügler dazulosen darf jeder. Beenden und neu mischen darf, wer gestartet hat, und Tom.</li></ul></details>`;
   function stand(keep) {
     if (!on()) return over() ? ende() : wer();
     const { top, wer: vorn } = lage();
@@ -128,15 +129,16 @@ const TEAM = (() => {
       <button class="alt" data-do="team" data-v="spaet">Nachzügler dazulosen</button>${regeln()}<p class="err" id="te-err" role="alert"></p>
       ${lead() ? `${top ? '' : '<button class="te-text" data-do="team" data-v="neu">Neu mischen</button>'}<button class="te-text" data-do="team" data-v="frage">Team-Abend beenden</button>` : ''}`, keep);
   }
-  function ende() {
+  function ende(keep) {
     mark(seen = `${d.id}-ende`);
     const { x, wer: vorn } = lage(), w = vorn.length > 1 ? -1 : vorn[0], best = [...d.players].filter(p => person(p.id)).sort((a, b) => score(b) - score(a))[0];
     show('ende', `<h2>${w < 0 ? (vorn.length < x.length ? `${und(vorn.map(s => FARBE[s]))} teilen sich den Sieg` : 'Unentschieden!') : `${NAME[w]} gewinnt!`}</h2>
       ${w < 0 ? '' : `<div class="te-sieg"><img class="te-kranz" alt="" src="pferde-kranz.webp"><span class="te-rund s${w}">${klein(w)}<b class="te-zahl ${A.lang(x[w])}">${A.zahl(x[w])}</b></span></div>`}
       ${x.length > 2 ? `<ol class="te-plaetze">${[...teams()].sort((a, b) => x[b] - x[a]).map(s => `<li class="s${s}"><i>${1 + x.filter(v => v > x[s]).length}.</i>${klein(s)}<b>${NAME[s]}</b><strong>${A.zahl(x[s])}</strong></li>`).join('')}</ol>` : `<p class="te-gegen"><b>${A.zahl(x[0])}</b> Rot<i>gegen</i>Blau <b>${A.zahl(x[1])}</b></p>`}
+      ${chips({ id: S().me }) ? `<p class="te-best te-lohn"><img alt="" src="gambeln-chip100.webp"><span>Du hast gewonnen und bekommst <b>${n(chips({ id: S().me }), 'Chip', 'Chips')}</b> fürs Casino.</span></p>` : ''}
       ${best && score(best) ? `<p class="te-best">${A.disc(person(best.id))}<span>Am meisten beigetragen hat <b>${A.nam(person(best.id))}</b> mit ${n(score(best), 'Punkt', 'Punkten')}.</span></p>` : ''}
-      ${liste()}<div class="te-fuss"><button class="go" data-do="close">Fertig</button><button class="te-text" data-do="team" data-v="wer">Neuen Team-Abend starten</button></div>`);
-    if (w >= 0 && !A.calm()) { A.confetti(A.sheet); A.ton('flipprost'); }
+      ${liste()}<div class="te-fuss"><button class="go" data-do="close">Fertig</button><button class="te-text" data-do="team" data-v="wer">Neuen Team-Abend starten</button></div>`, keep);
+    if (!keep && w >= 0 && !A.calm()) { A.confetti(A.sheet); A.ton('flipprost'); }
   }
 
   async function play(v, b) {

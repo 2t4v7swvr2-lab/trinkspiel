@@ -86,6 +86,8 @@ div.te-wer{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))
 .te-listen span{display:grid}
 .te-listen b{font-weight:600;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .te-listen small{font-size:13px;line-height:1.25;color:var(--dim)}
+.te-listen small.te-chips{display:flex;align-items:center;gap:5px;margin-top:3px;color:#ffd977;font-weight:600}.te-chips img{width:17px;height:17px}
+.te-lohn img{width:52px;height:52px;flex:none}
 .te-listen strong{font:400 21px/1 Siegerschrift,var(--font);letter-spacing:0}
 .te-listen strong:is(.l7,.l9,.l11,.l14){grid-column:2/-1;font-size:17px}
 .te-regeln{padding:0 18px;border-radius:22px;background:#1c0a05d9}
