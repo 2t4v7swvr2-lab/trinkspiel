@@ -196,7 +196,7 @@ const kopf = (p, which, blank) => {
 // Admin-Rahmen mit Blitzen, nur für Tom (deko.css), von Tom für alle abschaltbar (update-rahmen.sql). Ersetzt gekaufte Ringe, Hut und Flammen aus dem Casino bleiben.
 const chef = id => S?.rahmen !== false && S?.players.find(x => x.id === id)?.admin ? '<kopf-macht aria-hidden="true"><kopf-welle></kopf-welle></kopf-macht><kopf-rahmen class="admin" aria-hidden="true"></kopf-rahmen>' : '';
 // Aus dem Casino (Abschnitt Casino): Hut, Rahmen und Tomate am Bild, goldener oder fremder Name, Titel
-const deko = id => { const t = casLeute(id), g = t?.t || {}; return !t ? '' : `${g.rahmen && (g.rahmen === 'feuer' || !chef(id)) ? `<kopf-rahmen class="${esc(g.rahmen)}" aria-hidden="true"></kopf-rahmen>` : ''}${g.kopf ? `<kopf-hut class="${esc(g.kopf)}" aria-hidden="true"></kopf-hut>` : ''}${t.f > Date.now() ? '<kopf-fleck aria-hidden="true"></kopf-fleck>' : ''}`; };
+const deko = id => { const t = casLeute(id), g = t?.t || {}; return !t ? '' : `${g.rahmen && (g.rahmen === 'feuer' || !chef(id)) ? GBK.ring(g.rahmen) : ''}${g.kopf ? `<kopf-hut class="${esc(g.kopf)}" aria-hidden="true"></kopf-hut>` : ''}${t.f > Date.now() ? '<kopf-fleck aria-hidden="true"></kopf-fleck>' : ''}`; };
 const hatEr = (id, k) => casLeute(id)?.t?.[k];
 const nam = p => hatEr(p?.id, 'goldname') ? `<kopf-name class="goldname">${esc(p.name)}</kopf-name>` : esc(p?.name);
 const titel = id => { const t = hatEr(id, 'titel'); return t ? `<kopf-titel>${esc(t)}</kopf-titel>` : ''; };

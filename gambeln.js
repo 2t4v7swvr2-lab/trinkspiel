@@ -78,7 +78,7 @@ const GAMBELN = (() => {
   const erster = () => { const j = new Date(); return new Date(j.getFullYear(), j.getMonth() + 1, 1).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }); };
 
   // ---------- Bausteine ----------
-  const kopf = (id, k = '', an = null) => { if (id === HAUS) return `<span class="g-kopf haus ${k}"><img src="${B('figur-normal')}" alt=""></span>`; const t = { ...traegt(id), ...an }, f = an?.fleck ?? gilt(L.fleck[id]); return `<span class="g-kopf ${k} ${t.rahmen ? 'r-' + t.rahmen : ''}">${wer(id).disc}${t.rahmen === 'feuer' ? `<img class="fl a" src="${B('feuer1')}" alt=""><img class="fl b" src="${B('feuer2')}" alt="">` : ''}${t.kopf ? `<img class="hut ${t.kopf}" src="${B(t.kopf)}" alt="">` : ''}${f ? `<img class="fleck" src="${B('klecks')}" alt="">` : ''}</span>`; };
+  const kopf = (id, k = '', an = null) => { if (id === HAUS) return `<span class="g-kopf haus ${k}"><img src="${B('figur-normal')}" alt=""></span>`; const t = { ...traegt(id), ...an }, f = an?.fleck ?? gilt(L.fleck[id]); return `<span class="g-kopf ${k} ${t.rahmen ? 'r-' + t.rahmen : ''}">${wer(id).disc}${t.rahmen === 'feuer' ? `<img class="fl a" src="${B('feuer1')}" alt=""><img class="fl b" src="${B('feuer2')}" alt="">` : ['gold', 'neon'].includes(t.rahmen) ? '' : K.ring(t.rahmen)}${t.kopf ? `<img class="hut ${t.kopf}" src="${B(t.kopf)}" alt="">` : ''}${f ? `<img class="fleck" src="${B('klecks')}" alt="">` : ''}</span>`; };
   const muenze = n => B('chip' + [1000, 500, 100, 50, 25, 10, 5, 1].find(s => n >= s));
   const lage = e => { const a = e.getBoundingClientRect(), b = R.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2]; };
   const flieg = (von, nach, n = 5, s = 10) => {

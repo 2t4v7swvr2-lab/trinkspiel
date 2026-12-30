@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['casino-rahmen', '2026-12-30', 'neu', '20 neue Rahmen im Casino', 'Drache, Krake, Schaumkrone, Donut und viele mehr: Im Shop gibt es jetzt 20 neue Rahmen für dein Profilbild. Alle sehen sie, einige bewegen sich sogar.', 'neu-rahmen.webp'],
   ['team-chips', '2026-12-30', 'neu', 'Chips fürs Siegerteam', 'Gewinnt dein Team den Team-Abend, bekommst du deine eigenen Punkte vom Abend zusätzlich als Chips fürs Casino. In der Rangliste behältst du sie trotzdem.', 'neu-team-chips.webp'],
   ['feedback', '2026-12-30', 'neu', 'Anonymes Feedback', 'Im Profil kannst du jetzt schreiben, was dir an Deckel gefällt oder fehlt. Nur Tom liest es und sieht nicht, von wem es kommt.', 'neu-feedback.webp'],
   ['blackjack-splitten', '2026-12-30', 'anders', 'Blackjack: Splitten und Gleichstand', 'Zwei gleichwertige Startkarten kannst du jetzt auf zwei Stapel mit demselben Einsatz teilen. Bei Gleichstand mit Herrn Maß bekommst du deinen Einsatz zurück.', 'plakat-casino.webp'],

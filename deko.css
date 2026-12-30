@@ -83,3 +83,49 @@ kopf-rahmen.admin::after{background-image:url(admin-blitz2.webp?v=96);animation-
 #gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::before,#gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::after{display:none}
 .ich .disc:has(kopf-macht){margin:12px 16px 8px 10px}.ich kopf-welle{display:none}.ich kopf-macht::after{inset:-46%}.ich kopf-macht::before{inset:-52%}
 .ich:has(kopf-macht)>span{padding-left:26px}
+
+/* 20 Rahmen aus dem Casino-Shop als Bilder (rahmen-*.webp zeigen 170 % der Bildbreite). Was sich bewegt, liegt als zweites Bild darüber. */
+kopf-rahmen.ra{inset:-35%;border-radius:0}
+kopf-rahmen.ra::before,kopf-rahmen.ra::after{position:absolute;inset:0;background:center/100% no-repeat}
+kopf-rahmen.ra-kronkorken{background-image:url(rahmen-kronkorken.webp?v=101)}
+kopf-rahmen.ra-hopfen{background-image:url(rahmen-hopfen.webp?v=101)}
+kopf-rahmen.ra-brezel{background-image:url(rahmen-brezel.webp?v=101)}
+kopf-rahmen.ra-donut{background-image:url(rahmen-donut.webp?v=101)}
+kopf-rahmen.ra-fass{background-image:url(rahmen-fass.webp?v=101)}
+kopf-rahmen.ra-schaum{background-image:url(rahmen-schaum.webp?v=101)}
+kopf-rahmen.ra-chip{background-image:url(rahmen-chip.webp?v=101)}
+kopf-rahmen.ra-rosen{background-image:url(rahmen-rosen.webp?v=101)}
+kopf-rahmen.ra-lorbeer{background-image:url(rahmen-lorbeer.webp?v=101)}
+kopf-rahmen.ra-disco{background-image:url(rahmen-disco.webp?v=101)}
+kopf-rahmen.ra-lichter{background-image:url(rahmen-lichter.webp?v=101)}
+kopf-rahmen.ra-diamant{background-image:url(rahmen-diamant.webp?v=101)}
+kopf-rahmen.ra-zahnrad::after{content:"";background-image:url(rahmen-zahnrad.webp?v=101)}
+kopf-rahmen.ra-krake{background-image:url(rahmen-krake.webp?v=101)}
+kopf-rahmen.ra-schlange{background-image:url(rahmen-schlange.webp?v=101)}
+kopf-rahmen.ra-eis{background-image:url(rahmen-eis.webp?v=101)}
+kopf-rahmen.ra-fluegel{background-image:url(rahmen-fluegel.webp?v=101)}
+kopf-rahmen.ra-weltall{background-image:url(rahmen-weltall.webp?v=101)}
+kopf-rahmen.ra-lava{background-image:url(rahmen-lava.webp?v=101)}
+kopf-rahmen.ra-drache{background-image:url(rahmen-drache.webp?v=101)}
+kopf-rahmen.ra-zahnrad::before{content:"";background-image:url(rahmen-zahnrad-2.webp?v=101);animation:g-kreis 24s linear infinite}
+kopf-rahmen.ra-weltall::after{content:"";background-image:url(rahmen-weltall-2.webp?v=101);animation:g-kreis 20s linear infinite}
+kopf-rahmen.ra-lichter::after{content:"";background-image:url(rahmen-lichter-2.webp?v=101);animation:ra-blink 1.200s steps(1) infinite}
+kopf-rahmen.ra-lava::after{content:"";background-image:url(rahmen-lava-2.webp?v=101);animation:ra-glut 2.800s ease-in-out infinite}
+kopf-rahmen:is(.ra-diamant,.ra-disco,.ra-eis)::before,kopf-rahmen:is(.ra-diamant,.ra-disco,.ra-eis)::after{content:"";background-image:url(rahmen-funkel.webp?v=101);opacity:0;animation:ra-funkel 2.600s ease-in-out infinite}
+kopf-rahmen:is(.ra-diamant,.ra-disco,.ra-eis)::after{rotate:25deg;animation-delay:-1.300s}
+@keyframes ra-blink{0%{opacity:1}50%{opacity:0}}
+@keyframes ra-glut{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes ra-funkel{0%,55%,100%{opacity:0}22%{opacity:1}}
+/* In kleinen Listen steht alles still */
+@container (max-width:44px){kopf-rahmen.ra::before,kopf-rahmen.ra::after{animation:none}kopf-rahmen:is(.ra-lichter,.ra-lava,.ra-diamant,.ra-disco,.ra-eis)::after{opacity:0}}
+.board li:has(kopf-rahmen.ra){padding-top:16px;padding-bottom:14px}
+.board li:has(kopf-rahmen.ra) .disc{width:44px;height:44px}.board li:has(kopf-rahmen.ra) .wer{padding-left:9px}
+.podium button:has(kopf-rahmen.ra){z-index:2}
+.person:has(kopf-rahmen.ra){margin:44px 4px 32px;gap:38px;padding-left:26px}
+:is(.pers,.abstand,.chips button) .disc:has(kopf-rahmen.ra){margin-right:7px}
+.rampenlicht:has(kopf-rahmen.ra){padding-top:78px;padding-bottom:24px}
+#gb .g-reich .g-kopf:has(>.ra){margin:8px 10px 8px 8px}
+#gb .g-schalter .riese:has(>.ra){margin-top:0}
+#gb :not(.g-buehne)>.g-kopf:has(.admin)>.ra{display:none}
+@media(prefers-reduced-motion:reduce){kopf-rahmen.ra::before,kopf-rahmen.ra::after{animation:none}}
+#gb .g-spiegel .riese:has(>.ra){margin-bottom:26px}

@@ -120,6 +120,26 @@ const GBK = (() => {
     neon: ['Um dein Bild', 'rahmen', 'Neonrahmen', 700, 'Leuchtet und dreht sich', 'Um dein Profilbild läuft ein bunter Neonring, überall in der App.'],
     feuer: ['Um dein Bild', 'rahmen', 'Feuerrahmen', 1200, 'Dein Bild steht in Flammen', 'Um dein Profilbild lodern echte Flammen, überall in der App.'],
     gold: ['Um dein Bild', 'rahmen', 'Goldrahmen', 1500, 'Glänzt um dein Bild', 'Dein Profilbild bekommt einen schweren goldenen Rahmen, überall in der App.'],
+    kronkorken: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Kronkorken', 300, 'Frisch von der Flasche', 'Dein Profilbild sitzt in einem roten Kronkorken mit goldenem Rand.'],
+    hopfen: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Hopfenkranz', 350, 'Frisch gepflückt', 'Um dein Profilbild rankt sich Hopfen mit dicken Dolden.'],
+    brezel: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Brezelrahmen', 400, 'Ofenfrisch mit Salz', 'Um dein Profilbild ist eine Laugenbrezel geflochten, mit grobem Salz.'],
+    donut: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Donut', 450, 'Für den Hunger danach', 'Dein Profilbild schaut durch einen rosa Donut mit bunten Streuseln.'],
+    fass: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Bierfass', 500, 'Aus alter Eiche', 'Dein Profilbild steckt im Deckel eines Eichenfasses mit Eisenreifen.'],
+    schaum: ['Rahmen aus dem Wirtshaus', 'rahmen', 'Schaumkrone', 600, 'Läuft gleich über', 'Um dein Profilbild perlt frisches Bier, und oben quillt der Schaum über.'],
+    chip: ['Rahmen mit Glanz', 'rahmen', 'Casinochip', 550, 'Setz auf dich selbst', 'Dein Profilbild wird zum roten Casinochip mit Herz, Pik, Karo und Kreuz.'],
+    rosen: ['Rahmen mit Glanz', 'rahmen', 'Rosenkranz', 650, 'Für echte Romantiker', 'Um dein Profilbild blühen rote Rosen.'],
+    lorbeer: ['Rahmen mit Glanz', 'rahmen', 'Lorbeerkranz', 750, 'Für Siegertypen', 'Ein goldener Lorbeerkranz mit roter Schleife liegt um dein Profilbild.'],
+    disco: ['Rahmen mit Glanz', 'rahmen', 'Discokugel', 850, 'Glitzert bei jedem Licht', 'Um dein Profilbild funkeln die Spiegel einer Discokugel.'],
+    lichter: ['Rahmen mit Glanz', 'rahmen', 'Lichterrahmen', 950, 'Blinkt wie in Las Vegas', 'Um dein Profilbild blinken Glühbirnen wie an einem Casino in Las Vegas.'],
+    diamant: ['Rahmen mit Glanz', 'rahmen', 'Diamantrahmen', 2500, 'Teurer geht es nicht', 'Dein Profilbild ist rundum mit funkelnden Diamanten besetzt. Mehr Angeben geht nicht.'],
+    zahnrad: ['Wilde Rahmen', 'rahmen', 'Zahnradrahmen', 800, 'Dreht sich um dein Bild', 'Um dein Profilbild dreht sich ein großes Zahnrad aus Messing.'],
+    krake: ['Wilde Rahmen', 'rahmen', 'Krake', 900, 'Lässt nicht mehr los', 'Eine lila Krake hält dein Profilbild mit ihren Armen fest.'],
+    schlange: ['Wilde Rahmen', 'rahmen', 'Schlange', 1000, 'Windet sich um dein Bild', 'Eine grüne Schlange windet sich um dein Profilbild und züngelt.'],
+    eis: ['Wilde Rahmen', 'rahmen', 'Eisrahmen', 1100, 'Eiskalt serviert', 'Um dein Profilbild wachsen glitzernde Eiskristalle, oben liegt Schnee.'],
+    fluegel: ['Wilde Rahmen', 'rahmen', 'Engelsflügel', 1300, 'Dein Bild hebt ab', 'Deinem Profilbild wachsen große weiße Flügel.'],
+    weltall: ['Wilde Rahmen', 'rahmen', 'Weltall', 1400, 'Planeten kreisen um dich', 'Um dein Profilbild leuchtet das Weltall, und Planeten ziehen ihre Bahn.'],
+    lava: ['Wilde Rahmen', 'rahmen', 'Lavarahmen', 1600, 'Glüht und pulsiert', 'Um dein Profilbild bricht glühende Lava durch den schwarzen Fels.'],
+    drache: ['Wilde Rahmen', 'rahmen', 'Drachenrahmen', 2000, 'Bewacht dein Bild', 'Ein roter Drache legt sich um dein Profilbild und breitet die Flügel aus.'],
     goldname: ['Dein Name', 'an', 'Goldener Name', 800, 'Dein Name schimmert', 'Dein Name steht überall in schimmerndem Gold.'],
     titel: ['Dein Name', 'titel', 'Eigener Titel', 1000, 'Steht unter deinem Namen', 'Such dir einen Titel aus oder schreib selbst einen. Er steht in der Rangliste unter deinem Namen, und du kannst ihn jederzeit ändern.'],
     konfetti: ['Dein Auftritt', 'an', 'Konfettikanone', 550, 'Knallt bei deinen Fotos', 'Immer wenn du ein Getränk hochlädst, regnet es bei allen Konfetti.'],
@@ -129,7 +149,9 @@ const GBK = (() => {
     licht: ['Streiche', 'streich', 'Rampenlicht', 250, 'Eine Stunde nur du', 'Eine Stunde lang steht dein Bild groß im Scheinwerfer, ganz oben auf der Startseite und im Casino.', 36e5],
     spitz: ['Streiche', 'streich', 'Spitzname', 300, 'Für jemand anderen', 'Such dir jemanden aus. Die Person heißt 24 Stunden lang überall so, wie du willst.', 864e5],
   };
+  // Ring ums Profilbild (deko.css). Gold, Neon und Feuer sind gezeichnet, alle anderen sind Bilder rahmen-<name>.webp.
+  const ring = r => WARE[r]?.[1] !== 'rahmen' ? '' : `<kopf-rahmen class="${['gold', 'neon', 'feuer'].includes(r) ? r : `ra ra-${r}`}" aria-hidden="true"></kopf-rahmen>`;
   const TITEL = ['Highroller', 'Freibierminister', 'Bankräuber', 'Chefin vom Ganzen', 'Chef vom Ganzen', 'Trinkt nur Wasser'];
-  return { WERT, FARBE, zufall, wahl, mischen, stapel, vergleich, blatt, Poker, punkte, bjzahlt, bankzieht, darfdoppelt, darfteilen, KESSEL, ROT, ZAHL, FARB, FELD, rouletteBilanz, SYMBOL, ROLLE, LINIEN, JACKAB, fenster, dreh, slotGewinn, WARE, TITEL, KASTEN };
+  return { WERT, FARBE, zufall, wahl, mischen, stapel, vergleich, blatt, Poker, punkte, bjzahlt, bankzieht, darfdoppelt, darfteilen, KESSEL, ROT, ZAHL, FARB, FELD, rouletteBilanz, SYMBOL, ROLLE, LINIEN, JACKAB, fenster, dreh, slotGewinn, WARE, ring, TITEL, KASTEN };
 })();
 if (typeof module === 'object') module.exports = GBK;
