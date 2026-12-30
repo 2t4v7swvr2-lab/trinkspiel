@@ -4046,7 +4046,7 @@ grant execute on function public.deckel_state(text, timestamptz, bigint) to anon
 notify pgrst, 'reload schema';
 select 'Fertig' as ergebnis;
 
--- Team-Abend: Wer im Siegerteam ist, bekommt seine eigenen Punkte des Abends zusaetzlich als Chips fuers Casino.
+-- Team-Abend: Wer im Siegerteam ist oder die meisten Punkte von allen hat, bekommt seine eigenen Punkte des Abends zusaetzlich als Chips fuers Casino.
 -- Die Punkte in der Rangliste bleiben. Kann gefahrlos mehrfach laufen. Braucht update-team.sql, update-casino.sql und pg_cron.
 -- chips: null = noch nicht abgerechnet, sonst {Spieler: Chips}. Abende, die beim ersten Lauf schon vorbei sind, gehen leer aus.
 do $$ begin
@@ -4057,7 +4057,8 @@ do $$ begin
 end $$;
 
 -- Rechnet einen beendeten Team-Abend genau einmal ab. Gleiche Punkte wie in der App: Getraenke plus 3 je Spielsieg.
--- Teilen sich mehrere, aber nicht alle Teams den ersten Platz, bekommen sie alle ihre Chips. Haben alle gleich viel, gibt es keine.
+-- Teilen sich mehrere, aber nicht alle Teams den ersten Platz, bekommen sie alle ihre Chips. Haben alle gleich viel, hat kein Team gewonnen.
+-- Wer die meisten Punkte von allen hat, bekommt seine immer als Chips, auch im Verliererteam und bei Gleichstand (einmal, nie doppelt).
 -- Reihenfolge der Sperren wie im Casino: erst die Casino-Sperre der Runde, dann alles andere.
 create or replace function deckel.team_lohn(p_team uuid) returns void
 language plpgsql set search_path = '' as $$
@@ -4075,7 +4076,7 @@ begin
     from deckel.team_players x where x.team_id = t.id),
   s as (select z.side, coalesce(sum(p.n), 0) n from generate_series(0, t.teams - 1) z (side) left join p on p.side = z.side group by z.side)
   select coalesce(jsonb_object_agg(p.player_id, p.n), '{}') into aus from p join s on s.side = p.side
-    where p.n > 0 and s.n = (select max(n) from s) and exists (select 1 from s x where x.n < s.n);
+    where p.n > 0 and ((s.n = (select max(n) from s) and exists (select 1 from s x where x.n < s.n)) or p.n = (select max(n) from p));
   for wer in select key::uuid id, value::bigint n from jsonb_each_text(aus) loop
     perform deckel.casino_auf(t.group_id, wer.id);
     perform deckel.casino_gib(wer.id, wer.n);
