@@ -52,3 +52,32 @@ kopf-bild{isolation:isolate}
 .podium kopf-titel{max-width:100%;box-sizing:border-box;padding:0 2cqw;font-size:11.500cqw;line-height:13cqw;font-weight:700;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .podium .mine:has(+kopf-titel){margin-bottom:0}
 .podium kopf-titel+.num{margin-top:0;font-size:21cqw}.podium .r1 kopf-titel+.num{font-size:34cqw;margin-top:1cqw}
+
+/* Admin-Rahmen, nur für Tom: goldener Ring mit Krone (admin-rahmen.webp zeigt 170 % der Bildbreite), dahinter Schein, Strahlen und Druckwellen, davor Blitze.
+   Es bewegen sich nur Deckkraft, Größe und Drehung, das schont den Akku. */
+kopf-macht,kopf-welle{position:absolute;inset:0;z-index:-1;display:block;pointer-events:none}
+kopf-macht::before,kopf-macht::after,kopf-welle::before,kopf-welle::after{content:"";position:absolute;border-radius:50%}
+kopf-macht::after{inset:-62%;background:radial-gradient(closest-side,#7fd0ff 40%,#2f86ffb8 56%,#1f55ff52 74%,#1f55ff00);animation:a-schein 2.200s ease-in-out infinite}
+kopf-macht::before{inset:-78%;background:repeating-conic-gradient(#8fd6ff00 0 9deg,#a9e0ffb0 13deg,#8fd6ff00 17deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 42%,#0000 96%);mask:radial-gradient(closest-side,#000 42%,#0000 96%);animation:g-kreis 16s linear infinite}
+kopf-welle::before,kopf-welle::after{inset:-10%;box-shadow:0 0 0 2cqw #bfe8ff,0 0 9cqw 3cqw #3d92ff;opacity:0;animation:a-welle 2.800s cubic-bezier(.2,.6,.4,1) infinite}
+kopf-welle::after{animation-delay:1.400s}
+kopf-rahmen.admin{z-index:3;inset:-35%;border-radius:0;background-image:url(admin-rahmen.webp?v=96)}
+.disc:has(kopf-hut) kopf-rahmen.admin,.g-kopf:has(.hut) kopf-rahmen.admin{background-image:url(admin-rahmen-ohne.webp?v=96)}
+kopf-rahmen.admin::before,kopf-rahmen.admin::after{content:"";position:absolute;inset:-8.820%;background:url(admin-blitz1.webp?v=96) center/100% no-repeat;opacity:0;animation:a-blitz 2.600s linear infinite}
+kopf-rahmen.admin::after{background-image:url(admin-blitz2.webp?v=96);animation-delay:1.300s}
+@keyframes a-schein{0%,100%{opacity:.62;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes a-welle{0%{opacity:0;transform:scale(.95)}15%{opacity:.85}100%{opacity:0;transform:scale(1.85)}}
+@keyframes a-blitz{0%{opacity:0;transform:none}3%{opacity:1}7%{opacity:.25}10%{opacity:1}18%{opacity:.8}26%,45%{opacity:0;transform:none}46%{opacity:0;transform:rotate(140deg)}49%{opacity:1}53%{opacity:.3}56%{opacity:.9}70%,100%{opacity:0;transform:rotate(140deg)}}
+:is(.polaroid,.zelle,.front,.side,.spiegel,.reiter) kopf-macht,.g-buehne kopf-macht,.g-buehne kopf-rahmen.admin{display:none}
+/* In kleinen Listen nur Ring und ruhiger Schein */
+@container (max-width:44px){kopf-welle,kopf-macht::before,kopf-rahmen.admin::before,kopf-rahmen.admin::after{display:none}kopf-macht::after{inset:-40%;animation:none}}
+.board li:has(kopf-macht){padding-top:18px}
+.board li:has(kopf-macht) .disc{width:45px;height:45px}.board li:has(kopf-macht) .wer{padding-left:9px}
+.board kopf-welle{display:none}.board kopf-macht::after{inset:-44%}.board kopf-macht::before{inset:-52%}
+.podium button:has(kopf-macht){z-index:2}
+.person:has(kopf-macht){margin:48px 4px 44px;gap:38px;padding-left:26px}
+:is(.pers,.abstand,.chips button) .disc:has(kopf-macht){margin-right:7px}
+.rampenlicht:has(kopf-macht){padding-top:78px}
+@media(prefers-reduced-motion:reduce){kopf-macht::before,kopf-macht::after,kopf-welle::before,kopf-welle::after,kopf-rahmen.admin::before,kopf-rahmen.admin::after{animation:none}kopf-rahmen.admin::before{opacity:.8}}
+/* Am Casinotisch ersetzt der Admin-Rahmen die gekauften Ringe */
+#gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::before,#gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::after{display:none}
