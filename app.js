@@ -193,13 +193,16 @@ const kopf = (p, which, blank) => {
   const n = streak(p.id)[which];
   return `<kopf-bild class="disc">${pic}${chef(p.id)}${blank ? '' : deko(p.id)}${n ? `<kopf-streak aria-hidden="true">${FLAME}${n}</kopf-streak>` : ''}</kopf-bild>`;
 };
-// Admin-Rahmen mit Blitzen, nur für Tom (deko.css), von Tom für alle abschaltbar (update-rahmen.sql). Ersetzt gekaufte Ringe, Hut und Flammen aus dem Casino bleiben.
-const chef = id => S?.rahmen !== false && S?.players.find(x => x.id === id)?.admin ? '<kopf-macht aria-hidden="true"><kopf-welle></kopf-welle></kopf-macht><kopf-rahmen class="admin" aria-hidden="true"></kopf-rahmen>' : '';
+// Admin-Look, nur für Tom (deko.css): Rahmen mit Blitzen, roter Name, Titel ADMIN. Tom schaltet jedes Teil für alle Handys (update-adminlook.sql).
+// Der Rahmen ersetzt gekaufte Rahmen, Hut und Flammen aus dem Casino bleiben. Roter Name und ADMIN ersetzen goldenen Namen und gekauften Titel.
+const LOOK = [['rahmen', 'Rahmen'], ['rotname', 'Roter Name'], ['admintitel', 'Titel ADMIN']];
+const look = (id, k) => !!S && S[k] !== false && !!S.players.find(x => x.id === id)?.admin;
+const chef = id => look(id, 'rahmen') ? `<kopf-macht aria-hidden="true"><kopf-kreis></kopf-kreis><kopf-welle></kopf-welle></kopf-macht><kopf-rahmen class="admin" aria-hidden="true"></kopf-rahmen><kopf-funken aria-hidden="true">${'<kopf-funke></kopf-funke>'.repeat(9)}</kopf-funken>` : '';
 // Aus dem Casino (Abschnitt Casino): Hut, Rahmen und Tomate am Bild, goldener oder fremder Name, Titel
 const deko = id => { const t = casLeute(id), g = t?.t || {}; return !t ? '' : `${g.rahmen && (g.rahmen === 'feuer' || !chef(id)) ? GBK.ring(g.rahmen) : ''}${g.kopf ? `<kopf-hut class="${esc(g.kopf)}" aria-hidden="true"></kopf-hut>` : ''}${t.f > Date.now() ? '<kopf-fleck aria-hidden="true"></kopf-fleck>' : ''}`; };
 const hatEr = (id, k) => casLeute(id)?.t?.[k];
-const nam = p => hatEr(p?.id, 'goldname') ? `<kopf-name class="goldname">${esc(p.name)}</kopf-name>` : esc(p?.name);
-const titel = id => { const t = hatEr(id, 'titel'); return t ? `<kopf-titel>${esc(t)}</kopf-titel>` : ''; };
+const nam = p => look(p?.id, 'rotname') ? `<kopf-name class="adminname">${esc(p.name)}</kopf-name>` : hatEr(p?.id, 'goldname') ? `<kopf-name class="goldname">${esc(p.name)}</kopf-name>` : esc(p?.name);
+const titel = id => { if (look(id, 'admintitel')) return '<kopf-titel class="admin">ADMIN</kopf-titel>'; const t = hatEr(id, 'titel'); return t ? `<kopf-titel>${esc(t)}</kopf-titel>` : ''; };
 const echt = p => p.echt || p.name;       // der eigene Name, auch wenn gerade ein gekaufter Spitzname gilt
 const disc = p => kopf(p, 'now');         // überall die laufende Streak, nur im Profil die beste
 function ring(c, middle, label) {
@@ -2215,7 +2218,7 @@ function casNamen() {                    // Spitznamen gelten überall, der echt
   if (S) for (const p of S.players) { p.echt ??= p.name; const t = casLeute(p.id); p.name = t?.s && t.sr > Date.now() ? t.s : p.echt; }
 }
 const casRoh = () => { const r = b => Math.max(0, Math.round((b - Date.now()) / 1000)), l = {}; for (const [id, p] of Object.entries(cas.leute)) { l[id] = { ...cas.roh.leute[id] }; if (p.f) l[id].f = r(p.f); if (p.sr) { l[id].sr = r(p.sr); if (!l[id].sr) delete l[id].s; } } return { ...cas.roh, leute: l, licht: cas.licht && cas.licht.bis > Date.now() ? { id: cas.licht.id, rest: r(cas.licht.bis) } : null }; };
-const casWer = () => S.players.map(p => ({ id: p.id, name: echt(p), disc: kopf(p, 'now', true) }));
+const casWer = () => S.players.map(p => ({ id: p.id, name: echt(p), disc: kopf(p, 'now', true), rot: look(p.id, 'rotname'), titel: look(p.id, 'admintitel') && 'ADMIN' }));
 function casTake(x) {
   const t = token();
   if (x?.leute && !(cas && casFor === t && x.v < cas.v)) {
@@ -2504,12 +2507,14 @@ function invite() {
 }
 // Einstellungen: eine Seite zum Überblick, dahinter Getränke und Mitspieler
 const zeile = (act, titel, wert = '', v = '') => `<button class="row" data-do="${act}" data-v="${v}"><span>${titel}</span><em>${wert}<i aria-hidden="true">›</i></em></button>`;
+const lookAn = k => k === 'alles' ? LOOK.some(([x]) => S[x]) : S[k];      // „Alles“ ist an, solange noch etwas an ist
 function group() {
   const me = S.players.find(p => p.id === S.me);
   open(`<div class="top"><h2>Einstellungen</h2><button data-do="close">Fertig</button></div>
-    <button class="ich" data-do="face">${disc(me)}<span><b>${nam(me)}</b><small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
+    <button class="ich" data-do="face">${disc(me)}<span><b>${nam(me)}</b>${titel(me.id)}<small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
     <h3>${esc(S.name)}</h3><div class="list">${zeile('leuteliste', 'Mitspieler', S.players.length)}${zeile('sorts', 'Getränke und Punkte', kinds().length)}${runs.slice(1).map((r, i) => zeile('switch', `Wechseln zu „${esc(r.name)}“`, '', i + 1)).join('')}${zeile('other', 'Anderer Runde beitreten')}${S.admin ? zeile('fresh', 'Neue Runde anlegen') : ''}</div>
-    <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}${S.admin && 'rahmen' in S ? `<button class="row" data-do="rahmen" role="switch" aria-checked="${S.rahmen}"><span>Admin-Rahmen</span><em class="schalter"></em></button>` : ''}</div>
+    <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
+    ${S.admin && 'rotname' in S ? `<h3>Admin-Look</h3><div class="list">${[['alles', 'Alles'], ...LOOK].map(([k, t]) => `<button class="row" data-do="look" data-v="${k}" role="switch" aria-checked="${lookAn(k)}"><span>${t}</span><em class="schalter"></em></button>`).join('')}</div>` : ''}
     <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
     <button class="link" data-do="leave">Von diesem Handy abmelden</button>${S.admin ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : ''}`);
 }
@@ -2554,6 +2559,7 @@ function form(title, text, label, attrs, yes, run) {
 const speaker = on => line(`<path d="M5 11v6h4l6 5V6l-6 5z"/>${on ? '<path d="M19 10.500c1.800 2 1.800 5 0 7M22 7.500c3.600 3.700 3.600 9.300 0 13"/>' : '<path d="M19 11l6 6M25 11l-6 6"/>'}`);
 function open(html, cls = '', scene = '') { onHome = false; if (cls.startsWith('game')) html = `<button class="ton" data-do="ton" aria-label="Töne ${TON.on ? 'ausschalten' : 'einschalten'}">${speaker(TON.on)}</button>${html}`; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
+let lookBusy = false;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
 const wait = {}, want = {};              // noch nicht gespeicherte Punkte je Sorte
@@ -2572,12 +2578,15 @@ const fotoPunkte = v => { v = v.replace(/[.\s]/g, ''); if (!/^\d{1,9}$/.test(v))
 const DO = {
   ...PLUS.DO, ...FEEDBACK.DO, invite, sorts: () => sorts(), leuteliste: leuteListe, willkommen: PLUS.willkommen, los: losen, leute: v => { leute = +v; render(); }, rad: v => v === 'neu' ? play('setup', null, { horse: true, rad: true }) : RAD.play(v),
   losgeht: v => { sheet.close(); tab = 'spiele'; who = null; const b = document.querySelector(`[data-spiel=${v}] .go`); if (b) setTimeout(() => $(`[data-spiel=${v}] .go`)?.click(), 60); },
-  rahmen: async (v, b) => {
-    if (b.disabled) return; b.disabled = true;
-    const an = !S.rahmen, zeig = x => { S.rahmen = x; b.setAttribute('aria-checked', x); const d = $('.ich .disc', sheet), me = S.players.find(p => p.id === S.me); if (d && me) d.outerHTML = disc(me); render(); };
-    zeig(an);
-    try { await api('rahmen', { p_token: token(), p_an: an }); await sync(true); } catch (e) { zeig(!an); toast(say(e)); }
-    b.disabled = false;
+  look: async v => {
+    if (lookBusy) return; lookBusy = true;
+    const alt = LOOK.map(([k]) => [k, S[k]]), an = !lookAn(v);
+    const zeig = neu => { for (const [k, x] of neu) S[k] = x; const me = S.players.find(p => p.id === S.me), i = $('.ich', sheet);
+      for (const b of sheet.querySelectorAll('[data-do=look]')) b.setAttribute('aria-checked', lookAn(b.dataset.v));
+      if (i && me) { $('.disc', i).outerHTML = disc(me); $('b', i).innerHTML = nam(me); $('kopf-titel', i)?.remove(); $('b', i).insertAdjacentHTML('afterend', titel(me.id)); } render(); };
+    zeig(alt.map(([k, x]) => [k, v === k || v === 'alles' ? an : x]));
+    try { await api('adminlook', { p_token: token(), p_was: v, p_an: an }); await sync(true); } catch (e) { zeig(alt); toast(say(e)); }
+    lookBusy = false;
   },
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); } },

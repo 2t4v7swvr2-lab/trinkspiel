@@ -11,7 +11,9 @@ const GAMBELN = (() => {
   const $ = s => R?.querySelector(s), $$ = s => [...(R?.querySelectorAll(s) || [])];
   const wer = id => O.leute.find(x => x.id === id) || { id, name: 'Jemand', disc: '<span class="disc"></span>' }, gilt = x => x && x.bis > Date.now();
   const name = id => id === O.ich ? 'Du' : id === HAUS ? 'Herr Maß' : esc(gilt(L.spitz[id]) ? L.spitz[id].n : wer(id).name), traegt = id => L.traegt[id] || {};
-  const nam = id => traegt(id).goldname ? `<span class="goldname">${name(id)}</span>` : name(id);
+  let probt = false;      // Anprobe im Shop zeigt die Ware, nicht den Admin-Look
+  const amt = id => !probt && wer(id)?.titel || traegt(id).titel;
+  const nam = id => !probt && wer(id)?.rot ? `<span class="adminname">${name(id)}</span>` : traegt(id).goldname ? `<span class="goldname">${name(id)}</span>` : name(id);
   const ist = (id, du, sonst) => id === O.ich ? 'Du ' + du : `${name(id)} ${sonst}`;
   const schlaf = ms => { const r = runde; return new Promise(ok => setTimeout(() => r === runde && ok(), ms * (T?.eile ? .02 : 1))); };   // endet nie, wenn man den Tisch verlässt
   const chips = n => `${z(n)} ${Math.abs(n) === 1 ? 'Chip' : 'Chips'}`, vor = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + z(Math.abs(n));
@@ -107,7 +109,7 @@ const GAMBELN = (() => {
   };
   const fort = () => Math.min(100, hat(O.ich) / K.KASTEN * 100);
   const setzbreite = () => $$('[data-p]').forEach(u => { u.style.width = u.dataset.p + '%'; });
-  const zeile = (id, platz) => `<div class="${id === O.ich ? 'g_ich' : ''}"><i>${platz}</i>${kopf(id)}<span class="wen">${nam(id)}${traegt(id).titel ? `<small>${esc(traegt(id).titel)}</small>` : ''}</span><b>${z(punkte(id))}</b></div>`;
+  const zeile = (id, platz) => `<div class="${id === O.ich ? 'g_ich' : ''}"><i>${platz}</i>${kopf(id)}<span class="wen">${nam(id)}${amt(id) ? `<small>${esc(amt(id))}</small>` : ''}</span><b>${z(punkte(id))}</b></div>`;
   const punkte = id => L.chips[id] ?? 100;                      // mit den Chips, die gerade auf dem Pokertisch liegen
   const rampe = id => `<section class="g-rampe"><i></i>${kopf(id, 'riese')}<b>${nam(id)}</b><span>steht im Rampenlicht</span></section>`;
   const foyer = () => {
@@ -382,7 +384,7 @@ const GAMBELN = (() => {
   // Papierschnipsel wie aus der Konfettikanone
   const konfetti = (n = 90) => { if (ruhig || !R) return; ton('gbgewinn'); const h = R.clientHeight, b = R.clientWidth, f = ['#f0c469', '#d4182f', '#2f7bff', '#1fb36a', '#fbf1dc', '#a53df0', '#ff8a1e']; for (let i = 0; i < n; i++) { const e = el('<i class="g-papier"></i>', R), li = i % 2, x = li ? -10 : b + 10, zx = Math.random() * b, zy = h * (.05 + Math.random() * .5); e.style.background = K.wahl(f); e.style.width = 6 + Math.random() * 7 + 'px'; e.animate([{ transform: `translate(${x}px,${h * .8}px) rotate(0)`, easing: 'cubic-bezier(.1,.8,.4,1)' }, { transform: `translate(${zx}px,${zy}px) rotate3d(1,.6,.2,${400 + Math.random() * 500}deg)`, offset: .3, easing: 'cubic-bezier(.4,0,.8,.6)' }, { transform: `translate(${zx + (Math.random() - .5) * 140}px,${h + 30}px) rotate3d(1,.6,.2,${1200 + Math.random() * 1400}deg)` }], { duration: 2600 + Math.random() * 1500, delay: Math.random() * 250, fill: 'both' }).finished.then(() => e.remove()); } };
   // Vor dem Kauf anprobieren: großes Bild und eine Zeile aus der Rangliste, so wie es alle sehen
-  const probe = k => { const t = traegt(O.ich), neu = ['kopf', 'rahmen'].includes(art(k)) ? { [art(k)]: k } : art(k) === 'an' ? { [k]: 1 } : art(k) === 'titel' ? { titel: t.titel || K.TITEL[0] } : {}; const alt = L.traegt[O.ich]; L.traegt[O.ich] = { ...t, ...neu }; const h = `<div class="g-reich eine">${zeile(O.ich, 1)}</div>`; L.traegt[O.ich] = alt; return h; };
+  const probe = k => { const t = traegt(O.ich), neu = ['kopf', 'rahmen'].includes(art(k)) ? { [art(k)]: k } : art(k) === 'an' ? { [k]: 1 } : art(k) === 'titel' ? { titel: t.titel || K.TITEL[0] } : {}; const alt = L.traegt[O.ich]; L.traegt[O.ich] = { ...t, ...neu }; probt = true; const h = `<div class="g-reich eine">${zeile(O.ich, 1)}</div>`; probt = false; L.traegt[O.ich] = alt; return h; };
   const ware = k => {
     const w = W[k], fehlt = preis(k) - hat(O.ich), eigen = L.hab[k], reihe = ['kopf', 'rahmen', 'titel'].includes(art(k)) || k === 'goldname';
     blatt(`<div class="g-buehne">${schau(k)}</div><h2>${w[2]}</h2>${ZIER}<p>${w[5]}</p>${reihe ? `<div class="g-so"><span>So sehen dich alle in der Rangliste</span>${probe(k)}</div>` : ''}${k === 'konfetti' ? '<button class="g-still" data-a="zeigher" data-w="konfetti">Einmal knallen lassen</button>' : ''}
@@ -422,7 +424,7 @@ const GAMBELN = (() => {
   // ---------- Garderobe: an und aus, dazu wie es die anderen sehen ----------
   const garderobe = () => {
     const l = Object.keys(W).filter(k => L.hab[k]), t = traegt(O.ich);
-    seite(`${oben()}<section class="g-spiegel"><i></i>${kopf(O.ich, 'riese')}<b>${nam(O.ich)}</b>${t.titel ? `<small>${esc(t.titel)}</small>` : ''}</section>
+    seite(`${oben()}<section class="g-spiegel"><i></i>${kopf(O.ich, 'riese')}<b>${nam(O.ich)}</b>${amt(O.ich) ? `<small>${esc(amt(O.ich))}</small>` : ''}</section>
       ${L.kasten ? `<button class="g-kiste" data-a="gutschein"><img src="${B('kiste')}" alt=""><span><b>Kasten Bier${L.kasten > 1 ? ` ×${L.kasten}` : ''}</b>Gutschein zeigen</span></button>` : ''}
       ${l.length ? `<div class="g-schalter">${l.map(k => `<button data-a="um" data-w="${k}" aria-pressed="${k === 'titel' ? true : an(k)}"><span class="buehne">${schau(k)}</span><b>${W[k][2]}</b><em>${k === 'titel' ? 'Ändern' : an(k) ? 'An' : 'Aus'}</em></button>`).join('')}</div>` : '<p class="g-leer">Hier hängt noch nichts. Hüte, Rahmen und mehr gibt es im Shop.</p>'}
       ${l.length ? `<section class="g-gruppe"><h3>So sehen dich alle</h3>${ZIER}</section><div class="g-reich eine">${zeile(O.ich, 1)}</div><div class="g-wand">${foto(t.foto)}<span class="g-faecher"><img src="${B(t.karten ? 'goldrueck' : 'rueck')}" alt=""><img src="${B(t.karten ? 'goldrueck' : 'rueck')}" alt=""></span></div>${t.konfetti ? '<div class="g-rand"><button class="g-still" data-a="zeigher" data-w="konfetti">Konfetti testen</button></div>' : ''}` : ''}

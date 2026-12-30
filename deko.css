@@ -53,36 +53,63 @@ kopf-bild{isolation:isolate}
 .podium .mine:has(+kopf-titel){margin-bottom:0}
 .podium kopf-titel+.num{margin-top:0;font-size:21cqw}.podium .r1 kopf-titel+.num{font-size:34cqw;margin-top:1cqw}
 
-/* Admin-Rahmen, nur für Tom: goldener Ring mit Krone (admin-rahmen.webp zeigt 170 % der Bildbreite), dahinter Schein, Strahlen und Druckwellen, davor Blitze.
+/* Admin-Look, nur für Tom. Rahmen in Schwarz und Rot (admin-rot.webp und admin-rot-kreis.webp zeigen 200 % der Bildbreite, die Blitze 220 %):
+   hinten Glutschein, Machtkreis mit Splittern und Druckwellen, vorn der Ring, darüber Blitze und Funken.
    Es bewegen sich nur Deckkraft, Größe und Drehung, das schont den Akku. */
-kopf-macht,kopf-welle{position:absolute;inset:0;z-index:-1;display:block;pointer-events:none}
+kopf-macht,kopf-welle,kopf-kreis,kopf-funken{position:absolute;inset:0;display:block;pointer-events:none}
+kopf-macht{z-index:-1}kopf-funken{z-index:3}
 kopf-macht::before,kopf-macht::after,kopf-welle::before,kopf-welle::after{content:"";position:absolute;border-radius:50%}
-kopf-macht::after{inset:-62%;background:radial-gradient(closest-side,#7fd0ff 40%,#2f86ffb8 56%,#1f55ff52 74%,#1f55ff00);animation:a-schein 2.200s ease-in-out infinite}
-kopf-macht::before{inset:-78%;background:repeating-conic-gradient(#8fd6ff00 0 9deg,#a9e0ffb0 13deg,#8fd6ff00 17deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 42%,#0000 96%);mask:radial-gradient(closest-side,#000 42%,#0000 96%);animation:g-kreis 16s linear infinite}
-kopf-welle::before,kopf-welle::after{inset:-10%;box-shadow:0 0 0 2cqw #bfe8ff,0 0 9cqw 3cqw #3d92ff;opacity:0;animation:a-welle 2.800s cubic-bezier(.2,.6,.4,1) infinite}
-kopf-welle::after{animation-delay:1.400s}
-kopf-rahmen.admin{z-index:3;inset:-35%;border-radius:0;background-image:url(admin-rahmen.webp?v=96)}
-.disc:has(kopf-hut) kopf-rahmen.admin,.g-kopf:has(.hut) kopf-rahmen.admin{background-image:url(admin-rahmen-ohne.webp?v=96)}
-kopf-rahmen.admin::before,kopf-rahmen.admin::after{content:"";position:absolute;inset:-8.820%;background:url(admin-blitz1.webp?v=96) center/100% no-repeat;opacity:0;animation:a-blitz 2.600s linear infinite}
-kopf-rahmen.admin::after{background-image:url(admin-blitz2.webp?v=96);animation-delay:1.300s}
-@keyframes a-schein{0%,100%{opacity:.62;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
-@keyframes a-welle{0%{opacity:0;transform:scale(.95)}15%{opacity:.85}100%{opacity:0;transform:scale(1.85)}}
+kopf-macht::after{inset:-72%;z-index:-1;background:radial-gradient(closest-side,#ff2a1f 38%,#e0000fc4 54%,#8f000c66 74%,#5a000800);animation:a-schein 1.900s ease-in-out infinite}
+kopf-macht::before{inset:-95%;z-index:-1;background:repeating-conic-gradient(#ff1a1a00 0 7deg,#ff4a35e6 11deg,#ff1a1a00 15deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 40%,#0000 96%);mask:radial-gradient(closest-side,#000 40%,#0000 96%);animation:g-kreis 18s linear infinite reverse}
+kopf-kreis{inset:-50%;background:url(admin-rot-kreis.webp?v=103) center/100% no-repeat;animation:g-kreis 14s linear infinite}
+kopf-welle::before,kopf-welle::after{inset:-10%;box-shadow:0 0 0 2cqw #ff5a4a,0 0 10cqw 4cqw #e00010;opacity:0;animation:a-welle 2.400s cubic-bezier(.2,.6,.4,1) infinite}
+kopf-welle::after{animation-delay:1.200s}
+kopf-rahmen.admin{z-index:3;inset:-50%;border-radius:0;background-image:url(admin-rot.webp?v=103)}
+.disc:has(kopf-hut) kopf-rahmen.admin,.g-kopf:has(.hut) kopf-rahmen.admin{background-image:url(admin-rot-ohne.webp?v=103)}
+kopf-rahmen.admin::before,kopf-rahmen.admin::after,kopf-funken::before{content:"";position:absolute;inset:-5%;background:url(admin-rot-blitz1.webp?v=103) center/100% no-repeat;opacity:0;animation:a-blitz 2.100s linear infinite}
+kopf-rahmen.admin::after{background-image:url(admin-rot-blitz2.webp?v=103);animation-delay:.7s}
+kopf-funken::before{inset:-60%;background-image:url(admin-rot-blitz3.webp?v=103);animation-delay:1.400s}
+kopf-funke{position:absolute;left:12%;top:78%;width:3.4cqw;height:3.4cqw;border-radius:50%;background:radial-gradient(circle,#fff0d8 20%,#ff5a26 50%,#ff120000 72%);opacity:0;animation:a-funke 2.200s ease-out infinite}
+kopf-funke:nth-child(2){left:88%;top:70%;animation-delay:.35s;animation-duration:2.600s}
+kopf-funke:nth-child(3){left:-8%;top:52%;animation-delay:.9s}
+kopf-funke:nth-child(4){left:106%;top:46%;animation-delay:1.200s;animation-duration:1.900s}
+kopf-funke:nth-child(5){left:32%;top:102%;animation-delay:.6s;animation-duration:2.800s}
+kopf-funke:nth-child(6){left:70%;top:98%;animation-delay:1.600s}
+kopf-funke:nth-child(7){left:2%;top:24%;animation-delay:1.400s;animation-duration:1.700s}
+kopf-funke:nth-child(8){left:96%;top:18%;animation-delay:.15s;animation-duration:2s}
+kopf-funke:nth-child(9){left:50%;top:108%;animation-delay:1.900s}
+@keyframes a-schein{0%,100%{opacity:.66;transform:scale(.92)}50%{opacity:1;transform:scale(1.07)}}
+@keyframes a-welle{0%{opacity:0;transform:scale(.95)}15%{opacity:.9}100%{opacity:0;transform:scale(2)}}
 @keyframes a-blitz{0%{opacity:0;transform:none}3%{opacity:1}7%{opacity:.25}10%{opacity:1}18%{opacity:.8}26%,45%{opacity:0;transform:none}46%{opacity:0;transform:rotate(140deg)}49%{opacity:1}53%{opacity:.3}56%{opacity:.9}70%,100%{opacity:0;transform:rotate(140deg)}}
-:is(.polaroid,.zelle,.front,.side,.spiegel,.reiter) kopf-macht,.g-buehne kopf-macht,.g-buehne kopf-rahmen.admin{display:none}
+@keyframes a-funke{0%{opacity:0;transform:none}12%{opacity:1}70%{opacity:.8}100%{opacity:0;transform:translate(5cqw,-70cqw) scale(.3)}}
+:is(.polaroid,.zelle,.front,.side,.spiegel,.reiter) :is(kopf-macht,kopf-funken),.g-buehne :is(kopf-macht,kopf-funken,kopf-rahmen.admin){display:none}
 /* In kleinen Listen nur Ring und ruhiger Schein */
-@container (max-width:44px){kopf-welle,kopf-macht::before,kopf-rahmen.admin::before,kopf-rahmen.admin::after{display:none}kopf-macht::after{inset:-40%;animation:none}}
-.board li:has(kopf-macht){padding-top:18px}
-.board li:has(kopf-macht) .disc{width:45px;height:45px}.board li:has(kopf-macht) .wer{padding-left:9px}
-.board kopf-welle{display:none}.board kopf-macht::after{inset:-44%}.board kopf-macht::before{inset:-52%}
+@container (max-width:44px){kopf-welle,kopf-kreis,kopf-funken,kopf-macht::before,kopf-rahmen.admin::before,kopf-rahmen.admin::after{display:none}kopf-macht::after{inset:-48%;animation:none}}
+.board li:has(kopf-macht){padding-top:26px;padding-bottom:18px}
+.board li:has(kopf-macht) .disc{width:45px;height:45px}.board li:has(kopf-macht) .wer{padding-left:16px}
+.board :is(kopf-welle,kopf-kreis){display:none}.board kopf-macht::after{inset:-54%}.board kopf-macht::before{inset:-62%}
 .podium button:has(kopf-macht){z-index:2}
-.person:has(kopf-macht){margin:48px 4px 44px;gap:38px;padding-left:26px}
-:is(.pers,.abstand,.chips button) .disc:has(kopf-macht){margin-right:7px}
-.rampenlicht:has(kopf-macht){padding-top:78px}
-@media(prefers-reduced-motion:reduce){kopf-macht::before,kopf-macht::after,kopf-welle::before,kopf-welle::after,kopf-rahmen.admin::before,kopf-rahmen.admin::after{animation:none}kopf-rahmen.admin::before{opacity:.8}}
+.person:has(kopf-macht){margin:66px 4px 54px;gap:46px;padding-left:36px}
+:is(.pers,.abstand,.chips button) .disc:has(kopf-macht){margin:4px 13px 4px 8px}
+.rampenlicht:has(kopf-macht){padding-top:104px}.rampenlicht:has(kopf-macht) .disc{margin-bottom:26px}
+.ich .disc:has(kopf-macht){margin:24px 0 16px 16px}.ich:has(kopf-macht)>span{padding-left:40px}
+.ich :is(kopf-welle,kopf-kreis){display:none}.ich kopf-macht::after{inset:-56%}.ich kopf-macht::before{inset:-64%}
+.voter .disc:has(kopf-macht){margin:22px 20px 14px 12px}.te-karte:has(kopf-macht) b,.voter:has(kopf-macht)>div{position:relative;z-index:6}.te-karte:has(kopf-macht) .disc{margin-bottom:34px}
+#gb .g-spiegel .riese:has(.admin){margin:64px auto 66px}#gb .g-spiegel :is(b,small){position:relative;z-index:6}
+#gb .g-reich>div:has(.admin){min-height:92px;padding-top:22px;padding-bottom:14px}#gb .g-reich .g-kopf:has(.admin){margin:0 20px 0 14px}
+#gb .g-schalter .riese:has(.admin){scale:.72;transform-origin:50% 30%}#gb .g-schalter :is(b,small){position:relative;z-index:6}
+#gb [data-a=garderobe] .g-kopf:has(.admin){scale:.7;transform-origin:62% 30%}
 /* Am Casinotisch ersetzt der Admin-Rahmen die gekauften Ringe */
 #gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::before,#gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::after{display:none}
-.ich .disc:has(kopf-macht){margin:12px 16px 8px 10px}.ich kopf-welle{display:none}.ich kopf-macht::after{inset:-46%}.ich kopf-macht::before{inset:-52%}
-.ich:has(kopf-macht)>span{padding-left:26px}
+/* Roter Name: Metallglanz, der durchläuft. Auf Gold und Papier dunkler, damit man ihn lesen kann */
+.adminname{display:inline;background:linear-gradient(100deg,#f0101c,#ff2222 30%,#ff4a40 39%,#fff0ec 46%,#ff4a40 53%,#ff2222 62%,#f0101c);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 7px #000c);animation:g-schein 2.800s linear infinite}
+.podium b:has(.adminname){padding:0 6cqw;border-radius:10cqw;background:#150306;text-shadow:none;box-shadow:inset 0 0 0 1px #ff2a2a99}
+.pol .adminname,.te-karte .adminname,.voter .adminname{background-image:linear-gradient(100deg,#8a0009,#c4000f 30%,#ff4a3d 46%,#c4000f 62%,#8a0009);filter:none}
+.pol.vergoldet .adminname{background:none;color:#7a0009!important;animation:none}
+kopf-titel.admin{width:max-content;margin-top:3px;padding:1px 7px 1px 9px;border-radius:7px;background:linear-gradient(#e8121d,#8a0009);box-shadow:inset 0 0 0 1px #ff8a7d80,0 0 10px #ff1a1a80;color:#fff;font-size:12px;line-height:1.4;font-weight:800;letter-spacing:.14em}
+.person kopf-titel.admin{font-size:14px;margin:5px 0 8px}.person:has(.adminname) h2{width:max-content;max-width:100%;padding:1px 14px 3px;margin-left:-4px;border-radius:16px;background:#120205b8;box-shadow:inset 0 0 0 1px #ff2a2a66}
+.podium kopf-titel.admin{align-self:center;margin-top:1.500cqw;padding:0 4cqw 0 5.500cqw;border-radius:4cqw;font-size:11.500cqw;line-height:13cqw;color:#fff;letter-spacing:.12em;box-shadow:none}
+@media(prefers-reduced-motion:reduce){kopf-macht::before,kopf-macht::after,kopf-kreis,kopf-welle::before,kopf-welle::after,kopf-funke,kopf-funken::before,kopf-rahmen.admin::before,kopf-rahmen.admin::after,.adminname{animation:none!important}kopf-rahmen.admin::before{opacity:.8}}
 
 /* 20 Rahmen aus dem Casino-Shop als Bilder (rahmen-*.webp zeigen 170 % der Bildbreite). Was sich bewegt, liegt als zweites Bild darüber. */
 kopf-rahmen.ra{inset:-35%;border-radius:0}
