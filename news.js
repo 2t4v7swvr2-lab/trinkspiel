@@ -5,6 +5,7 @@
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
   ['tempo-zwei', '2026-12-30', 'anders', 'Rangliste und Fotowand sind schneller', 'Beide öffnen sich spürbar flotter, auch wenn viele Fotos da sind. Die Fotos brauchen außerdem ein Viertel weniger Platz auf deinem Handy.', 'neu-fotowand.webp'],
+  ['gefuehl', '2026-12-30', 'anders', 'Fühlt sich mehr nach App an', 'Fenster gleiten auf und zu und lassen sich herunterziehen. Aus einem Profil wischst du vom linken Rand zurück, wenn Deckel auf deinem Home-Bildschirm liegt.', 'neu-gefuehl.webp'],
   ['casino-wischen', '2026-12-30', 'anders', 'Casino wischt nur noch gerade', 'Der Shop lässt sich nicht mehr zur Seite ziehen und verzieht sich beim Wischen nicht mehr.', 'plakat-casino.webp'],
   ['casino', '2026-12-30', 'neu', 'Neues Spiel: Casino', 'Poker, Roulette, Blackjack und Slots mit 100 Chips im Monat. Im Shop gibt es Hüte, Rahmen, Titel und Streiche, die alle sehen, und für 5.000 Chips einen Kasten Bier.', 'plakat-casino.webp'],
   ['rad-hart', '2026-12-29', 'anders', 'Glücksrad ist härter', 'Mehr Schlucke und fiese Aufgaben: Handy her, Diener, Story und eine Höchststrafe. Glück gehabt gibt es nicht mehr.', 'neu-rad-hart.webp'],

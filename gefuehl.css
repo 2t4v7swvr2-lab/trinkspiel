@@ -1,0 +1,25 @@
+/* Damit sich Deckel wie eine App anfühlt und nicht wie eine Webseite. Lädt als Letztes, gefuehl.js macht den Rest. */
+/* Nichts markieren, keine Lupe, kein Menü beim langen Drücken. In Feldern geht alles wie immer. */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain;scrollbar-width:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
+::-webkit-scrollbar{display:none}
+/* Seiten und Fenster lassen sich nur senkrecht schieben, zur Seite nur die Leisten, die dafür da sind */
+*{touch-action:pan-y;scrollbar-width:none}
+:is(.chips,.wk-band,.pviele),:is(.chips,.wk-band,.pviele) *{touch-action:pan-x pan-y}
+dialog{overflow-x:hidden;overscroll-behavior:contain}
+/* Hinter einem offenen Fenster bleibt alles stehen */
+html:has(dialog[open]){overflow:hidden}
+/* Der blaue Rahmen gehört zur Tastatur: gefuehl.js setzt data-tasten, sobald jemand mit Tab springt */
+html:not([data-tasten]) :focus-visible{outline:none!important}
+
+/* Fenster: dunkler Hintergrund blendet ein, Schließen gleitet nach unten, Griff zum Herunterziehen */
+dialog[open]::backdrop{animation:gf-ein .28s ease-out}
+@keyframes gf-ein{from{opacity:0}}
+#sheet[data-geht]{display:block;position:fixed;inset:0;margin:auto auto calc(8px + var(--sb));z-index:9;pointer-events:none}
+#gf-dunkel{position:fixed;inset:0;z-index:8;background:#0009;pointer-events:none}
+#sheet[data-griff]::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#ffffff4d}
+dialog.game[open]{animation:gf-ein .22s ease-out}
+
+/* Vom linken Rand zurückwischen */
+#app[data-zug]>:not(nav){transform:translateX(var(--zug));transition:none}
