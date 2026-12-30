@@ -162,7 +162,12 @@ const grad = ([a, b]) => { const id = `g${++gid}`; return [id, `<linearGradient 
 const color = id => COLORS[[...S.players].sort((a, b) => a.id < b.id ? -1 : 1).findIndex(p => p.id === id) % COLORS.length] || COLORS[0];
 // Streaks: Tage hintereinander mit mindestens einem Getränk, Alkoholfreies (intern „wasser“) zählt nicht. Der Tag wechselt um 6 Uhr.
 // Zählt der Server (update-streak.sql). Kennt er das noch nicht, rechnet die App aus den letzten 200 Einträgen.
-const dayNo = t => Date.parse(new Date(new Date(t) - 216e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })) / 864e5;
+// Wird beim Zeichnen für jeden Eintrag gebraucht: je Stunde nur einmal rechnen, denn einen Tag auszuschreiben ist für Handys teuer
+const TAG = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }), tagVon = new Map();
+const dayNo = t => {
+  const h = Math.floor((new Date(t) - 216e5) / 36e5); if (h !== h) return NaN;
+  let d = tagVon.get(h); if (d === undefined) tagVon.set(h, d = Date.parse(TAG.format(h * 36e5)) / 864e5); return d;
+};
 const runOf = days => {
   let best = 0, run = 0, last = null;
   for (const d of [...new Set(days)].sort((a, b) => a - b)) { run = d - 1 === last ? run + 1 : 1; last = d; best = Math.max(best, run); }
@@ -202,7 +207,7 @@ function ring(c, middle, label) {
 }
 let fresh = true;
 // Punkte mit Tausenderpunkten. Lange Zahlen bekommen eine Klasse, die sie kleiner macht (style.css, Lange Zahlen).
-const zahl = n => n.toLocaleString('de-DE');
+const ZAHL = new Intl.NumberFormat('de-DE'), zahl = n => ZAHL.format(n);
 const lang = n => { const l = zahl(n).length; return l < 5 ? '' : l < 8 ? 'l7' : l < 10 ? 'l9' : l < 12 ? 'l11' : 'l14'; };
 const MASS = '<svg class="glass" viewBox="480 446 640 724" aria-hidden="true"><path d="M970 678c95-12 124 45 124 105 0 110-10 232-119 232" fill="none" stroke="#a9cde2" stroke-width="58"/><path d="M970 670c84-10 108 40 108 105 0 110-10 232-103 232" fill="none" stroke="#d5ebf6" stroke-width="30"/><path d="M625 600h350l6 520H619z" fill="#f6ab1d"/><path d="M868 600h107l6 520H868z" fill="#d98612"/><g fill="#ffc84e"><rect x="646" y="690" width="89" height="184" rx="44.500"/><rect x="755" y="690" width="89" height="184" rx="44.500"/><rect x="646" y="900" width="89" height="184" rx="44.500"/><rect x="755" y="900" width="89" height="184" rx="44.500"/></g><g fill="#ee9b22"><rect x="866" y="690" width="88" height="184" rx="44"/><rect x="866" y="900" width="88" height="184" rx="44"/></g><path d="M664 809v-72q0-24 20-27M773 809v-72q0-24 21-27M664 1019v-72q0-24 20-27M773 1019v-72q0-24 21-27" fill="none" stroke="#ffebb4" stroke-width="12" stroke-linecap="round"/><path d="M619 1117h249v53H652q-33 0-33-33z" fill="#d5ebf6"/><path d="M868 1117h113v20q0 33-33 33h-80z" fill="#a9cde2"/><path d="M900 520c50-34 98-2 98 47 0 14-3 22-5 28-2 45-45 62-69 39-20 34-60 30-76 6z" fill="#ecdcb9"/><path d="M604 592c-20-50 17-99 72-89 14-60 94-72 127-27 38-42 112-20 121 30 22 70-4 126-74 134-17 21-49 18-64 0-13 11-33 10-46 0-7 36-11 70-11 110 0 33-50 33-50 0 0-40-2-78-12-104-36 9-63-18-63-54z" fill="#fff8e6"/></svg>';
 // Die ersten drei auf dem Treppchen, die 3D-Bilder dazu stehen in style.css. Bei Gleichstand teilen sie sich Stufe und Glas.
@@ -231,15 +236,16 @@ function render() {
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
-  const y = scrollY;
+  const y = scrollY, da = new Map([...app.querySelectorAll('img[data-id][src]')].map(i => [i.dataset.id, i]));
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + lichtCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
       ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn() || casOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
+  // Schon geladene Fotos behalten ihr Element, dann muss das Handy sie nicht jedes Mal neu laden und entpacken
+  app.querySelectorAll('img[data-id]').forEach(i => { const alt = pics[i.dataset.id] && da.get(i.dataset.id); if (!alt) return eye.observe(i); da.delete(i.dataset.id); alt.className = i.className; alt.alt = i.alt; i.replaceWith(alt); });
   PLUS.nach(); scrollTo(0, y); fresh = false; measure();
-  app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
@@ -411,8 +417,9 @@ function confetti(host = document.body) {
     requestAnimationFrame(draw);
   })();
 }
+const UHR = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }), DATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric' });
 const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `${t} Uhr` : `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}, ${t} Uhr`; };
-const shortWhen = iso => { const d = new Date(iso); return Date.now() - d < 864e5 ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }); };
+const shortWhen = iso => { const d = new Date(iso); return (Date.now() - d < 864e5 ? UHR : DATUM).format(d); };
 const expired = d => Date.now() - new Date(d.at) > 30 * 864e5;
 const gone = back => `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
 // Anzahl je Getränk im gewählten Zeitraum
@@ -603,8 +610,17 @@ async function showWeek() {
   render();
 }
 
-// Fotos erst laden, wenn man hinscrollt, und auf dem Handy behalten
+// Fotos erst laden, wenn man hinscrollt, und auf dem Handy behalten: als Bild, nicht als Text, das spart dort ein Viertel Platz.
+// pics: Foto -> kurze Adresse (blob:). Mit dem ganzen Bild als Text im HTML dauerte das Neuzeichnen der Fotowand zu lange.
 const pics = {}, loading = new Set();
+const alsBild = t => { const b = atob(t.slice(t.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
+const fotoBox = () => self.caches?.open('fotos').catch(() => null);
+// Eben eingetragenes Foto: gleich behalten, sonst lädt dieses Handy das eigene Bild später noch einmal herunter
+async function meins(id, t) {
+  if (pics[id]) return;
+  const b = alsBild(t); pics[id] = URL.createObjectURL(b);
+  try { await (await fotoBox())?.put(`foto-${id}`, new Response(b)); } catch {}
+}
 async function tidy() {                  // abgelaufene und gelöschte Fotos auch vom Handy entfernen
   try {
     const box = await caches.open('fotos'), keep = new Set(S.feed.filter(d => !expired(d)).map(d => `foto-${d.id}`).concat(S.players.filter(p => p.pic).map(p => `av-${p.id}-${p.pic}`)));
@@ -633,12 +649,15 @@ async function photo(img) {
   if (pics[id] || loading.has(id)) return;
   img.src = EMPTY; loading.add(id);
   try {
-    const box = await self.caches?.open('fotos').catch(() => null), key = `foto-${id}`;
-    let data = await (await box?.match(key))?.text();
-    if (!data) { data = await api('photo', { p_token: token(), p_drink: id }); if (data) box?.put(key, new Response(data)).catch(() => {}); }
-    if (!data?.startsWith('data:image/jpeg;base64,')) return;
-    pics[id] = data;
-    document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) i.src = data; });
+    const box = await fotoBox(), key = `foto-${id}`;
+    let b = await (await box?.match(key))?.blob();
+    if (b?.type !== 'image/jpeg') {        // noch nicht da, oder von früher als Text gespeichert
+      let t = await b?.text(); if (!t?.startsWith('data:')) t = await api('photo', { p_token: token(), p_drink: id });
+      if (!t?.startsWith('data:image/jpeg;base64,')) return;
+      b = alsBild(t); box?.put(key, new Response(b)).catch(() => {});
+    }
+    pics[id] ||= URL.createObjectURL(b);
+    document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) i.src = pics[id]; });
   } catch { setTimeout(() => document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) eye.observe(i); }), 5000); }
   finally { loading.delete(id); }
 }
@@ -2358,7 +2377,7 @@ async function send() {
     const n = await (slow ? Promise.race([job, slow]) : job);
     if (n === 'spaeter') { job.then(n => hochgeladen([[w, n]]), e => warteFehler(w, e)); return gemerkt(d); }
     await warteWeg(w.id);
-    pics[d.id] = d.photo; draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : `Prost! +${pt(n)}`);
+    meins(d.id, d.photo); draft = null; sheet.close(); toast(mal(d.kind) > 1 && n > S.points[d.kind] ? `Happy Hour! +${pt(n)}` : `Prost! +${pt(n)}`);
     const p = lastSince === null && before, old = p && { points: p.points, rank: rank(p) };
     TON.play('zischen'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; range('alles'); render(); scrollTo(0, 0);
     sync(true).then(() => S && tab === 'rang' && boardOf === 'drinks' && !who && !sheet.open && celebrate(d.kind, old));
@@ -2403,7 +2422,7 @@ function gemerkt(d) {
   tab = 'rang'; boardOf = 'drinks'; who = null; album = false; render(); scrollTo(0, 0); toast('Foto gemerkt. Es wird hochgeladen, sobald du Netz hast.');
 }
 async function hochgeladen(list) {
-  for (const [w] of list) { await warteWeg(w.id); pics[w.id] = w.photo; frisch.set(w.id, Date.now()); }
+  for (const [w] of list) { await warteWeg(w.id); meins(w.id, w.photo); frisch.set(w.id, Date.now()); }
   warteMal = 0; warteAb = 0;
   const n = list.filter(([w]) => w.me === S?.me), sum = n.reduce((a, [, p]) => a + p, 0);
   if (n.length) { toast(n.length > 1 ? `${n.length} Fotos hochgeladen, +${pt(sum)}` : `Foto hochgeladen, +${pt(sum)}`); TON.play('zischen'); }
