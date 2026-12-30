@@ -41,6 +41,7 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 - `bieramide-*.webp`: gerenderte Bilder für Bieramide. `-voll` liegt deckungsgleich auf `-leer`, die Lage der Stufen steht in `pyLow`, `pyHalf` und `pyBack` (`app.js`)
 - `flipper-*.webp`: gerenderte Bilder für den Flipper. `flipper-lampen.webp` und `flipper-oben.webp` liegen deckungsgleich auf `flipper-tisch.webp`, alle Maße stehen in `TISCH` (`flipper.js`). Beim Austauschen auch das `?v=` hinter den Bildnamen in `flipper.js` erhöhen
 - `dart-*.webp`: gerenderte Bilder für Dart. `dart-rot.webp` und `dart-blau.webp` enthalten je 12 Bilder eines Pfeils von der Hand bis in die Scheibe. Schriften: `schrift-kreide.woff2` (Caveat Brush, nur Ziffern) und `schrift-barlow.woff2` (Barlow Condensed)
+- `feedback.js`, `feedback.css`, `update-feedback.sql`: anonymes Feedback im Profil. In der Datenbank steht absichtlich nicht, von wem es kommt
 - `glas.css`: Glas-Look der Knöpfe, wird nach den anderen Stilen geladen
 - `spiele.css`, `spielbilder.js`, `bild-*.svg`: Aussehen, Zeichnungen und Hintergründe der sechs Spiele. Welche Kulisse gilt, steht in `data-scene` am Blatt.
 - `schrift-special-elite.woff2`, `schrift-overpass.woff2`, `schrift-doto.woff2`: Schreibmaschine, Verkehrsschild und Busanzeige in den Spielen (freie Lizenzen in den `…-LIZENZ.txt` daneben)
@@ -49,4 +50,4 @@ Freunde öffnen den Einladungslink auf iPhone oder Android und tippen nur ihren 
 
 Die Tabellen sind von außen nicht erreichbar. Die App ruft nur die Funktionen `deckel_*` auf, und jede prüft den geheimen Zugang des Spielers.
 
-Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `abzeichen.js`, `toene.js`, `flipper.js`, `flipper.css`, `dart.js`, `dart.css`, `spiele.css`, `glas.css`, `silvester.js`, `silvester.css`, `kasten.css`, `netz.css`, `team.js`, `team.css`, `news.js`, `news.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.
+Bei jeder Änderung an `app.js`, `woerter.js`, `karten.js`, `spielbilder.js`, `abzeichen.js`, `toene.js`, `flipper.js`, `flipper.css`, `dart.js`, `dart.css`, `spiele.css`, `glas.css`, `silvester.js`, `silvester.css`, `kasten.css`, `netz.css`, `team.js`, `team.css`, `news.js`, `news.css`, `feedback.js`, `feedback.css` oder `style.css` die Nummer `?v=` in `index.html` erhöhen, dann laden alle Handys die neue Version beim nächsten Öffnen.

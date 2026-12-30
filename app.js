@@ -14,7 +14,7 @@ const ERR = {
   name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
-  zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', zu_spaet: 'Das geht nur beim letzten Foto und nur 10 Minuten lang. Danach kann nur noch Tom das Foto löschen oder die Punkte ändern.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
+  feedback: 'Schreib 1 bis 500 Zeichen.', feedback_voll: 'Für heute ist der Briefkasten voll. Versuch es morgen nochmal.', zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', zu_spaet: 'Das geht nur beim letzten Foto und nur 10 Minuten lang. Danach kann nur noch Tom das Foto löschen oder die Punkte ändern.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
   happy_da: 'Es ist schon eine Happy Hour geplant.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
@@ -239,13 +239,13 @@ function render() {
   const y = scrollY, da = new Map([...app.querySelectorAll('img[data-id][src]')].map(i => [i.dataset.id, i]));
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + lichtCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
+    ${who ? album === 'news' ? NEUES.seite() : album === 'feedback' ? FEEDBACK.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + lichtCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn() || casOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn() || casOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && (NEUES.punkt() || FEEDBACK.punkt()) ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   // Schon geladene Fotos behalten ihr Element, dann muss das Handy sie nicht jedes Mal neu laden und entpacken
   app.querySelectorAll('img[data-id]').forEach(i => { const alt = pics[i.dataset.id] && da.get(i.dataset.id); if (!alt) return eye.observe(i); da.delete(i.dataset.id); alt.className = i.className; alt.alt = i.alt; i.replaceWith(alt); });
-  PLUS.nach(); scrollTo(0, y); fresh = false; measure();
+  PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure();
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
@@ -472,7 +472,7 @@ function profile(id) {
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
-    ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
+    ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
@@ -2568,7 +2568,7 @@ const number = v => { if (!/^\d{1,2}$/.test(v)) throw new Error('punkte'); retur
 // Ein einzelnes Foto darf fast beliebig viele Punkte haben, Tausenderpunkte und Leerzeichen sind erlaubt
 const fotoPunkte = v => { v = v.replace(/[.\s]/g, ''); if (!/^\d{1,9}$/.test(v)) throw new Error('punkte_bild'); return +v; };
 const DO = {
-  ...PLUS.DO, invite, sorts: () => sorts(), leuteliste: leuteListe, willkommen: PLUS.willkommen, los: losen, leute: v => { leute = +v; render(); }, rad: v => v === 'neu' ? play('setup', null, { horse: true, rad: true }) : RAD.play(v),
+  ...PLUS.DO, ...FEEDBACK.DO, invite, sorts: () => sorts(), leuteliste: leuteListe, willkommen: PLUS.willkommen, los: losen, leute: v => { leute = +v; render(); }, rad: v => v === 'neu' ? play('setup', null, { horse: true, rad: true }) : RAD.play(v),
   losgeht: v => { sheet.close(); tab = 'spiele'; who = null; const b = document.querySelector(`[data-spiel=${v}] .go`); if (b) setTimeout(() => $(`[data-spiel=${v}] .go`)?.click(), 60); },
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); } },
@@ -2670,6 +2670,7 @@ function radKopf(p) {
   const a = p && p.pic && av[p.id]; if (!a) return null; const k = koepfe[p.id]; if (k?.src === a.src) return k.complete ? k : null;
   const i = koepfe[p.id] = new Image(); i.onload = () => RAD.neu(); i.src = a.src; return null;
 }
+FEEDBACK.start({ $, sheet, state: () => S, token, api, say, esc, open, ask, toast, uuid, line, render, CROSS, netz: ERR.netz, offen: () => album === 'feedback', zeigen: () => { who = S.me; album = 'feedback'; render(); scrollTo(0, 0); } });
 TEAM.start({ $, sheet, state: () => S, token, api, say, esc, nam, disc, zahl, lang, open, toast, calm, confetti, render, CROSS, ton: n => TON.play(n), free: () => tab === 'rang' && !who && !adding });
 
 // ---------- Los ----------

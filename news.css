@@ -1,5 +1,6 @@
 /* Neuigkeiten im Profil (news.js) */
 .news-knopf{grid-template-columns:auto minmax(0,1fr) auto auto}
+.news-knopf:not(:has(.punkt)){grid-template-columns:auto minmax(0,1fr) auto}
 .news-knopf img{display:block;width:72px;height:48px;border-radius:14px;object-fit:cover}
 .news-knopf small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .punkt{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#ff3b5c}
