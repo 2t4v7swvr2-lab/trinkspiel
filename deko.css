@@ -82,3 +82,4 @@ kopf-rahmen.admin::after{background-image:url(admin-blitz2.webp?v=96);animation-
 /* Am Casinotisch ersetzt der Admin-Rahmen die gekauften Ringe */
 #gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::before,#gb :not(.g-buehne)>.g-kopf:has(.admin):is(.r-gold,.r-neon)::after{display:none}
 .ich .disc:has(kopf-macht){margin:12px 16px 8px 10px}.ich kopf-welle{display:none}.ich kopf-macht::after{inset:-46%}.ich kopf-macht::before{inset:-52%}
+.ich:has(kopf-macht)>span{padding-left:26px}
