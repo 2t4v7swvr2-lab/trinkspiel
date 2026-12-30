@@ -93,3 +93,6 @@ dialog.game.dtx{padding:0;overflow:hidden;background:#0d1411}.dtx>.stack{display
 #dt .lauf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#dt .lauf>button+button{min-width:98px;padding:0 16px;border-radius:27px;font-weight:600;background:var(--flaeche);box-shadow:var(--linie)}
 #dt .pause p{margin-bottom:12px;max-width:34ch}#dt .spaeter,#dt .stopp{width:100%;min-height:54px;border-radius:27px;font-weight:700;font-size:17px;margin-top:4px;background:#33443c}#dt .stopp{background:linear-gradient(#d8262a,#a30e15);color:#fff}
 #dt .dweiter{display:grid;gap:1px;align-content:center;justify-items:start}#dt .dweiter b{line-height:1.2}#dt .dweiter span{max-width:100%;font-size:15px;line-height:1.25;text-align:left}
+#dt .zu{z-index:5}
+/* Köpfe mit Rahmen oder Hut brauchen Luft */
+#dt .ende .disc:has(kopf-rahmen,kopf-hut){margin:26px 0 34px}#dt .platz .disc:has(kopf-rahmen,kopf-hut){width:30px;height:30px;margin:auto}

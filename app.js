@@ -2175,16 +2175,19 @@ async function dtTue(was, args, fertig) {
   const t = token(); dtNr++;
   try { const d = await api('dart_do', { p_token: t, p_do: was, ...args }, 12000); dtNr++; fertig?.(); if (t === token()) dtTake(d, dtNr); } catch (e) { dtNr++; throw e; }
 }
-// Siege vom gemeinsamen Handy: Ohne Netz bleiben sie liegen und gehen beim nächsten Mal raus
-let dtMeldet = false;
-async function dtMelden() {
-  if (dtMeldet || !S) return; const next = (memo('deckel-dart-melden') || []).find(x => x.me === S.me); if (!next) return;
-  dtMeldet = true; let weg = false; const { me, ...x } = next;
-  try { await api('dart_result', { p_token: token(), ...x }); weg = true; } catch (e) { weg = e.message === 'bus_zug'; }
-  if (weg) memo('deckel-dart-melden', (memo('deckel-dart-melden') || []).filter(y => y.p_id !== next.p_id));
-  dtMeldet = false; if (weg) return dtMelden();
-}
-const dtSieg = (w, l) => { memo('deckel-dart-melden', [...(memo('deckel-dart-melden') || []), { me: S.me, p_id: uuid(), p_winner: w, p_loser: l }].slice(-40)); dtMelden(); };
+// Ergebnisse vom gemeinsamen Handy und vom Dartzähler: Ohne Netz bleiben sie liegen und gehen beim nächsten Mal der Reihe nach raus
+let dtMeldet = null;
+const dtMelden = () => dtMeldet ||= (async () => {
+  for (;;) {
+    const next = S && (memo('deckel-dart-melden') || []).find(x => x.me === S.me); if (!next) return;
+    const { me, k, f = 'dart_result', ...x } = next;
+    try { await api(f, { p_token: token(), ...x }); } catch (e) { if (e.message !== 'bus_zug') return; }
+    memo('deckel-dart-melden', (memo('deckel-dart-melden') || []).filter(y => (y.k || y.p_id) !== (k || next.p_id)));
+  }
+})().finally(() => { dtMeldet = null; });
+const dtMerken = x => { memo('deckel-dart-melden', [...(memo('deckel-dart-melden') || []), { me: S.me, k: uuid(), ...x }].slice(-40)); dtMelden(); };
+const dtSieg = (w, l) => dtMerken({ p_id: uuid(), p_winner: w, p_loser: l });
+const dtZaehler = (id, w, l) => dtMerken({ f: 'dart_zaehler', p_id: id, p_winner: w, p_losers: l });
 const dtCard = () => {
   const B = (cls, v, t) => `<button class="${cls}" data-do="dart" data-v="${v}">${t}</button>`, P = (live, b) => poster('p-dart', 'dart', 'Dart', 'Allein, zu zweit oder gegen den Bot, mit Dartzähler', live, b);
   if (!dtOn()) return P('', B('go', '', 'Spielen')); const n = esc(dtWith());
@@ -2193,7 +2196,7 @@ const dtCard = () => {
 async function dtPlay(v) {
   if (v === 'nein') { try { await dtTue('weg', { p_id: dt.id }); } catch (e) { toast(say(e)); } return; }
   open('', 'game dtx', 'dart');
-  $('.stack', sheet).append(DART.offen({ ich: S.me, leute: S.players.map(p => ({ id: p.id, name: p.name, disc: disc(p) })), zu: () => sheet.close(), sieg: dtSieg, liste: async () => { await dtMelden(); return api('dart_list', { p_token: token() }); }, fern: { tue: dtTue, text: say } }));
+  $('.stack', sheet).append(DART.offen({ ich: S.me, leute: S.players.map(p => ({ id: p.id, name: p.name, disc: disc(p) })), zu: () => sheet.close(), sieg: dtSieg, zaehler: dtZaehler, kennung: uuid, liste: async () => { await dtMelden(); await dtMelden(); return api('dart_list', { p_token: token() }); }, fern: { tue: dtTue, text: say } }));
   if (dt && dtFor === token()) DART.stand(dt); DART.los(v); dtPoll();
 }
 sheet.addEventListener('cancel', e => { if (sheet.classList.contains('dtx') && !DART.zurueck()) e.preventDefault(); });

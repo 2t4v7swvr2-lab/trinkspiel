@@ -127,7 +127,7 @@ const DART = (() => {
     if (n === 'nochmal' && G?.nid) return nochmal();
     if (n === 'los' && wahl.art === 'duell' && wahl.handy === 'zwei') return fordern(wahl.gegen, wahl.da, b);
     if (n === 'los') return wahl.art === 'zaehler' ? zstart({ leute: [...wahl.zl], start: wahl.start, da: wahl.da, legs: wahl.legs, ein: [] }) : beginne();
-    if (n === 'nochmal') return ZL ? zstart({ ...ZL, leute: [...ZL.leute.slice(1), ZL.leute[0]], ein: [] }) : beginne(G); if (n === 'weiter') { G = lies(KS); return G ? tisch() : menue(); } if (n === 'zweiter') { const z = lies(KZ); return z ? zstart(z) : menue(); }
+    if (n === 'nochmal') return ZL ? zstart({ ...ZL, leute: [...ZL.leute.slice(1), ZL.leute[0]], ein: [], id: null, zaehlt: null }) : beginne(G); if (n === 'weiter') { G = lies(KS); return G ? tisch() : menue(); } if (n === 'zweiter') { const z = lies(KZ); return z ? zstart(z) : menue(); }
     if (n === 'zl') { const i = wahl.zl.indexOf(v); i < 0 ? wahl.zl.length < 8 && wahl.zl.push(v) : wahl.zl.splice(i, 1); } else if (n === 'da') wahl.da = !wahl.da; else if (['stufe', 'start', 'legs'].includes(n)) wahl[n] = +v; else if (n in wahl) wahl[n] = v; else return;
     neu(n === 'art' && v !== 'ueben'); [...el.querySelectorAll(`[data-n="${n}"]`)].find(x => x.dataset.v === v)?.focus({ preventScroll: true });
   };
@@ -283,7 +283,7 @@ const DART = (() => {
       const k = s ? 's' : 'n', a = s ? 'n' : 's', wort = (n, siege) => siege ? (n === 1 ? 'Sieg' : 'Siege') : n === 1 ? 'Niederlage' : 'Niederlagen', l = (L || []).filter(x => x[k] && O.leute.some(p => p.id === x.p)).sort((x, y) => y[k] - x[k] || x[a] - y[a]);
       el.innerHTML = `<button class="zu" data-n="zu" aria-label="Zurück zur Auswahl">${KREUZ}</button><div class="regel">Dart-Rangliste</div><div class="reihe" role="group">${[['s', 'Meiste Siege'], ['n', 'Meiste Niederlagen']].map(([i, t]) => `<button data-n="rang" data-v="${i}" aria-pressed="${s === (i === 's')}">${t}</button>`).join('')}</div>
         <div class="dtafel platz">${l.length ? l.map(x => { const p = wer(x.p); return `<div class="${x.p === O.ich ? 'an' : ''}"><i>${1 + l.filter(y => y[k] > x[k]).length}</i>${p.disc}<span><b>${esc(p.name)}</b><small>${x[a]} ${wort(x[a], !s)}</small></span><strong aria-label="${x[k]} ${wort(x[k], s)}">${x[k]}</strong></div>`; }).join('') : `<p>${t || (s ? 'Noch kein Sieg. Fordert euch zu einem Spiel heraus!' : 'Noch keine Niederlage.')}</p>`}</div>
-        <p class="klein">Es zählen nur Spiele 1 gegen 1 aus deiner Runde, nicht Üben, Bot und Dartzähler. Wer mittendrin aufgibt, verliert.</p>`;
+        <p class="klein">Es zählen Spiele 1 gegen 1 und der Dartzähler, wenn mindestens zwei aus deiner Runde mitwerfen. Üben und Bot zählen nicht. Wer 1 gegen 1 am eigenen Handy aufgibt, verliert.</p>`;
     };
     zeig(L ? '' : 'Wird geladen …'); try { const l = await O.liste(); if (!el) return; L = l; if (nr === LN && el.classList.contains('rang')) zeig(); } catch (e) { if (el && nr === LN && el.classList.contains('rang')) L ? sag(e) : zeig(esc(O.fern.text(e))); }
   };
@@ -291,10 +291,16 @@ const DART = (() => {
   // ---------- Dartzähler ----------
   const wecke = () => { if (!wach && ZL && !document.hidden) navigator.wakeLock?.request('screen').then(w => { if (!ZL) return w.release(); wach = w; w.addEventListener('release', () => { wach = null; }); }).catch(() => {}); };   // Bildschirm bleibt an
   const schlaf = () => { wach?.release().catch(() => {}); wach = null; };
-  const zstart = z => { halt(); ZL = z; G = null; dreifach = 1; summe = ''; el.className = 'zaehlt'; wecke(); zeige(); };
+  // Ergebnis für die Rangliste: Es zählt, wenn mindestens zwei aus der Runde mitwerfen. Nimmt jemand den letzten Pfeil zurück, fällt es wieder weg.
+  const runde = Z => Z.leute.filter(id => O.leute.some(l => l.id === id));
+  const melde = (Z, t) => {
+    const w = t.sieger == null ? null : Z.leute[t.sieger], r = runde(Z); if (!O.zaehler || r.length < 2 || w === (Z.zaehlt ?? null)) return;
+    Z.zaehlt = w; O.zaehler(Z.id, r.includes(w) ? w : null, w == null ? [] : r.filter(id => id !== w));
+  };
+  const zstart = z => { halt(); z.id ||= O.kennung?.(); ZL = z; G = null; dreifach = 1; summe = ''; el.className = 'zaehlt'; wecke(); zeige(); };
   const zeige = laut => {
     const Z = ZL, t = zaehle(Z), n = Z.leute.length, s = t.wurf.reduce((a, f) => a + f.p, 0), w = weg(t.rest[t.dran], Z.da, 3 - t.wurf.length), art = wahl.ein, sch = i => t.pfeile[i] ? komma(t.punkte[i] / t.pfeile[i] * 3) : '0,0', legs = i => Z.legs > 1 ? `<u aria-label="${t.legs[i]} Spiele gewonnen">${'<i class="v"></i>'.repeat(t.legs[i])}${'<i></i>'.repeat(Z.legs - t.legs[i])}</u>` : '';
-    merke(KZ, Z.ein.length && t.sieger == null ? Z : null);
+    melde(Z, t); merke(KZ, Z.ein.length && t.sieger == null ? Z : null);
     const knopf = (k, x, kl = '', la = '') => `<button data-n="k" data-v="${k}" class="${kl}"${la ? ` aria-label="${la}"` : ''}>${x}</button>`, m = dreifach, ZUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6L4 11l5 5M4 11h10a5.500 5.500 0 010 11h-3"/></svg>';
     const oben = $('.liste')?.scrollTop || 0;
     el.innerHTML = `<button class="zu" data-n="zu" aria-label="Zurück zur Auswahl">${KREUZ}</button><div class="regel">${Z.start} ${Z.da ? 'mit' : 'ohne'} Doppelaus${Z.legs > 1 ? `, Spiel ${t.leg}` : ''}</div>
@@ -304,7 +310,7 @@ const DART = (() => {
       ${art === 'summe' ? `<div class="tasten summe">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => knopf('z' + i, i, 'hell')).join('')}${knopf('zurueck', ZUR, 'neben', summe ? 'Ziffer löschen' : 'Zurück')}${knopf('z0', 0, 'hell')}${knopf('fertig', 'Fertig', 'gut')}</div>`
         : `<div class="tasten m${m}">${Array.from({ length: 20 }, (_, i) => knopf(i + 1, `${m > 1 ? `<small>${m === 2 ? 'D' : 'T'}</small>` : ''}${i + 1}`, (i + (i / 5 | 0)) % 2 ? 'hell' : 'dunkel')).join('')}${knopf('d', 'Doppel', `mod${m === 2 ? ' an' : ''}`)}${knopf('t', 'Triple', `mod${m === 3 ? ' an' : ''}`)}${knopf('25', m === 2 ? 'Bull' : '25', 'bull')}${knopf('0', 'Daneben', 'neben klein')}${knopf('zurueck', ZUR, 'neben', 'Letzte Eingabe zurücknehmen')}</div>`}</div><p class="dtipp" aria-live="polite"></p><div class="ruf" aria-live="assertive"></div>`;
     const li = $('.liste'); if (li) { li.scrollTop = oben; const a = li.children[t.dran]; if (a.offsetTop < li.scrollTop || a.offsetTop + a.offsetHeight > li.scrollTop + li.clientHeight) li.scrollTop = a.offsetTop - 40; }
-    if (t.sieger != null) { const i = t.sieger, l = wer(Z.leute[i]); if (laut) ton('dartsieg'); schluss(l, n < 2 ? 'Auf null!' : l.id === O.ich ? 'Du gewinnst' : `${esc(l.name)} gewinnt`, n < 2 ? `Geschafft mit ${t.pfeile[i]} Pfeilen.` : Z.legs > 1 ? `${t.legs[i]} Spiele gewonnen.` : `Mit ${t.pfeile[i]} Pfeilen auf null.`, Z.leute.map(a => wer(a).name), [...(Z.legs > 1 ? [['Spiele', ...t.legs]] : []), ['Pfeile', ...t.pfeile], ['Schnitt', ...Z.leute.map((_, i) => sch(i))], ['Beste Aufnahme', ...t.hoch], ['Rest', ...t.rest]], n < 2 ? 'Nochmal' : 'Revanche'); }
+    if (t.sieger != null) { const i = t.sieger, l = wer(Z.leute[i]); if (laut) ton('dartsieg'); schluss(l, n < 2 ? 'Auf null!' : l.id === O.ich ? 'Du gewinnst' : `${esc(l.name)} gewinnt`, (n < 2 ? `Geschafft mit ${t.pfeile[i]} Pfeilen.` : Z.legs > 1 ? `${t.legs[i]} Spiele gewonnen.` : `Mit ${t.pfeile[i]} Pfeilen auf null.`) + (Z.zaehlt ? '<br>Zählt für die Dart-Rangliste.' : ''), Z.leute.map(a => wer(a).name), [...(Z.legs > 1 ? [['Spiele', ...t.legs]] : []), ['Pfeile', ...t.pfeile], ['Schnitt', ...Z.leute.map((_, i) => sch(i))], ['Beste Aufnahme', ...t.hoch], ['Rest', ...t.rest]], n < 2 ? 'Nochmal' : 'Revanche'); }
     else if (laut && t.ruf) { const [a, b, c] = t.ruf; c === 'leg' ? ruf(`Spiel für ${wer(Z.leute[b]).name}`, '', 'leg') : ruf(a, b, c); ton(c === 'voll' ? 'darthundert' : c === 'aus' ? 'dartaus' : c === 'leg' ? 'dartsieg' : c === 'gut' ? 'dartgut' : 'dartzieh'); }
   };
   const taste = k => {
@@ -362,7 +368,7 @@ const DART = (() => {
 
   const sicht = () => { if (document.hidden) { if (zug) ab(); } else { los(); wecke(); } };
   return {
-    // o: ich (Id), leute [{id, name, disc}], zu(), pfad(name), sieg(Gewinner, Verlierer) von einem Handy, liste() → [{p, s, n}], fern { tue(was, werte, gespeichert), text(Fehler) }
+    // o: ich (Id), leute [{id, name, disc}], zu(), pfad(name), sieg(Gewinner, Verlierer) von einem Handy, zaehler(Kennung, Gewinner, Verlierer[]) vom Dartzähler, kennung(), liste() → [{p, s, n}], fern { tue(was, werte, gespeichert), text(Fehler) }
     offen(o) {
       O = o; el = document.createElement('div'); el.id = 'dt'; el.addEventListener('click', klick);
       wahl = { art: 'ueben', da: true, stufe: 1, handy: 'eins', gegen: null, start: 501, legs: 1, zl: [O.ich], namen: [], ein: 'pfeil', ...lies(KW) }; if (!andere().some(l => l.id === wahl.gegen)) wahl.gegen = andere()[0]?.id ?? null; wahl.zl = wahl.zl.filter(i => i.startsWith('x:') || O.leute.some(l => l.id === i));
