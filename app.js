@@ -1211,9 +1211,10 @@ if (!LENGTHS.some(l => l[0] === cdLen)) cdLen = 35;
 function cdDeck(n) {
   const used = memo('deckel-karten-alt') || {}, deck = [];
   const take = k => {
-    let free = KARTEN[k].filter(c => !used[k]?.includes(c[0]));
+    const id = c => k === 'lager' ? c.slice(0, 3).join('|') : c[0];          // bei zwei Möglichkeiten steht dieselbe Frage auf mehreren Karten
+    let free = KARTEN[k].filter(c => !used[k]?.includes(id(c)));
     if (!free.length) { used[k] = []; free = KARTEN[k]; }
-    const c = free[Math.floor(Math.random() * free.length)]; used[k] = [...(used[k] || []), c[0]];
+    const c = free[Math.floor(Math.random() * free.length)]; used[k] = [...(used[k] || []), id(c)];
     if (k === 'lager') return { k, t: c[0], o: [c[1], c[2]], s: c[3] };
     if (k === 'quiz') return { k: 'frage', t: `{A}, ${c[0]}`, a: c[1], s: c[2] };
     const [t, p] = c[0].split(' | '), tp = p ? { t, p } : { t };          // p: die Strafe, erst nach der Antwort zu sehen

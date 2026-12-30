@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['picolo-3000', '2026-12-30', 'neu', '3000 neue Karten für Picolo', 'Je 1000 neue Fragen, Abstimmungen und Aufgaben sind im Stapel. Bei Abstimmungen steht der Text auch wieder richtig in der Mitte vom Bierdeckel.', 'neu-picolo-3000.webp'],
   ['team-bester', '2026-12-30', 'anders', 'Chips auch für den Besten', 'Wer am Ende vom Team-Abend die meisten Punkte von allen hat, bekommt sie jetzt immer als Chips fürs Casino, auch wenn das eigene Team verliert.', 'neu-team-bester.webp'],
   ['dartzaehler-rangliste', '2026-12-30', 'anders', 'Dartzähler zählt für die Rangliste', 'Spiele auf der echten Scheibe bringen jetzt auch Siege und Niederlagen in der Dart-Rangliste. Dafür müssen mindestens zwei aus der Runde mitwerfen.', 'neu-dartzaehler.webp'],
   ['nacht-ohne-foto', '2026-12-30', 'anders', 'Rückblick ohne Foto der Nacht', 'Der Rückblick am Morgen kürt kein Foto der Nacht mehr. Sieger, Titel und alle Fotos der Nacht sind weiter da.', 'neu-nacht.webp'],
