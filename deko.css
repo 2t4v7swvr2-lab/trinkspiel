@@ -1,0 +1,54 @@
+/* Sachen aus dem Casino-Shop in der ganzen App: Hüte, Rahmen und Tomaten am Profilbild, goldene Namen, Titel, goldene Fotos, Rampenlicht.
+   Das Profilbild (.disc) ist ein Größencontainer, alle Maße hier hängen an seiner Breite. */
+kopf-hut,kopf-fleck,kopf-rahmen{position:absolute;pointer-events:none;background:center/contain no-repeat;display:block}
+kopf-hut{z-index:4;left:50%;translate:-50%;filter:drop-shadow(0 2px 2px #0008)}
+kopf-hut.krone{width:76%;height:58%;top:-47%;rotate:-6deg;background-image:url(gambeln-krone.webp)}
+kopf-hut.zylinder{width:92%;height:70%;top:-46%;rotate:-7deg;background-image:url(gambeln-zylinder.webp)}
+kopf-hut.hoerner{width:88%;height:56%;top:-36%;background-image:url(gambeln-hoerner.webp)}
+kopf-hut.schein{width:84%;height:40%;top:-30%;rotate:-5deg;background-image:url(gambeln-schein.webp);filter:drop-shadow(0 0 5px #ffd86acc)}
+kopf-fleck{z-index:5;left:2%;top:4%;width:96%;height:96%;background-image:url(gambeln-klecks.webp);filter:drop-shadow(0 2px 2px #0007)}
+kopf-rahmen{z-index:2;inset:-9%;border-radius:50%}
+kopf-rahmen:is(.gold,.neon){-webkit-mask:radial-gradient(closest-side,#0000 80%,#000 82%);mask:radial-gradient(closest-side,#0000 80%,#000 82%)}
+kopf-rahmen.gold{background:conic-gradient(from 20deg,#fff3c4,#d99a35 12%,#7d4d12 24%,#f3c566 36%,#fff6d6 48%,#c98a2c 62%,#7d4d12 74%,#f0c469 86%,#fff3c4)}
+kopf-rahmen.neon{background:conic-gradient(#ff2d95,#a53df0,#2f7bff,#19e3ff,#2bff9e,#ffe14a,#ff7a1e,#ff2d95);animation:g-kreis 2.400s linear infinite}
+kopf-rahmen.feuer{inset:auto;left:-52%;top:-62%;width:204%;height:204%;border-radius:0}
+kopf-rahmen.feuer::before,kopf-rahmen.feuer::after{content:"";position:absolute;inset:0;background:url(gambeln-feuer1.webp) top/100% auto no-repeat;animation:g-flamme .34s steps(1) infinite}
+kopf-rahmen.feuer::after{background-image:url(gambeln-feuer2.webp);animation-delay:-.17s}
+kopf-streak{z-index:6}
+/* Eckige oder beschnittene Bilder: dort säße der Hut im Nichts */
+:is(.polaroid,.zelle,.front,.side,.spiegel,.reiter) :is(kopf-hut,kopf-rahmen,kopf-fleck){display:none}
+/* Ganz kleine Bilder bleiben ruhig */
+@container (max-width:27px){kopf-rahmen.feuer{display:none}}
+.board li:has(kopf-hut,kopf-rahmen.feuer){padding-top:18px}
+.podium button:has(kopf-hut,kopf-rahmen.feuer){z-index:2}
+.person:has(kopf-hut,kopf-rahmen.feuer){margin-top:44px}
+
+kopf-name.goldname{display:inline}
+.podium b:has(.goldname){padding:0 6cqw;border-radius:10cqw;background:#2a1503;text-shadow:none}
+.pol .goldname,.te-karte .goldname{background-image:linear-gradient(100deg,#8a5205,#c98a12 30%,#e9b93a 42%,#c98a12 54%,#8a5205)}
+kopf-titel{display:block;font-size:14px;line-height:1.3;font-weight:600;color:#f3c566;overflow-wrap:anywhere}
+.person kopf-titel{font-size:17px;margin-top:2px}.person p{margin:2px 0 0}
+
+.pol.vergoldet{background:linear-gradient(150deg,#fff3c4,#e5ad45 18%,#b9791f 34%,#ffe9a6 50%,#d5963a 66%,#9a5f14 82%,#f6d27c);box-shadow:0 1px 1px #0005,0 0 0 1px #7d4d12,0 0 18px #f6b84480,0 10px 20px #0008;color:#2a1503}
+.pol.vergoldet .photo{box-shadow:0 0 0 1px #7d4d12}
+.pol.vergoldet .cap small{color:#40240a}.pol.vergoldet .cap em{color:#7a0f0a}
+.pol.vergoldet .goldname{background:none;color:#2a1503!important;animation:none}
+
+.rampenlicht{position:relative;display:grid;justify-items:center;width:100%;margin-bottom:14px;padding:56px 16px 18px;border-radius:28px;overflow:hidden;text-align:center;color:#fbf1dc;background:radial-gradient(90% 60% at 50% 100%,#4a2b10,#120b0c 75%);box-shadow:inset 0 0 0 1px #f0c46966,0 10px 24px #0007}
+.rampenlicht>i{position:absolute;left:50%;top:0;width:min(100%,330px);height:100%;translate:-50%;background:linear-gradient(#fff3cfb0,#ffe9ad22 85%,#0000);clip-path:polygon(44% 0,56% 0,92% 100%,8% 100%)}
+.rampenlicht .disc{width:112px;height:112px}
+.rampenlicht b{position:relative;margin-top:14px;font:400 27px/1.15 Siegerschrift,var(--font);letter-spacing:0;overflow-wrap:anywhere}
+.rampenlicht>span,.rampenlicht kopf-titel{position:relative;font-size:16px;font-weight:600;color:#f0c469}
+
+.p-casino{--saum:14 8 10;background:#0e080a}.p-casino .go{--g-farbe:#ffffff24}
+@media(prefers-reduced-motion:reduce){kopf-rahmen,kopf-rahmen::before,kopf-rahmen::after,.goldname{animation:none!important}kopf-rahmen.feuer::after{display:none}}
+kopf-bild{isolation:isolate}
+/* Die Flammen sind doppelt so breit wie das Bild und brauchen Luft */
+.board li:has(.feuer) .disc{width:40px;height:40px;margin:4px 4px 0}
+.board li:has(.feuer) .wer{padding-left:6px}
+.person:has(.feuer){gap:38px;padding-left:22px}
+.person:has(.feuer) .disc{width:78px;height:78px}
+.rampenlicht:has(.feuer){padding-top:78px}
+.podium kopf-titel{max-width:100%;box-sizing:border-box;padding:0 2cqw;font-size:11.500cqw;line-height:13cqw;font-weight:700;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium .mine:has(+kopf-titel){margin-bottom:0}
+.podium kopf-titel+.num{margin-top:0;font-size:21cqw}.podium .r1 kopf-titel+.num{font-size:34cqw;margin-top:1cqw}

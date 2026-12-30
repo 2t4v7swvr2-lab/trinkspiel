@@ -74,7 +74,7 @@ const TEAM = (() => {
     show('wer', `<h2>${late ? 'Wer kommt noch dazu?' : 'Wer ist heute dabei?'}</h2>
       <p class="te-hin">${late ? 'Das Team wird gelost. Das kleinste bekommt zuerst Verstärkung.' : 'Tippe alle an, die gerade auf der Party sind.'}</p>
       ${ps.length ? '' : '<p>Alle aus der Runde sind schon in einem Team.</p>'}
-      <div class="te-wer">${ps.map(p => `<button data-do="team" data-v="da" data-p="${A.esc(p.id)}" aria-pressed="${here.has(p.id)}">${A.disc(p)}<span>${A.esc(p.name)}</span></button>`).join('')}</div>
+      <div class="te-wer">${ps.map(p => `<button data-do="team" data-v="da" data-p="${A.esc(p.id)}" aria-pressed="${here.has(p.id)}">${A.disc(p)}<span>${A.nam(p)}</span></button>`).join('')}</div>
       ${late || ps.length < 3 ? '' : `<button class="te-text" data-do="team" data-v="alle">${k === ps.length ? 'Auswahl aufheben' : 'Alle auswählen'}</button>`}
       <div class="te-fuss">${late ? '' : `<div class="te-wieviel" role="group" aria-labelledby="te-wv"><span id="te-wv">Teams</span>${[...Array(MAX - 1).keys()].map(i => `<button data-do="team" data-v="anzahl" data-n="${i + 2}" aria-pressed="${many === i + 2}">${i + 2}</button>`).join('')}</div>`}<p class="err" id="te-err" role="alert"></p><button class="go" data-do="team" data-v="${late ? 'dazu' : 'los'}" ${k < (late ? 1 : many) ? 'disabled' : ''}>${late ? (k ? `${n(k, 'Person', 'Leute')} dazulosen` : 'Noch niemand ausgewählt') : k < many ? `Mindestens ${many} Leute auswählen` : `${k} Leute in ${many} Teams losen`}</button></div>`, keep);
   }
@@ -84,7 +84,7 @@ const TEAM = (() => {
   async function losen() {
     mark(seen = `${d.id}-${d.draw}`);
     const order = []; for (let i = 0; i < d.players.length; i++) for (const s of teams()) if (side(s)[i]) order.push(side(s)[i]);
-    const col = s => `<div class="te-spalte s${s}"><span class="te-rund">${klein(s)}<b class="f${FARBE[s].length}">${FARBE[s]}</b></span><ul>${side(s).map(p => `<li data-p="${A.esc(p.id)}">${A.disc(person(p.id))}<span>${A.esc(person(p.id).name)}</span></li>`).join('')}</ul></div>`;
+    const col = s => `<div class="te-spalte s${s}"><span class="te-rund">${klein(s)}<b class="f${FARBE[s].length}">${FARBE[s]}</b></span><ul>${side(s).map(p => `<li data-p="${A.esc(p.id)}">${A.disc(person(p.id))}<span>${A.nam(person(p.id))}</span></li>`).join('')}</ul></div>`;
     show('losen', `<h2 id="te-titel" aria-live="polite">Die Teams werden gelost</h2><div class="te-feld ${teams().length > 2 ? 'reihen' : order.length > 14 ? 'viele' : ''}">${teams().map(col).join('')}</div><div class="te-mitte" aria-hidden="true"></div>
       <div class="te-fuss" id="te-fertig" hidden><p class="err" id="te-err" role="alert"></p><button class="go" data-do="close">Los geht’s</button>${lead() && !lage().top ? '<button class="te-text" data-do="team" data-v="neu">Neu mischen</button>' : ''}</div>`);
     const my = run, el = sheet(), li = id => [...el.querySelectorAll('li[data-p]')].find(x => x.dataset.p === id), alive = () => my === run && isOpen();
@@ -101,7 +101,7 @@ const TEAM = (() => {
     await wait(500);
     for (const p of order) {
       if (!alive()) return; if (skip) break;
-      const q = person(p.id), goal = li(p.id); mid.innerHTML = `<span class="te-karte">${A.disc(q)}<b>${A.esc(q.name)}</b></span>`;
+      const q = person(p.id), goal = li(p.id); mid.innerHTML = `<span class="te-karte">${A.disc(q)}<b>${A.nam(q)}</b></span>`;
       goal.scrollIntoView({ block: 'nearest' });
       const c = mid.firstChild, pic = c.querySelector('.disc'), from = pic.getBoundingClientRect(), to = goal.querySelector('.disc').getBoundingClientRect();
       c.animate([{ transform: 'scale(.4) rotate(-20deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: step * .35, easing: 'cubic-bezier(.2,1.4,.4,1)' });
@@ -119,7 +119,7 @@ const TEAM = (() => {
   // Der Krug des führenden Teams ist voll, der andere im Verhältnis dazu
   const krug = (s, x, top) => `<span class="te-krug l${top ? Math.round(x / top * 20) : 0}" aria-hidden="true"><img alt="" src="picolo-krug-leer.webp"><img class="voll" alt="" src="picolo-krug-voll.webp">${x ? '<img class="schaum" alt="" src="picolo-krug-schaum.webp">' : ''}</span>`;
   const tafel = () => { const { x, top } = lage(); return `<div class="te-tafel t${x.length}">${teams().map(s => `<div class="s${s}">${krug(s, x[s], top)}<span class="te-rund">${klein(s)}<b class="te-zahl ${A.lang(x[s])}">${A.zahl(x[s])}</b></span><b class="te-name">${x.length > 2 ? FARBE[s] : NAME[s]}</b></div>`).join('')}</div>`; };
-  const liste = () => `<div class="te-listen">${teams().map(s => `<ul class="s${s}" aria-label="${NAME[s]}">${teams().length > 2 ? `<li class="te-wem">${NAME[s]}</li>` : ''}${side(s).sort((a, b) => score(b) - score(a)).map(p => `<li>${A.disc(person(p.id))}<span><b>${A.esc(person(p.id).name)}</b><small>${[p.pts && n(p.pts, 'Punkt', 'Punkte'), p.wins && n(p.wins, 'Sieg', 'Siege')].filter(Boolean).join(', ') || 'Noch nichts'}</small></span><strong class="${A.lang(score(p))}">${A.zahl(score(p))}</strong></li>`).join('')}</ul>`).join('')}</div>`;
+  const liste = () => `<div class="te-listen">${teams().map(s => `<ul class="s${s}" aria-label="${NAME[s]}">${teams().length > 2 ? `<li class="te-wem">${NAME[s]}</li>` : ''}${side(s).sort((a, b) => score(b) - score(a)).map(p => `<li>${A.disc(person(p.id))}<span><b>${A.nam(person(p.id))}</b><small>${[p.pts && n(p.pts, 'Punkt', 'Punkte'), p.wins && n(p.wins, 'Sieg', 'Siege')].filter(Boolean).join(', ') || 'Noch nichts'}</small></span><strong class="${A.lang(score(p))}">${A.zahl(score(p))}</strong></li>`).join('')}</ul>`).join('')}</div>`;
   const regeln = () => `<details class="te-regeln"><summary>So wird gezählt</summary><ul><li>Jedes Getränk zählt mit seinen normalen Punkten fürs Team.</li><li>Jeder Sieg in einem Spiel bringt ${d.win} Punkte extra.</li><li>Gezählt wird ab der Auslosung bis 6 Uhr morgens.</li><li>In der allgemeinen Rangliste bekommt jeder seine Punkte und Siege wie immer.</li><li>Starten und Nachzügler dazulosen darf jeder. Beenden und neu mischen darf, wer gestartet hat, und Tom.</li></ul></details>`;
   function stand(keep) {
     if (!on()) return over() ? ende() : wer();
@@ -134,7 +134,7 @@ const TEAM = (() => {
     show('ende', `<h2>${w < 0 ? (vorn.length < x.length ? `${und(vorn.map(s => FARBE[s]))} teilen sich den Sieg` : 'Unentschieden!') : `${NAME[w]} gewinnt!`}</h2>
       ${w < 0 ? '' : `<div class="te-sieg"><img class="te-kranz" alt="" src="pferde-kranz.webp"><span class="te-rund s${w}">${klein(w)}<b class="te-zahl ${A.lang(x[w])}">${A.zahl(x[w])}</b></span></div>`}
       ${x.length > 2 ? `<ol class="te-plaetze">${[...teams()].sort((a, b) => x[b] - x[a]).map(s => `<li class="s${s}"><i>${1 + x.filter(v => v > x[s]).length}.</i>${klein(s)}<b>${NAME[s]}</b><strong>${A.zahl(x[s])}</strong></li>`).join('')}</ol>` : `<p class="te-gegen"><b>${A.zahl(x[0])}</b> Rot<i>gegen</i>Blau <b>${A.zahl(x[1])}</b></p>`}
-      ${best && score(best) ? `<p class="te-best">${A.disc(person(best.id))}<span>Am meisten beigetragen hat <b>${A.esc(person(best.id).name)}</b> mit ${n(score(best), 'Punkt', 'Punkten')}.</span></p>` : ''}
+      ${best && score(best) ? `<p class="te-best">${A.disc(person(best.id))}<span>Am meisten beigetragen hat <b>${A.nam(person(best.id))}</b> mit ${n(score(best), 'Punkt', 'Punkten')}.</span></p>` : ''}
       ${liste()}<div class="te-fuss"><button class="go" data-do="close">Fertig</button><button class="te-text" data-do="team" data-v="wer">Neuen Team-Abend starten</button></div>`);
     if (w >= 0 && !A.calm()) { A.confetti(A.sheet); A.ton('flipprost'); }
   }

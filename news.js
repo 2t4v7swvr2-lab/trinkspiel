@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['casino', '2026-12-30', 'neu', 'Neues Spiel: Casino', 'Poker, Roulette, Blackjack und Slots mit 100 Chips im Monat. Im Shop gibt es Hüte, Rahmen, Titel und Streiche, die alle sehen, und für 5.000 Chips einen Kasten Bier.', 'plakat-casino.webp'],
   ['rad-hart', '2026-12-29', 'anders', 'Glücksrad ist härter', 'Mehr Schlucke und fiese Aufgaben: Handy her, Diener, Story und eine Höchststrafe. Glück gehabt gibt es nicht mehr.', 'neu-rad-hart.webp'],
   ['auswahl', '2026-12-29', 'anders', 'Nur noch richtige Getränke', 'Die Auswahl beim Eintragen ist kürzer.', 'neu-auswahl.webp'],
   ['hoechststrafe', '2026-12-29', 'anders', 'Höchststrafe wieder lesbar', 'Bei Picolo lag der Text bei manchen Höchststrafen über dem Profilbild. Jetzt steht er darunter.', 'neu-hoechststrafe.webp'],

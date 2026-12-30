@@ -24,6 +24,8 @@ const ERR = {
   bus_wenige: 'Dafür braucht ihr mindestens 3 Leute.', bus_warten: 'Einen Moment noch, jemand ist noch dran.', bus_dabei: 'Du spielst gerade nicht mit.', bus_zug: 'Das geht gerade nicht.',
   pferd_wenige: 'Es müssen mindestens 2 Leute gesetzt haben.',
   wurf_wenige: 'Es müssen mindestens 2 Leute mitspielen.',
+  casino_gleich: 'Einen Moment, die letzte Runde läuft noch.', casino_pleite: 'Du hast gerade keine Chips. Am Monatsersten gibt es 100 neue.', casino_voll: 'An diesem Tisch ist kein Platz mehr frei.', casino_wenige: 'Dafür braucht ihr mindestens zwei Leute am Tisch.',
+  casino_chips: 'Dafür reichen deine Chips nicht.', casino_text: 'Das ist zu lang oder leer.', casino_name: 'So heißt schon jemand in der Runde.', casino_licht: 'Im Rampenlicht steht schon jemand. Versuch es später.', casino_alt: 'Das hat nicht geklappt. Zieh noch einmal.',
   liar_voll: 'Alle 20 Plätze sind belegt.', liar_wahl: 'Jemand ist ausgestiegen. Wähle noch mal.',
   netz: 'Keine Verbindung. Versuch es gleich noch mal.',
 };
@@ -50,7 +52,7 @@ const STAND = 'deckel-stand';
 const standSave = t => { if (lastSince === null) try { localStorage[STAND] = JSON.stringify({ t, d: S }); } catch { try { localStorage.removeItem(STAND); } catch {} } };
 function standLoad() {
   if (S || !token() || since() !== null) return;
-  try { const x = JSON.parse(localStorage[STAND] || 'null'); if (x?.t === token() && x.d?.players) { S = x.d; lastSince = null; } } catch {}
+  try { const x = JSON.parse(localStorage[STAND] || 'null'); if (x?.t === token() && x.d?.players) { S = x.d; lastSince = null; casLaden(); } } catch {}
 }
 const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; try { localStorage.removeItem(STAND); } catch {} if (r) try { localStorage.deckelAlt = JSON.stringify([r.token, ...dead()].slice(0, 20)); } catch {} };
 
@@ -96,14 +98,14 @@ let einzeln = false, halt = false, again = false;
 async function abruf(args, t) {
   if (!einzeln) try {
     const v = (x, von) => x && von === t ? x.v : -1;
-    return await api('poll', { ...args, p_v: { bus: v(bus, busFor), liar: v(lg, lgFor), cards: v(cd, cdFor), horse: v(hz, hzFor), dice: v(dz, dzFor), pyra: v(py, pyFor), dart: v(dt, dtFor), team: TEAM.kennt(t) } });
+    return await api('poll', { ...args, p_v: { bus: v(bus, busFor), liar: v(lg, lgFor), cards: v(cd, cdFor), horse: v(hz, hzFor), dice: v(dz, dzFor), pyra: v(py, pyFor), dart: v(dt, dtFor), casino: v(cas, casFor), team: TEAM.kennt(t) } });
   } catch (e) { if (e.message !== 'fehlt') throw e; einzeln = true; }
   return { state: await api('state', args) };
 }
 function verteilen(x, nr) {
   if (!S) return;
   // Ein Fehler in einem Spiel darf die anderen und die Rangliste nicht aufhalten
-  for (const f of [() => busTake(x.bus), () => lgTake(x.liar), () => cdTake(x.cards), () => hzTake(x.horse), () => dzTake(x.dice), () => pyTake(x.pyra), () => dtTake(x.dart, nr), () => 'teamv' in x && TEAM.nimm(x.team, x.teamv)])
+  for (const f of [() => busTake(x.bus), () => lgTake(x.liar), () => cdTake(x.cards), () => hzTake(x.horse), () => dzTake(x.dice), () => pyTake(x.pyra), () => dtTake(x.dart, nr), () => casTake(x.casino), () => 'teamv' in x && TEAM.nimm(x.team, x.teamv)])
     try { f(); } catch (e) { console.error(e); }
 }
 let lastSince, lastDay;
@@ -121,7 +123,7 @@ async function sync(force) {
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
     try { verteilen(alles, nr); } finally { halt = false; if (again) render(); }
-    if (d) { tidy(); faces(); talkUnder(); happyTick(); }
+    if (d) knallt(); if (d) { tidy(); faces(); talkUnder(); happyTick(); }
     if (einzeln) { if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll(); dtPoll(); }
     warteLos(); kastenTick(); review(); reports(); dtMelden(); einzeln ? TEAM.poll() : TEAM.gruss(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
@@ -179,13 +181,19 @@ function streak(id) {
 }
 const FLAME = '<kopf-flamme class="flamme" aria-hidden="true">🔥</kopf-flamme>';     // das Emoji, sieht auf jedem Handy aus wie auf seiner Tastatur
 // Profilbild, rechts unten am Rand die Streak ('now' oder 'best'), in den Spielen blendet style.css sie aus. Eigene Elementnamen, damit Regeln für span, b und i in den Listen nicht greifen.
-const kopf = (p, which) => {
+const kopf = (p, which, blank) => {
   let pic;
   if (p.pic && av[p.id]?.v === p.pic) pic = `<img class="bild" alt="" src="${av[p.id].src}">`;
   else { const [id, g] = grad(p.tone || color(p.id)); pic = `<svg class="bild" viewBox="0 0 100 100" aria-hidden="true"><defs>${g}</defs><circle cx="50" cy="50" r="50" fill="url(#${id})"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="700" fill="#000">${esc([...p.name][0]?.toUpperCase())}</text></svg>`; }
   const n = streak(p.id)[which];
-  return `<kopf-bild class="disc">${pic}${n ? `<kopf-streak aria-hidden="true">${FLAME}${n}</kopf-streak>` : ''}</kopf-bild>`;
+  return `<kopf-bild class="disc">${pic}${blank ? '' : deko(p.id)}${n ? `<kopf-streak aria-hidden="true">${FLAME}${n}</kopf-streak>` : ''}</kopf-bild>`;
 };
+// Aus dem Casino (Abschnitt Casino): Hut, Rahmen und Tomate am Bild, goldener oder fremder Name, Titel
+const deko = id => { const t = casLeute(id), g = t?.t || {}; return !t ? '' : `${g.rahmen ? `<kopf-rahmen class="${esc(g.rahmen)}" aria-hidden="true"></kopf-rahmen>` : ''}${g.kopf ? `<kopf-hut class="${esc(g.kopf)}" aria-hidden="true"></kopf-hut>` : ''}${t.f > Date.now() ? '<kopf-fleck aria-hidden="true"></kopf-fleck>' : ''}`; };
+const hatEr = (id, k) => casLeute(id)?.t?.[k];
+const nam = p => hatEr(p?.id, 'goldname') ? `<kopf-name class="goldname">${esc(p.name)}</kopf-name>` : esc(p?.name);
+const titel = id => { const t = hatEr(id, 'titel'); return t ? `<kopf-titel>${esc(t)}</kopf-titel>` : ''; };
+const echt = p => p.echt || p.name;       // der eigene Name, auch wenn gerade ein gekaufter Spitzname gilt
 const disc = p => kopf(p, 'now');         // überall die laufende Streak, nur im Profil die beste
 function ring(c, middle, label) {
   const [id, g] = grad(c), glow = `g${++gid}`;
@@ -199,9 +207,9 @@ const lang = n => { const l = zahl(n).length; return l < 5 ? '' : l < 8 ? 'l7' :
 const MASS = '<svg class="glass" viewBox="480 446 640 724" aria-hidden="true"><path d="M970 678c95-12 124 45 124 105 0 110-10 232-119 232" fill="none" stroke="#a9cde2" stroke-width="58"/><path d="M970 670c84-10 108 40 108 105 0 110-10 232-103 232" fill="none" stroke="#d5ebf6" stroke-width="30"/><path d="M625 600h350l6 520H619z" fill="#f6ab1d"/><path d="M868 600h107l6 520H868z" fill="#d98612"/><g fill="#ffc84e"><rect x="646" y="690" width="89" height="184" rx="44.500"/><rect x="755" y="690" width="89" height="184" rx="44.500"/><rect x="646" y="900" width="89" height="184" rx="44.500"/><rect x="755" y="900" width="89" height="184" rx="44.500"/></g><g fill="#ee9b22"><rect x="866" y="690" width="88" height="184" rx="44"/><rect x="866" y="900" width="88" height="184" rx="44"/></g><path d="M664 809v-72q0-24 20-27M773 809v-72q0-24 21-27M664 1019v-72q0-24 20-27M773 1019v-72q0-24 21-27" fill="none" stroke="#ffebb4" stroke-width="12" stroke-linecap="round"/><path d="M619 1117h249v53H652q-33 0-33-33z" fill="#d5ebf6"/><path d="M868 1117h113v20q0 33-33 33h-80z" fill="#a9cde2"/><path d="M900 520c50-34 98-2 98 47 0 14-3 22-5 28-2 45-45 62-69 39-20 34-60 30-76 6z" fill="#ecdcb9"/><path d="M604 592c-20-50 17-99 72-89 14-60 94-72 127-27 38-42 112-20 121 30 22 70-4 126-74 134-17 21-49 18-64 0-13 11-33 10-46 0-7 36-11 70-11 110 0 33-50 33-50 0 0-40-2-78-12-104-36 9-63-18-63-54z" fill="#fff8e6"/></svg>';
 // Die ersten drei auf dem Treppchen, die 3D-Bilder dazu stehen in style.css. Bei Gleichstand teilen sie sich Stufe und Glas.
 const podium = (top, ps = S.players, one = 'Punkt', more = 'Punkte', key = 'data-pts') => `<ol class="podium ${fresh ? 'in' : ''}">${top.map(p => `<li class="r${rank(p, ps)}"><button data-do="person" data-v="${esc(p.id)}" aria-label="Platz ${rank(p, ps)}: ${esc(p.name)}, ${zahl(p.points)} ${p.points === 1 ? one : more}. Profil ansehen">
-    <span class="stufe"></span>${disc(p)}<span class="plinth"><b class="${p.id === S.me ? 'mine' : ''}">${esc(p.name)}</b><span class="num pts ${lang(p.points)}" ${key}="${esc(p.id)}">${zahl(p.points)}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
+    <span class="stufe"></span>${disc(p)}<span class="plinth"><b class="${p.id === S.me ? 'mine' : ''}">${nam(p)}</b>${titel(p.id)}<span class="num pts ${lang(p.points)}" ${key}="${esc(p.id)}">${zahl(p.points)}</span><small>${p.points === 1 ? one : more}</small></span></button></li>`).join('')}</ol>`;
 // Alle ab Platz 4, für Getränke und Spiele gleich
-const reihen = (rest, ps, count, one, more, key) => `<ol class="board ${fresh ? 'in' : ''}">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''} ${p.points ? '' : 'null'}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="rank">${rank(p, ps)}</span>${disc(p)}<span class="wer"><b>${esc(p.name)}</b>
+const reihen = (rest, ps, count, one, more, key) => `<ol class="board ${fresh ? 'in' : ''}">${rest.map(p => `<li class="${p.id === S.me ? 'me' : ''} ${p.points ? '' : 'null'}"><button class="open" data-do="person" data-v="${esc(p.id)}" aria-label="Profil von ${esc(p.name)} ansehen"></button><span class="rank">${rank(p, ps)}</span>${disc(p)}<span class="wer"><b>${nam(p)}</b>${titel(p.id)}
       <span class="small dim">${count(p)}</span></span>
       <span class="wert"><span class="num pts ${lang(p.points)}" ${key}="${esc(p.id)}">${zahl(p.points)}</span><small>${p.points === 1 ? one : more}</small></span></li>`).join('')}</ol>`;
 const line = d => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -226,9 +234,9 @@ function render() {
   const y = scrollY;
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
-    ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
+    ${who ? album === 'news' ? NEUES.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + lichtCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
-      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
+      ? `<button data-do="tab" data-v="${b[0]}" ${tab === b[0] ? 'aria-current="page"' : ''}>${b[1]}${b[2]}${b[0] === 'spiele' && (busOn() || lgOn() || cdOn() || hzOn() || dzOn() || pyOn() || dtOn() || casOn()) ? '<i class="dot" aria-label="Spiel läuft"></i>' : b[0] === 'profil' && NEUES.punkt() ? '<i class="dot" aria-label="Neuigkeiten"></i>' : ''}</button>`
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   PLUS.nach(); scrollTo(0, y); fresh = false; measure();
   app.querySelectorAll('img[data-id]').forEach(i => eye.observe(i));
@@ -248,20 +256,20 @@ function board() {
 // ---------- Kasten Bier ----------
 // Jedes neue Bild gewinnt mit 1 zu 100.000 einen Kasten Bier, das Los zieht der Server.
 // S.kasten: die Gewinne der letzten sieben Tage, neueste zuerst: { id, player, at }. Ohne update-kasten.sql fehlt das Feld.
-const kaesten = () => (S?.kasten || []).filter(w => Date.now() - new Date(w.at) < 7 * 864e5 && S.players.some(p => p.id === w.player));
+const kaesten = () => [...(S?.kasten || []), ...casKasten()].sort((a, b) => new Date(b.at) - new Date(a.at)).filter(w => Date.now() - new Date(w.at) < 7 * 864e5 && S.players.some(p => p.id === w.player));
 // Jeder kann die Nachricht für sich wegtippen, gemerkt wird das auf dem Handy
-const kastenCard = () => kaesten().filter(w => !(memo('deckel-kasten-weg') || []).includes(w.id)).map(w => `<section class="kasten-karte"><button data-do="kasten" data-v="${esc(w.id)}"><img alt="" src="kasten.webp?v=78"><span><b>${w.player === S.me ? 'Du hast' : `${esc(S.players.find(p => p.id === w.player).name)} hat`} einen Kasten Bier gewonnen!</b><small>${when(w.at)}</small></span></button><button class="weg" data-do="kastenweg" data-v="${esc(w.id)}" aria-label="Nachricht ausblenden">${line('<path d="M8 8l12 12M20 8L8 20"/>')}</button></section>`).join('');
+const kastenCard = () => kaesten().filter(w => !(memo('deckel-kasten-weg') || []).includes(w.id)).map(w => `<section class="kasten-karte"><button data-do="kasten" data-v="${esc(w.id)}"><img alt="" src="kasten.webp?v=78"><span><b>${w.player === S.me ? 'Du hast' : `${esc(S.players.find(p => p.id === w.player).name)} hat`} ${w.casino ? 'im Casino einen Kasten Bier erspielt' : 'einen Kasten Bier gewonnen'}!</b><small>${when(w.at)}</small></span></button><button class="weg" data-do="kastenweg" data-v="${esc(w.id)}" aria-label="Nachricht ausblenden">${line('<path d="M8 8l12 12M20 8L8 20"/>')}</button></section>`).join('');
 const kastenWeg = id => { memo('deckel-kasten-weg', [...(memo('deckel-kasten-weg') || []), id].slice(-20)); render(); };
 // Das große Fenster geht beim Gewinner einmal von selbst auf, sobald nichts anderes offen ist
 function kastenTick() {
   if (!S || sheet.open || adding || document.hidden) return;
-  const seen = memo('deckel-kasten') || [], w = kaesten().find(w => w.player === S.me && !seen.includes(w.id)); if (!w) return;
+  const seen = memo('deckel-kasten') || [], w = kaesten().find(w => w.player === S.me && !w.casino && !seen.includes(w.id)); if (!w) return;
   memo('deckel-kasten', [...seen, w.id].slice(-20)); kastenShow(w.id);
 }
 function kastenShow(id) {
   const w = kaesten().find(w => w.id === id), mine = w?.player === S.me; if (!w) return;
   open(`<div class="strahlen" aria-hidden="true"></div><h2>${mine ? 'Du hast gewonnen!' : `${esc(S.players.find(p => p.id === w.player).name)} hat gewonnen!`}</h2>
-    <img class="kiste" alt="Ein voller Kasten Bier" src="kasten.webp?v=78"><p><b>Ein Kasten Bier, gratis</b>Die Chance war 1 zu 100.000.</p><button class="go" data-do="close">${mine ? 'Prost!' : 'Schließen'}</button>`, 'gewinn');
+    <img class="kiste" alt="Ein voller Kasten Bier" src="kasten.webp?v=78"><p><b>Ein Kasten Bier, gratis</b>${w.casino ? 'Im Casino erspielt, für 5.000 Chips.' : 'Die Chance war 1 zu 100.000.'}</p><button class="go" data-do="close">${mine ? 'Prost!' : 'Schließen'}</button>`, 'gewinn');
   TON.play('fanfare'); if (mine) navigator.vibrate?.([90, 60, 90, 60, 220]);
   if (calm()) return;
   confetti(sheet); if (mine) for (const t of [1500, 3000]) setTimeout(() => { if (sheet.open && sheet.classList.contains('gewinn')) { confetti(sheet); TON.play('flipprost'); } }, t);
@@ -455,7 +463,7 @@ function profile(id) {
   if (!p) return gone(back);
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
-  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${esc(p.name)}</h2>
+  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
@@ -521,13 +529,14 @@ function polaroid(d, big) {
   const name = nameOf(d.player), kind = kindName(d.kind), what = d.label || kind, all = d.label ? `${d.label} (${kind})` : kind;
   const n = Object.keys(d.react).length, top = EMOJI.map(e => [e, Object.values(d.react).filter(x => x === e).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join('');
   const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
-    <span class="cap"><b>${esc(name)}</b><em class="${lang(d.points)}">${d.mal > 1 ? '<i>×2</i>' : ''}+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
-  if (big) return `<div class="pol big">${inner}</div>`;
-  return `<button class="pol" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
+    <span class="cap"><b>${nam(S.players.find(p => p.id === d.player) || { name })}</b><em class="${lang(d.points)}">${d.mal > 1 ? '<i>×2</i>' : ''}+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
+  const gold = hatEr(d.player, 'foto') ? ' vergoldet' : ''; if (big) return `<div class="pol big${gold}">${inner}</div>`;
+  return `<button class="pol${gold}" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
 }
 const reactions = d => EMOJI.map(e => { const n = Object.values(d.react).filter(x => x === e).length; return `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${d.react[S.me] === e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
 
 const EMOJI = ['🍻', '🔥', '😂', '😍', '😮'];
+const echtOf = id => echt(S.players.find(p => p.id === id) || { name: 'Jemand' });
 const nameOf = id => S.players.find(p => p.id === id)?.name || 'Jemand';
 
 // ---------- Foto groß mit Reaktionen und Kommentaren ----------
@@ -681,18 +690,18 @@ const running = () => game && game.phase !== 'end';
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Profilbild zum Namen. Wer die App nicht hat, bekommt den Anfangsbuchstaben in einer festen Farbe.
-const mug = name => disc(S?.players.find(p => p.name === name) || { name, tone: COLORS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length] });
-const mugs = (name, mark, admin) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${esc(name)}${chief(admin)}</span>`;
+const mug = name => disc(S?.players.find(p => p.name === name || p.echt === name) || { name, tone: COLORS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % COLORS.length] });
+const mugs = (name, mark, admin) => `<span class="mug">${mug(name)}${mark ? `<i>${mark}</i>` : ''}</span><span>${nam(S?.players.find(p => p.name === name || p.echt === name) || { name })}${chief(admin)}</span>`;
 
 // Ein Plakat je Spiel. Ein Tipp irgendwo darauf drückt den weißen Knopf.
 const poster = (cls, bild, title, facts, live, buttons) => `<section class="gamecard stack ${cls}"><div class="art"><img src="plakat-${bild}.webp" alt="" decoding="async"></div><h2>${title}</h2><p class="${live ? 'live' : 'facts'}">${live || facts}</p>${buttons}</section>`;
 const doing = (host, n, lobby) => lobby ? `${esc(host)} wartet auf Mitspieler, ${n} ${n === 1 ? 'ist' : 'sind'} dabei` : `Es läuft gerade ein Spiel mit ${n} Leuten`;
 const KREISEL = line('<path d="M4 9h3.500c6 0 7 10 13 10H24M4 19h3.500c2.200 0 3.700-1.300 5-3M15 12c1.300-1.700 3-3 5.500-3H24M21 6l3 3-3 3M21 16l3 3-3 3"/>');
 let leute = 0;                             // Filter: 0 alle, sonst wie viele mitspielen (3 heißt ab drei)
-const SPIELE = [['luegner', 3, 'Finde den Lügner', () => lgCard(), () => lgOn()], ['picolo', 3, 'Picolo', () => cdCard(), () => cdOn()], ['bus', 3, 'Busfahrer', () => busCard(), () => busOn()], ['rad', 2, 'Glücksrad', () => poster('p-rad', 'rad', 'Glücks&shy;rad', 'Ab 2 Leuten, an einem Handy', '', '<button class="go" data-do="rad" data-v="neu">Spielen</button>')],
+const SPIELE = [['casino', 1, 'Casino', () => casCard(), () => casOn()], ['luegner', 3, 'Finde den Lügner', () => lgCard(), () => lgOn()], ['picolo', 3, 'Picolo', () => cdCard(), () => cdOn()], ['bus', 3, 'Busfahrer', () => busCard(), () => busOn()], ['rad', 2, 'Glücksrad', () => poster('p-rad', 'rad', 'Glücks&shy;rad', 'Ab 2 Leuten, an einem Handy', '', '<button class="go" data-do="rad" data-v="neu">Spielen</button>')],
   ['bieramide', 3, 'Bieramide', () => pyCard(), () => pyOn()], ['pferd', 2, 'Pferderennen', () => hzCard(), () => hzOn()], ['wuerfel', 2, 'Würfelspiel', () => dzCard(), () => dzOn()], ['flipper', 1, 'Flipper', () => poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', '<button class="go" data-do="flipper" data-v="">Spielen</button>')],
   ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
-const passt = g => !leute || g[0] === 'dart' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
+const passt = g => !leute || g[0] === 'dart' || g[0] === 'casino' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
 // Läuft gerade etwas, steht es ganz oben
 function games() {
   const l = SPIELE.filter(g => passt(g) || g[4]?.()).sort((a, b) => !!b[4]?.() - !!a[4]?.());
@@ -787,7 +796,7 @@ const suspects = (list, act, picked) => `<div class="who-list pinnwand ${list.le
 const accuse = (left, name) => left ? `Noch ${left} auswählen` : name ? `${esc(name)} anklagen` : 'Anklage erheben';
 
 function setupView() {
-  const all = [...S.players.map(p => p.name), ...setup.guests], n = setup.picked.length, max = maxLiars(n), min = setup.horse ? 2 : 3;
+  const all = [...S.players.map(echt), ...setup.guests], n = setup.picked.length, max = maxLiars(n), min = setup.horse ? 2 : 3;
   setup.liars = Math.min(Math.max(1, setup.liars), max);
   return `<h2>Wer spielt mit?</h2><p class="dim">${setup.cards ? 'Tippt alle an, die mitspielen. Eine Person behält das Handy und liest vor.' : setup.rad ? 'Tippt alle an, die aufs Rad kommen.' : setup.dice ? 'Tippt euch in der Reihenfolge an, in der ihr sitzt. So würfelt ihr nachher reihum.' : setup.horse ? 'Tippt alle an, die mitspielen. In dieser Reihenfolge setzt ihr gleich.' : 'Tippt euch in der Reihenfolge an, in der ihr sitzt. So geht nachher das Handy herum.'}</p>
     <div class="who-list">${all.map((name, i) => { const at = setup.picked.indexOf(name); return `<button data-do="game" data-v="toggle" data-n="${i}" aria-pressed="${at >= 0}">${mugs(name, at >= 0 && (setup.cards || setup.rad ? '✓' : at + 1))}</button>`; }).join('')}</div>
@@ -828,7 +837,7 @@ function play(what, b, extras) {
   if (Date.now() < locked) return;                 // ein Doppeltipp darf nicht das Wort der nächsten Person zeigen
   const n = +b?.dataset.n;
   if (what === 'toggle' || what === 'guest' || what === 'liars') {
-    const all = [...S.players.map(p => p.name), ...setup.guests];
+    const all = [...S.players.map(echt), ...setup.guests];
     if (what === 'liars') setup.liars += n;
     else if (what === 'toggle') { const name = all[n]; setup.picked = setup.picked.includes(name) ? setup.picked.filter(x => x !== name) : [...setup.picked, name]; }
     else {
@@ -845,8 +854,8 @@ function play(what, b, extras) {
     return showGame(false);
   }
   if (what === 'setup') {
-    const old = memo(`deckel-leute-${S.code}`), names = S.players.map(p => p.name), guests = (old?.guests || []).filter(x => !names.includes(x));
-    setup = { guests, picked: old ? old.picked.filter(x => names.includes(x) || guests.includes(x)) : extras?.rad ? [...new Set([S.me, ...S.feed.filter(d => Date.now() - Date.parse(d.at) < 6 * 36e5).map(d => d.player)])].map(nameOf) : [nameOf(S.me)], liars: old?.liars || 1, ...extras };
+    const old = memo(`deckel-leute-${S.code}`), names = S.players.map(echt), guests = (old?.guests || []).filter(x => !names.includes(x));
+    setup = { guests, picked: old ? old.picked.filter(x => names.includes(x) || guests.includes(x)) : extras?.rad ? [...new Set([S.me, ...S.feed.filter(d => Date.now() - Date.parse(d.at) < 6 * 36e5).map(d => d.player)])].map(echtOf) : [echtOf(S.me)], liars: old?.liars || 1, ...extras };
     if (setup.keep) { setup.guests = [...new Set([...guests, ...solo.names.filter(x => !names.includes(x))])]; setup.picked = [...solo.names]; }
   } else setup = what === 'start' ? setup : null;
   if (what === 'start') { const { picked, liars } = setup; if (picked.length < (setup.horse ? 2 : 3)) return; if (setup.horse) { locked = Date.now() + 500; return (setup.rad ? n => { setup = null; RAD.start(n); } : setup.dice ? dsStart : rdStart)([...picked]); } if (setup.cards) { locked = Date.now() + 500; return soloStart([...picked]); } setup = null; deal([...picked], liars); }
@@ -2166,6 +2175,63 @@ async function dtPlay(v) {
 sheet.addEventListener('cancel', e => { if (sheet.classList.contains('dtx') && !DART.zurueck()) e.preventDefault(); });
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('dtx')) return; DART.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
+// ---------- Casino ----------
+// Die Spiele stehen in gambeln.js, die Regeln und jeder Zufall auf dem Server (update-casino.sql). Hier sind die Verbindung
+// und alles, was gekaufte Sachen in der übrigen App tun: Hüte, Rahmen, Namen, Titel, Konfetti, goldene Fotos, Tomaten, Rampenlicht.
+// cas: { v, roh: Antwort des Servers, leute: { id: { c Chips, t trägt, f Tomate bis, s Spitzname, sr bis } }, licht, kasten, tische }
+let cas = null, casFor = null, casSig = '';
+const casLeute = id => cas && casFor === token() ? cas.leute[id] : null;
+const casKasten = () => cas && casFor === token() ? cas.kasten.map(k => ({ ...k, casino: true })) : [];
+const casTische = () => cas && casFor === token() ? Object.entries(cas.tische).filter(([k, t]) => !k.startsWith('solo') && t.da.length) : [];
+const casOn = () => casTische().length > 0;
+const casBau = (x, um) => {              // Sekunden in Uhrzeiten umrechnen, damit auch ein alter Stand pünktlich abläuft
+  const bis = s => um + s * 1000; cas = { ...x, um, roh: x, leute: {}, licht: x.licht && { id: x.licht.id, bis: bis(x.licht.rest) } }; casFor = token();
+  for (const [id, p] of Object.entries(x.leute)) cas.leute[id] = { ...p, f: p.f && bis(p.f), sr: p.sr && bis(p.sr) };
+};
+// Der gespeicherte Stand, damit die Hüte schon beim Öffnen sitzen
+const casLaden = () => { const x = memo('deckel-casino'); if (x?.t === token() && x.d?.leute) try { casBau(x.d, x.um); } catch { cas = null; } casNamen(); };
+function casNamen() {                    // Spitznamen gelten überall, der echte Name bleibt in p.echt
+  if (S) for (const p of S.players) { p.echt ??= p.name; const t = casLeute(p.id); p.name = t?.s && t.sr > Date.now() ? t.s : p.echt; }
+}
+const casRoh = () => { const r = b => Math.max(0, Math.round((b - Date.now()) / 1000)), l = {}; for (const [id, p] of Object.entries(cas.leute)) { l[id] = { ...cas.roh.leute[id] }; if (p.f) l[id].f = r(p.f); if (p.sr) { l[id].sr = r(p.sr); if (!l[id].sr) delete l[id].s; } } return { ...cas.roh, leute: l, licht: cas.licht && cas.licht.bis > Date.now() ? { id: cas.licht.id, rest: r(cas.licht.bis) } : null }; };
+const casWer = () => S.players.map(p => ({ id: p.id, name: echt(p), disc: kopf(p, 'now', true) }));
+function casTake(x) {
+  const t = token();
+  if (x?.leute && !(cas && casFor === t && x.v < cas.v)) {
+    const alt = casFor === t ? new Set(casTische().filter(([, t]) => t.phase === 'lobby').map(([k]) => k)) : null; casBau(x, Date.now()); memo('deckel-casino', { t, um: Date.now(), d: x });
+    if (alt) for (const [k, l] of casTische()) if (l.phase === 'lobby' && !alt.has(k) && !l.da.includes(S.me) && !sheet.classList.contains('gbx')) toast(`${nameOf(l.da[0])} wartet beim ${CASNAME[k]} auf Mitspieler`);
+  }
+  casNamen(); if (cas && casFor === t && sheet.classList.contains('gbx') && x) GAMBELN.stand(casRoh(), casWer());
+  const sig = cas && casFor === t ? JSON.stringify([S.players.map(p => { const c = cas.leute[p.id]; return c && [p.name, c.t, c.f > Date.now()]; }), lichtOn()?.id, cas.kasten.length, casTische()]) : '';
+  if (sig !== casSig) { casSig = sig; halt ? again = true : render(); }
+}
+const CASNAME = { poker: 'Poker', roulette: 'Roulette', black: 'Blackjack' };
+const lichtOn = () => { const l = casFor === token() && cas?.licht; return l && l.bis > Date.now() && S.players.some(p => p.id === l.id) ? l : null; };
+const lichtCard = () => { const l = lichtOn(); if (!l) return ''; const p = S.players.find(p => p.id === l.id); return `<button class="rampenlicht" data-do="person" data-v="${esc(p.id)}"><i></i>${disc(p)}<b>${nam(p)}</b>${titel(p.id)}<span>steht im Rampenlicht</span></button>`; };
+const casCard = () => {
+  const l = casTische(), ich = l.find(([, t]) => t.da.includes(S.me)), w = ich || l.find(([, t]) => t.phase === 'lobby') || l[0]; let live = '';
+  if (w) { const [k, t] = w, a = t.da.filter(id => id !== S.me), n = CASNAME[k]; live = ich ? `Du sitzt noch beim ${n}` : t.phase === 'lobby' ? `${esc(nameOf(a[0]))} wartet beim ${n} auf Mitspieler` : `${a.length > 1 ? `${a.length} Leute spielen` : `${esc(nameOf(a[0]))} spielt`} gerade ${n}`; }
+  return poster('p-casino', 'casino', 'Casino', 'Poker, Roulette, Blackjack und Slots, mit Shop', live, `<button class="go" data-do="casino" data-v="">${live && !ich ? 'Hingehen' : ich ? 'Weiterspielen' : 'Eintreten'}</button>`);
+};
+async function casPlay() {
+  const t = token(), alle = async () => { const x = await api('casino', { p_token: t, p_v: -1 }, 10000); if (t === token()) casTake(x); return x; };
+  if (!cas || casFor !== t) { try { await alle(); } catch (e) { return toast(say(e)); } if (!cas || t !== token()) return; }
+  open('', 'game gbx', 'casino');
+  const dann = f => async (...a) => { const x = await f(...a); if (t === token() && x?.leute) casTake(x); return x; };
+  $('.stack', sheet).append(GAMBELN.offen({ ich: S.me, leute: casWer(), stand: casRoh(), zu: () => sheet.close(), netz: { alle, text: say,
+    tisch: (s, v) => api('casino_tisch', { p_token: t, p_spiel: s, p_v: v }, 8000), tue: (s, was, arg, v) => api('casino_do', { p_token: t, p_spiel: s, p_do: was, p_arg: arg || {}, p_v: v ?? null }, 10000),
+    slots: (n, nr) => api('casino_slots', { p_token: t, p_einsatz: n, p_nr: nr }, 10000), shop: dann((was, x) => api('casino_shop', { p_token: t, p_do: was, p_ware: null, p_ziel: null, p_text: null, ...x }, 12000)) } }));
+}
+sheet.addEventListener('cancel', e => { if (sheet.classList.contains('gbx') && !GAMBELN.zurueck()) e.preventDefault(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('gbx')) return; GAMBELN.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S) render(); });
+// Konfettikanone: Kommt ein neues Bild von jemandem, der sie hat, regnet es bei allen
+let knallAb = 0;
+function knallt() {
+  const neu = S.feed.map(d => Date.parse(d.at)).reduce((a, b) => Math.max(a, b), 0), ab = knallAb || memo('deckel-knall') || Date.now() - 6e5; if (neu <= ab && knallAb) return; knallAb = Math.max(neu, ab); memo('deckel-knall', knallAb);
+  const d = S.feed.find(d => Date.parse(d.at) > ab && Date.now() - Date.parse(d.at) < 6e5 && d.player !== S.me && hatEr(d.player, 'konfetti')); if (!d || document.hidden) return;
+  if (!sheet.open) toast(`${nameOf(d.player)} trinkt ${kindName(d.kind)}`); if (!calm()) { const h = sheet.open ? sheet : undefined; confetti(h); setTimeout(() => { if (!h || h.open) confetti(h); }, 700); }
+}
+
 // ---------- Getränk eintragen ----------
 let draft = null;
 // Das iPhone zeigt Selfies beim Aufnehmen wie im Spiegel, liefert sie der Webseite aber seitenverkehrt dazu und ohne Hinweis auf die Kamera.
@@ -2420,7 +2486,7 @@ const zeile = (act, titel, wert = '', v = '') => `<button class="row" data-do="$
 function group() {
   const me = S.players.find(p => p.id === S.me);
   open(`<div class="top"><h2>Einstellungen</h2><button data-do="close">Fertig</button></div>
-    <button class="ich" data-do="face">${disc(me)}<span><b>${esc(me.name)}</b><small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
+    <button class="ich" data-do="face">${disc(me)}<span><b>${nam(me)}</b><small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
     <h3>${esc(S.name)}</h3><div class="list">${zeile('leuteliste', 'Mitspieler', S.players.length)}${zeile('sorts', 'Getränke und Punkte', kinds().length)}${runs.slice(1).map((r, i) => zeile('switch', `Wechseln zu „${esc(r.name)}“`, '', i + 1)).join('')}${zeile('other', 'Anderer Runde beitreten')}${S.admin ? zeile('fresh', 'Neue Runde anlegen') : ''}</div>
     <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
     <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
@@ -2428,7 +2494,7 @@ function group() {
 }
 const zurueck = titel => `<div class="top"><h2>${titel}</h2><button data-do="group">Zurück</button></div>`;
 function leuteListe() {
-  open(`${zurueck('Mitspieler')}<div class="list">${S.players.map(p => `<div class="row"><span class="pers">${disc(p)}<span>${esc(p.name)}${p.admin ? ' <span class="dim">(Admin)</span>' : ''}</span></span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div><button class="go" data-do="invite">Freunde einladen</button>`);
+  open(`${zurueck('Mitspieler')}<div class="list">${S.players.map(p => `<div class="row"><span class="pers">${disc(p)}<span>${nam(p)}${p.admin ? ' <span class="dim">(Admin)</span>' : ''}</span></span>${S.admin && p.id !== S.me ? `<button class="dim" data-do="kick" data-v="${esc(p.id)}">Entfernen</button>` : ''}</div>`).join('')}</div><button class="go" data-do="invite">Freunde einladen</button>`);
 }
 function getraenke() {
   open(`${zurueck(S.admin ? 'Getränke und Punkte' : 'Punkte pro Getränk')}${S.admin ? '<p class="small dim">Tippe auf einen Namen, um das Getränk umzubenennen. Geänderte Punkte gelten auch für alles, was schon eingetragen ist. Einzelne Einträge änderst du unter „Fotos“.</p>' : ''}
@@ -2506,9 +2572,9 @@ const DO = {
   happy, happygo, happystop, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, team: TEAM.play,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, casino: casPlay, team: TEAM.play,
 
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, casino: casPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
@@ -2576,7 +2642,7 @@ cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
-PLUS.start({ $, sheet, state: () => S, token, api, esc, disc, icon, kindName, zahl, memo, open, polaroid, photo, pics, expired, calm, dayNo, streak, comments, render, CROSS, offen: x => album === x, zu: v => DO.tab(v) });
+PLUS.start({ $, sheet, state: () => S, token, api, esc, disc, icon, kindName, zahl, memo, open, polaroid, photo, pics, expired, calm, dayNo, streak, comments, render, CROSS, nam, offen: x => album === x, zu: v => DO.tab(v) });
 RAD.init({ sheet, open, esc, calm, confetti, CROSS, ton: n => TON.play(n), waehlen: () => play('setup', null, { horse: true, rad: true }),
   bild: name => { const p = S.players.find(p => p.name === name); return { img: radKopf(p), farbe: (p ? color(p.id) : COLORS[[...name].length % COLORS.length])[0] }; } });
 // Köpfe fürs Glücksrad: einmal laden, dann malt es sich neu
@@ -2585,7 +2651,7 @@ function radKopf(p) {
   const a = p && p.pic && av[p.id]; if (!a) return null; const k = koepfe[p.id]; if (k?.src === a.src) return k.complete ? k : null;
   const i = koepfe[p.id] = new Image(); i.onload = () => RAD.neu(); i.src = a.src; return null;
 }
-TEAM.start({ $, sheet, state: () => S, token, api, say, esc, disc, zahl, lang, open, toast, calm, confetti, render, CROSS, ton: n => TON.play(n), free: () => tab === 'rang' && !who && !adding });
+TEAM.start({ $, sheet, state: () => S, token, api, say, esc, nam, disc, zahl, lang, open, toast, calm, confetti, render, CROSS, ton: n => TON.play(n), free: () => tab === 'rang' && !who && !adding });
 
 // ---------- Los ----------
 async function boot() {

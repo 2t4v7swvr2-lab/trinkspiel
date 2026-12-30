@@ -60,9 +60,9 @@ const PLUS = (() => {
     zeige([
       { cls: 'st-titel', html: `<div class="faecher">${fotos.slice(0, 3).map(d => `<span class="pol">${bild(d)}</span>`).join('')}</div><h2>So war letzte Nacht</h2><p>${getraenke(e.length)} von ${wer.length} Leuten, ${zeit(l[0].at)} bis ${zeit(l.at(-1).at)} Uhr</p>` },
       { cls: 'st-zahlen', html: `<h2>Um ${stunden[0]?.[0] || 0} Uhr war am meisten los</h2><div class="saeulen">${reihe.map(([t, n]) => `<span class="${n === max ? 'hoch' : ''}"><em>${n || ''}</em><i data-h="${n / max}"></i><small>${t}</small></span>`).join('')}</div><p>${sorte ? `Am häufigsten im Glas: <b>${A.esc(A.kindName(sorte[0]))}</b>, ${sorte[1]}×` : ''}</p>`, da: hoehen },
-      { cls: 'st-sieger', html: `<h2>${sieger.length > 2 ? `${sieger.length} Leute teilen sich den Sieg` : `${sieger.map(p => A.esc(person(p.id).name)).join(' und ')} ${sieger.length > 1 ? 'haben' : 'hat'} die Nacht gewonnen`}</h2><ol>${punkte.slice(0, 5).map(p => `<li class="${p.n === punkte[0].n ? 'gold' : ''}">${A.disc(person(p.id))}<b>${A.esc(person(p.id).name)}</b><span class="num">${A.zahl(p.n)}</span></li>`).join('')}</ol>` },
-      best && beliebt(best) && { cls: 'st-foto', vorab: best.id, html: `<h2>Foto der Nacht</h2><div class="pol big">${bild(best)}<i class="fix"></i><span class="cap"><b>${A.esc(person(best.player).name)}</b><small>${A.esc(best.label || A.kindName(best.kind))}, ${zeit(best.at)} Uhr</small></span></div><p>${Object.values(best.react).join(' ')}</p>` },
-      { cls: 'st-titelei', ms: 7000, html: `<h2>Und die Titel gehen an</h2><ul>${titel.map(([t, id, w]) => `<li>${A.disc(person(id))}<span><small>${t}</small><b>${A.esc(person(id).name)}</b></span><em>${w}</em></li>`).join('')}</ul>` },
+      { cls: 'st-sieger', html: `<h2>${sieger.length > 2 ? `${sieger.length} Leute teilen sich den Sieg` : `${sieger.map(p => A.nam(person(p.id))).join(' und ')} ${sieger.length > 1 ? 'haben' : 'hat'} die Nacht gewonnen`}</h2><ol>${punkte.slice(0, 5).map(p => `<li class="${p.n === punkte[0].n ? 'gold' : ''}">${A.disc(person(p.id))}<b>${A.nam(person(p.id))}</b><span class="num">${A.zahl(p.n)}</span></li>`).join('')}</ol>` },
+      best && beliebt(best) && { cls: 'st-foto', vorab: best.id, html: `<h2>Foto der Nacht</h2><div class="pol big">${bild(best)}<i class="fix"></i><span class="cap"><b>${A.nam(person(best.player))}</b><small>${A.esc(best.label || A.kindName(best.kind))}, ${zeit(best.at)} Uhr</small></span></div><p>${Object.values(best.react).join(' ')}</p>` },
+      { cls: 'st-titelei', ms: 7000, html: `<h2>Und die Titel gehen an</h2><ul>${titel.map(([t, id, w]) => `<li>${A.disc(person(id))}<span><small>${t}</small><b>${A.nam(person(id))}</b></span><em>${w}</em></li>`).join('')}</ul>` },
       { cls: 'st-du', ms: 9000, html: `${A.icon('bier')}<h2>${ich ? `Du: ${getraenke(meine)}, ${anz(ich.n, 'Punkt', 'Punkte')}` : 'Du warst nicht dabei'}</h2><p>Schlaf dich aus und iss was Ordentliches.</p><button class="st-knopf" data-do="nachtfotos">Alle Fotos der Nacht</button>` },
     ].filter(Boolean), A.render);
   }
@@ -74,7 +74,7 @@ const PLUS = (() => {
   function chips() {
     const n = Object.fromEntries(zaehl(S().feed, d => d.player)), leute = S().players.filter(p => n[p.id]).sort((a, b) => n[b.id] - n[a.id]);
     if (filter !== 'alle' && filter !== 'beliebt' && !n[filter]) filter = 'alle';
-    return `<div class="chips" data-rolle="chips" role="group" aria-label="Fotos filtern">${[['alle', 'Alle'], ['beliebt', 'Beliebt']].map(([v, t]) => `<button data-do="wand" data-v="${v}" aria-pressed="${filter === v}">${t}</button>`).join('')}${leute.map(p => `<button data-do="wand" data-v="${A.esc(p.id)}" aria-pressed="${filter === p.id}">${A.disc(p)}${p.id === S().me ? 'Du' : A.esc(p.name)}</button>`).join('')}</div>`;
+    return `<div class="chips" data-rolle="chips" role="group" aria-label="Fotos filtern">${[['alle', 'Alle'], ['beliebt', 'Beliebt']].map(([v, t]) => `<button data-do="wand" data-v="${v}" aria-pressed="${filter === v}">${t}</button>`).join('')}${leute.map(p => `<button data-do="wand" data-v="${A.esc(p.id)}" aria-pressed="${filter === p.id}">${A.disc(p)}${p.id === S().me ? 'Du' : A.nam(p)}</button>`).join('')}</div>`;
   }
   const tagName = t => { const n = heute() - t; return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(t * 864e5 + 12 * H).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
   const reihen = l => { const r = []; for (let i = 0; i < l.length; i += 2) r.push(l.slice(i, i + 2)); return `<div class="wall">${r.map(x => `<div class="line">${x.map(d => A.polaroid(d)).join('')}</div>`).join('')}</div>`; };
@@ -133,7 +133,7 @@ const PLUS = (() => {
   const komma = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   function statistik(id) {
     const p = person(id), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>'; if (!p) return `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
-    stLaden(id); const kopf = `${back}<div class="person klein">${A.disc(p)}<h2>${id === S().me ? 'Deine Statistik' : `Statistik von ${A.esc(p.name)}`}</h2></div>`;
+    stLaden(id); const kopf = `${back}<div class="person klein">${A.disc(p)}<h2>${id === S().me ? 'Deine Statistik' : `Statistik von ${A.nam(p)}`}</h2></div>`;
     if (!st.v) return `${kopf}<div class="empty"><p class="dim">${st.netz ? 'Keine Verbindung. Versuch es gleich noch mal.' : 'Wird geladen …'}</p></div>`;
     const w = werte(st.v.filter(x => x.p === id)); if (!w.n) return `${kopf}<div class="empty"><p class="dim">Noch keine Getränke eingetragen.</p></div>`;
     // Kalender: fünf Wochen, Montag bis Sonntag
@@ -151,8 +151,8 @@ const PLUS = (() => {
     if (!andere.some(p => p.id === gegen)) gegen = id !== S().me && andere.some(p => p.id === S().me) ? S().me : andere[0].id;
     const a = person(id), b = person(gegen), woche = new Set(vonWoche().map(d => d.id)), W = p => vonWoche().filter(d => d.player === p.id && d.kind !== 'wasser').length;
     const zeilen = [['Punkte', a.points, b.points], ['Getränke', a.drinks, b.drinks], ['Diese Woche', W(a), W(b)], ['Beste Streak', A.streak(a.id).best, A.streak(b.id).best]];
-    return `<section class="karte"><h3>Vergleich</h3><div class="chips" data-rolle="gegen">${andere.map(p => `<button data-do="gegen" data-v="${A.esc(p.id)}" aria-pressed="${p.id === gegen}">${A.disc(p)}${p.id === S().me ? 'Du' : A.esc(p.name)}</button>`).join('')}</div>
-      <div class="gegen"><div class="koepfe"><span>${A.disc(a)}<b>${a.id === S().me ? 'Du' : A.esc(a.name)}</b></span><span><b>${b.id === S().me ? 'Du' : A.esc(b.name)}</b>${A.disc(b)}</span></div>${zeilen.map(([t, x, y]) => { const m = Math.max(x, y, 1); return `<div class="zeile"><b class="${x >= y ? 'vorn' : ''}">${A.zahl(x)}</b><small>${t}</small><b class="${y >= x ? 'vorn' : ''}">${A.zahl(y)}</b><span class="li ${x >= y ? 'vorn' : ''}"><i data-w="${x / m}"></i></span><span class="re ${y >= x ? 'vorn' : ''}"><i data-w="${y / m}"></i></span></div>`; }).join('')}</div></section>`;
+    return `<section class="karte"><h3>Vergleich</h3><div class="chips" data-rolle="gegen">${andere.map(p => `<button data-do="gegen" data-v="${A.esc(p.id)}" aria-pressed="${p.id === gegen}">${A.disc(p)}${p.id === S().me ? 'Du' : A.nam(p)}</button>`).join('')}</div>
+      <div class="gegen"><div class="koepfe"><span>${A.disc(a)}<b>${a.id === S().me ? 'Du' : A.nam(a)}</b></span><span><b>${b.id === S().me ? 'Du' : A.nam(b)}</b>${A.disc(b)}</span></div>${zeilen.map(([t, x, y]) => { const m = Math.max(x, y, 1); return `<div class="zeile"><b class="${x >= y ? 'vorn' : ''}">${A.zahl(x)}</b><small>${t}</small><b class="${y >= x ? 'vorn' : ''}">${A.zahl(y)}</b><span class="li ${x >= y ? 'vorn' : ''}"><i data-w="${x / m}"></i></span><span class="re ${y >= x ? 'vorn' : ''}"><i data-w="${y / m}"></i></span></div>`; }).join('')}</div></section>`;
   }
   const vonWoche = () => { const h = heute(), ab = h - wt(h); return S().feed.filter(d => A.dayNo(d.at) >= ab); };
   const statKnopf = id => { const l = echt(S().feed).filter(d => d.player === id); if (!l.length) return ''; const h = heute(), n = Array.from({ length: 7 }, (_, i) => l.filter(d => A.dayNo(d.at) === h - 6 + i).length), m = Math.max(...n, 1);

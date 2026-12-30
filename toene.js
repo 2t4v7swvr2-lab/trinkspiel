@@ -10,6 +10,22 @@ const GERAEUSCH = (() => {
   const hiss = (c, out, t, len, type, freq, q, pts) => { const n = noise(c), f = c.createBiquadFilter(), g = gain(c, out); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q; n.connect(f).connect(g); env(g, t, pts); n.start(t, Math.random()); n.stop(t + len); return f; };
   const tone = (c, out, t, len, type, from, to, pts) => { const o = c.createOscillator(), g = gain(c, out); o.type = type; o.frequency.setValueAtTime(from, t); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(g); env(g, t, pts); o.start(t); o.stop(t + len); return o; };
   return {
+    // Gambeln: Chip, Karte, Karte umdrehen, Klopfen, Kugel rollt, Kugel klackt, Hebel, Walzen, Walze stoppt, Spannung, Zahl, Gewinn, Jackpot, verloren, Kasse
+    gbchip(c, out, t) { for (const [d, h, v] of [[0, 2600, .3], [.035, 3300, .2], [.08, 2900, .12]]) { tone(c, out, t + d, .06, 'triangle', h, h * .9, [[.001, v], [.055, 0]]); hiss(c, out, t + d, .02, 'highpass', 4200, .8, [[.001, v * .8], [.018, 0]]); } },
+    gbkarte(c, out, t) { const f = hiss(c, out, t, .13, 'bandpass', 1500, .9, [[.02, .4], [.07, .25], [.12, 0]]); f.frequency.exponentialRampToValueAtTime(4200, t + .1); },
+    gbflip(c, out, t) { hiss(c, out, t, .05, 'bandpass', 2600, 1.2, [[.004, .5], [.045, 0]]); tone(c, out, t + .02, .06, 'triangle', 420, 260, [[.003, .22], [.055, 0]]); },
+    gbklopf(c, out, t) { for (const d of [0, .13]) { tone(c, out, t + d, .12, 'sine', 190, 95, [[.003, .6], [.11, 0]]); hiss(c, out, t + d, .03, 'lowpass', 900, .8, [[.002, .5], [.028, 0]]); } },
+    gbroll(c, out, t) { const f = hiss(c, out, t, 5.9, 'bandpass', 2100, 3.2, [[.15, .34], [3, .24], [4.4, .13], [5.8, 0]]); f.frequency.linearRampToValueAtTime(760, t + 5.6); hiss(c, out, t, 5.9, 'lowpass', 240, 1, [[.2, .3], [4, .18], [5.8, 0]]); },
+    gbklack(c, out, t) { tone(c, out, t, .05, 'triangle', 2500 + Math.random() * 700, 2100, [[.001, .42], [.045, 0]]); hiss(c, out, t, .02, 'highpass', 3600, .8, [[.001, .5], [.018, 0]]); },
+    gbhebel(c, out, t) { for (let i = 0; i < 5; i++) hiss(c, out, t + i * .035, .025, 'bandpass', 1300 + i * 160, 4, [[.002, .6], [.022, 0]]); tone(c, out, t + .19, .2, 'sine', 160, 60, [[.004, .8], [.19, 0]]); },
+    gbwalze(c, out, t) { for (let i = 0; i < 20; i++) tone(c, out, t + i * .055, .03, 'square', 620 + (i % 4) * 90, 560, [[.002, .05], [.027, 0]]); },
+    gbstop(c, out, t) { tone(c, out, t, .16, 'sine', 230, 80, [[.003, .8], [.15, 0]]); tone(c, out, t, .07, 'triangle', 1500, 1200, [[.002, .25], [.065, 0]]); },
+    gbspannung(c, out, t) { for (let i = 0; i < 12; i++) tone(c, out, t + i * .11, .1, 'triangle', 380 * 1.06 ** i, 380 * 1.06 ** i, [[.006, .14 + i * .008], [.095, 0]]); },
+    gbzahl(c, out, t) { for (const [d, h] of [[0, 880], [.1, 1319]]) tone(c, out, t + d, .5, 'sine', h, h, [[.004, .3], [.48, 0]]); },
+    gbgewinn(c, out, t) { [523, 659, 784, 1047, 1319, 1568].forEach((h, i) => tone(c, out, t + i * .075, .5, 'triangle', h, h, [[.006, .24], [.48, 0]])); for (let i = 0; i < 12; i++) tone(c, out, t + .35 + i * .055, .08, 'triangle', 2500 + Math.random() * 1300, 2300, [[.001, .15], [.075, 0]]); },
+    gbjackpot(c, out, t) { for (let r = 0; r < 3; r++) [523, 659, 784, 1047, 1319].forEach((h, i) => tone(c, out, t + r * .5 + i * .09, .4, 'sawtooth', h * 1.122 ** r, h * 1.122 ** r, [[.008, .13], [.38, 0]])); for (let i = 0; i < 44; i++) tone(c, out, t + .3 + i * .055, .08, 'triangle', 2300 + Math.random() * 1700, 2200, [[.001, .15], [.075, 0]]); hiss(c, out, t + .4, 2.3, 'bandpass', 1300, .5, [[.4, .4], [1.6, .3], [2.25, 0]]); },
+    gbaus(c, out, t) { for (const [d, h] of [[0, 330], [.16, 277], [.32, 220]]) tone(c, out, t + d, .28, 'triangle', h, h * .97, [[.01, .24], [.27, 0]]); },
+    gbkauf(c, out, t) { hiss(c, out, t, .09, 'bandpass', 900, 1, [[.004, .7], [.085, 0]]); for (const [d, h] of [[.09, 2093], [.13, 2637], [.13, 3136]]) tone(c, out, t + d, .7, 'sine', h, h, [[.003, .22], [.68, 0]]); },
     // Dart: Pfeil nehmen, werfen, stecken, Mauer, guter Treffer, 180, überworfen, Pfeile ziehen, Sieg
     dartnimm(c, out, t) { tone(c, out, t, .05, 'triangle', 2100, 1700, [[.003, .10], [.045, 0]]); },
     dartziel(c, out, t) { tone(c, out, t, .09, 'sine', 1250, 1650, [[.004, .16], [.08, 0]]); },
@@ -137,7 +153,7 @@ const TON = (() => {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad|dart)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },
