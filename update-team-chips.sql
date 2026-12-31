@@ -8,7 +8,7 @@ do $$ begin
   end if;
 end $$;
 
--- Rechnet einen beendeten Team-Abend genau einmal ab. Gleiche Punkte wie in der App: Getraenke plus 3 je Spielsieg.
+-- Rechnet einen beendeten Team-Abend genau einmal ab. Es zaehlen nur Getraenke, wie in der App.
 -- Teilen sich mehrere, aber nicht alle Teams den ersten Platz, bekommen sie alle ihre Chips. Haben alle gleich viel, hat kein Team gewonnen.
 -- Wer die meisten Punkte von allen hat, bekommt seine immer als Chips, auch im Verliererteam und bei Gleichstand (einmal, nie doppelt).
 -- Reihenfolge der Sperren wie im Casino: erst die Casino-Sperre der Runde, dann alles andere.
@@ -23,8 +23,7 @@ begin
   if t.id is null then return; end if;
   with p as (
     select x.player_id, x.side,
-      (select coalesce(sum(d.points), 0) from deckel.drinks d where d.player_id = x.player_id and d.created_at >= x.since and d.created_at <= least(t.ended_at, t.until))
-      + 3 * (select count(*) from deckel.results r where r.player_id = x.player_id and r.win and r.at >= x.since and r.at <= least(t.ended_at, t.until)) n
+      (select coalesce(sum(d.points), 0) from deckel.drinks d where d.player_id = x.player_id and d.created_at >= x.since and d.created_at <= least(t.ended_at, t.until)) n
     from deckel.team_players x where x.team_id = t.id),
   s as (select z.side, coalesce(sum(p.n), 0) n from generate_series(0, t.teams - 1) z (side) left join p on p.side = z.side group by z.side)
   select coalesce(jsonb_object_agg(p.player_id, p.n), '{}') into aus from p join s on s.side = p.side
@@ -47,14 +46,14 @@ begin
   end loop;
 end $$;
 
--- wie in update-team.sql, dazu die Chips
+-- wie in update-team.sql, dazu die Chips. Spielsiege zaehlen seit v107 nicht mehr (Wunsch Boss), win und wins bleiben als 0 fuer Handys mit alter App
 create or replace function deckel.team_view(p_group uuid) returns jsonb
 language sql stable set search_path = '' as $$
-  select jsonb_build_object('id', t.id, 'draw', t.draw, 'host', t.host, 'win', 3, 'teams', t.teams, 'start', t.started_at,
+  select jsonb_build_object('id', t.id, 'draw', t.draw, 'host', t.host, 'win', 0, 'teams', t.teams, 'start', t.started_at,
     'end', case when t.stop <= now() then t.stop end, 'chips', t.chips,
     'players', coalesce((select jsonb_agg(jsonb_build_object('id', p.player_id, 'side', p.side,
         'pts', (select coalesce(sum(d.points), 0) from deckel.drinks d where d.player_id = p.player_id and d.created_at >= p.since and d.created_at <= t.stop),
-        'wins', (select count(*) from deckel.results r where r.player_id = p.player_id and r.win and r.at >= p.since and r.at <= t.stop))
+        'wins', 0)
       order by p.since, md5(p.player_id::text || t.draw)) from deckel.team_players p where p.team_id = t.id), '[]'))
   from (select x.*, least(x.ended_at, x.until) stop from deckel.teams x where x.group_id = p_group order by x.started_at desc limit 1) t
   where t.stop > now() - interval '12 hours';

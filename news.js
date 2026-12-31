@@ -4,6 +4,7 @@
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
+  ['team-nur-getraenke', '2026-12-31', 'anders', 'Team-Abend: Nur Getränke zählen', 'Gewonnene Spiele bringen dem Team keine Punkte mehr. In der Spiele-Rangliste zählen deine Siege wie immer.', 'neu-team.webp'],
   ['picolo-3000', '2026-12-30', 'neu', '3000 neue Karten für Picolo', 'Je 1000 neue Fragen, Abstimmungen und Aufgaben sind im Stapel. Bei Abstimmungen steht der Text auch wieder richtig in der Mitte vom Bierdeckel.', 'neu-picolo-3000.webp'],
   ['team-bester', '2026-12-30', 'anders', 'Chips auch für den Besten', 'Wer am Ende vom Team-Abend die meisten Punkte von allen hat, bekommt sie jetzt immer als Chips fürs Casino, auch wenn das eigene Team verliert.', 'neu-team-bester.webp'],
   ['dartzaehler-rangliste', '2026-12-30', 'anders', 'Dartzähler zählt für die Rangliste', 'Spiele auf der echten Scheibe bringen jetzt auch Siege und Niederlagen in der Dart-Rangliste. Dafür müssen mindestens zwei aus der Runde mitwerfen.', 'neu-dartzaehler.webp'],
@@ -34,7 +35,7 @@ const NEWS = [
   ['korrigieren', '2026-12-29', 'neu', 'Fehler selbst korrigieren', 'Falsche Sorte erwischt? Tippe dein letztes Foto an. 10 Minuten lang kannst du es löschen oder die Sorte ändern, ohne Tom zu fragen.', 'neu-korrigieren.webp'],
   ['kasten', '2026-12-28', 'neu', 'Gewinn einen Kasten Bier', 'Jedes Bild kann einen Kasten Bier gewinnen, die Chance ist 1 zu 100.000. Wenn jemand gewinnt, steht es bei allen über der Rangliste.', 'neu-kasten.webp'],
   ['news', '2026-12-28', 'neu', 'Neuigkeiten', 'Hier steht ab jetzt alles, was in der App neu ist oder sich geändert hat. Ein Punkt am Profil zeigt dir, dass etwas dazugekommen ist.'],
-  ['team', '2026-12-28', 'neu', 'Team-Abend', 'Die App lost 2 bis 6 Teams aus. Bis 6 Uhr morgens zählen Punkte und Spielsiege zusammen. Der Knopf ist ganz unten in der Rangliste.', 'neu-team.webp'],
+  ['team', '2026-12-28', 'neu', 'Team-Abend', 'Die App lost 2 bis 6 Teams aus. Bis 6 Uhr morgens zählen die Punkte zusammen. Der Knopf ist ganz unten in der Rangliste.', 'neu-team.webp'],
   ['happy', '2026-12-28', 'neu', 'Happy Hour', 'Eine Stunde lang zählt ein Getränk doppelt. Tom schaltet sie ein, manchmal auch als Überraschung am Abend.', 'neu-happy.webp'],
   ['punkte', '2026-12-28', 'anders', 'Mehr Punkte für ein Foto', 'Tom kann einem einzelnen Foto jetzt bis zu 999.999.999 Punkte geben.'],
   ['flipper', '2026-12-27', 'neu', 'Neues Spiel: Flipper', 'Spiel allein an deinem Handy und hol dir den höchsten Score der Runde.', 'plakat-flipper.webp'],
