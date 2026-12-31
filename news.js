@@ -3,6 +3,7 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['happy-nachricht', '2026-12-31', 'neu', 'Nachricht bei Happy Hour', 'Dein Handy meldet sich, sobald eine Happy Hour startet. Schalte es in den Einstellungen unter „Dieses Handy“ ein, am iPhone in der App vom Home-Bildschirm.', 'neu-happy-nachricht.webp'],
   ['happy-mehrere', '2026-12-31', 'neu', 'Mehrere Happy Hours', 'Jetzt können mehrere Getränke gleichzeitig doppelt zählen. Auf der Rangliste siehst du bei jedem, wie lange es noch läuft.', 'neu-happy-mehrere.webp'],
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
   ['team-nur-getraenke', '2026-12-31', 'anders', 'Team-Abend: Nur Getränke zählen', 'Gewonnene Spiele bringen dem Team keine Punkte mehr. In der Spiele-Rangliste zählen deine Siege wie immer.', 'neu-team.webp'],
