@@ -3,6 +3,7 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['happy-mehrere', '2026-12-31', 'neu', 'Mehrere Happy Hours', 'Jetzt können mehrere Getränke gleichzeitig doppelt zählen. Auf der Rangliste siehst du bei jedem, wie lange es noch läuft.', 'neu-happy-mehrere.webp'],
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
   ['team-nur-getraenke', '2026-12-31', 'anders', 'Team-Abend: Nur Getränke zählen', 'Gewonnene Spiele bringen dem Team keine Punkte mehr. In der Spiele-Rangliste zählen deine Siege wie immer.', 'neu-team.webp'],
   ['picolo-3000', '2026-12-30', 'neu', '3000 neue Karten für Picolo', 'Je 1000 neue Fragen, Abstimmungen und Aufgaben sind im Stapel. Bei Abstimmungen steht der Text auch wieder richtig in der Mitte vom Bierdeckel.', 'neu-picolo-3000.webp'],

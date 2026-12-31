@@ -16,7 +16,7 @@ const ERR = {
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   feedback: 'Schreib 1 bis 500 Zeichen.', feedback_voll: 'Für heute ist der Briefkasten voll. Versuch es morgen nochmal.', zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', zu_spaet: 'Das geht nur beim letzten Foto und nur 10 Minuten lang. Danach kann nur noch Tom das Foto löschen oder die Punkte ändern.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
   kommentar: 'Ein Kommentar hat 1 bis 300 Zeichen.', weg: 'Dieses Foto wurde gelöscht.', gewicht: 'Das Gewicht geht von 30 bis 250 kg.', groesse: 'Die Größe geht von 120 bis 230 cm.',
-  happy_da: 'Es ist schon eine Happy Hour geplant.',
+  happy_da: 'Für dieses Getränk gibt es schon eine Happy Hour.', happy_voll: 'Alle Getränke haben schon eine Happy Hour.',
   fehlt: 'Das ist noch nicht freigeschaltet.',
   team_laeuft: 'Es läuft schon ein Team-Abend.', team_aus: 'Der Team-Abend ist schon vorbei.', team_wenige: 'Dafür sind zu wenige Leute ausgewählt.', team_recht: 'Das darf nur, wer den Team-Abend gestartet hat, oder Tom.', team_punkte: 'Es gibt schon Punkte, neu mischen geht nicht mehr.',
   bus_laeuft: 'Das Spiel hat schon angefangen. Du kannst zuschauen.', bus_voll: 'Alle 12 Plätze sind belegt.', bus_recht: 'Das darf nur, wer das Spiel leitet, oder Tom.',
@@ -119,7 +119,7 @@ async function sync(force) {
     const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; if (d.happy?.left) d.happy.end = Date.now() + d.happy.left * 1000; lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
+    if (d) { S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
     try { verteilen(alles, nr); } finally { halt = false; if (again) render(); }
@@ -242,7 +242,7 @@ function render() {
   if (!token()) return start();
   if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
   const y = scrollY, da = new Map([...app.querySelectorAll('img[data-id][src]')].map(i => [i.dataset.id, i]));
-  app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happy' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happy ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
+  app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happys' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happys.length ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
     ${who ? album === 'news' ? NEUES.seite() : album === 'feedback' ? FEEDBACK.seite() : album === 'stufen' ? stages() : album === 'statistik' ? PLUS.statistik(who) : album ? person() : profile(who) : tab === 'rang' ? warteCard() + kastenCard() + lichtCard() + happyCard() + board() : tab === 'spiele' ? games() : tab === 'profil' ? profile(S.me) : warteCard() + feed(S.feed, true)}
     <nav><div>${[['rang', RANK, 'Rangliste'], ['spiele', DICE, 'Spiele'], 0, ['fotos', PICS, 'Fotos'], ['profil', FACE, 'Profil']].map(b => b
@@ -250,7 +250,7 @@ function render() {
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   // Schon geladene Fotos behalten ihr Element, dann muss das Handy sie nicht jedes Mal neu laden und entpacken
   app.querySelectorAll('img[data-id]').forEach(i => { const alt = pics[i.dataset.id] && da.get(i.dataset.id); if (!alt) return eye.observe(i); da.delete(i.dataset.id); alt.className = i.className; alt.alt = i.alt; i.replaceWith(alt); });
-  PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure();
+  PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure(); happyUhr();
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
@@ -287,52 +287,84 @@ function kastenShow(id) {
 }
 
 // ---------- Happy Hour ----------
-// Nur Tom schaltet sie ein. Eine Stunde lang zählt ein Getränk doppelt, Start und Punkte bestimmt der Server.
-// S.happy: { kind, left, from } während sie läuft (für alle), { plan, kind, von, bis } solange sie nur geplant ist (nur für Tom, ohne die genaue Zeit).
+// Nur Tom schaltet sie ein. Eine Stunde lang zählt ein Getränk doppelt, Start und Punkte bestimmt der Server. Es können mehrere zugleich laufen.
+// S.happys: { id, kind, from, left } für jede laufende (für alle), { id, plan, kind, von, bis } für jede geplante (nur für Tom, ohne die genaue Zeit).
 const BELL = line('<path d="M6 19.500c1.600-1.600 2-3.500 2-7a6 6 0 0 1 12 0c0 3.500.4 5.400 2 7z"/><path d="M12 23.300c1 1 3 1 4 0"/>');
-const happyOn = () => S?.happy?.end > Date.now() && S.happy.kind in S.points ? S.happy : null;
-const mal = k => happyOn()?.kind === k ? 2 : 1;
+const happyOn = () => (S?.happys || []).filter(h => h.end > Date.now() && h.kind in S.points);
+const mal = k => happyOn().some(h => h.kind === k) ? 2 : 1;
 const clock = h => { const s = Math.max(0, Math.ceil((h.end - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const hhmm = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-const happyCard = () => { const h = happyOn(); return h ? `<section class="happy"><span class="glas">${icon(h.kind)}<i>×2</i></span><div><h2>Happy Hour</h2><p>${esc(kindName(h.kind))} zählt doppelt</p></div><b class="num" id="h-uhr" role="timer">${clock(h)}</b><span class="rest"><i id="h-rest"></i></span></section>` : ''; };
-let happyWas = null;
+const drinksOf = hs => { const n = hs.map(h => kindName(h.kind)); return n.length < 2 ? n[0] : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`; };
+const zaehlt = hs => hs.length > 1 ? 'zählen' : 'zählt';
+const happyRest = h => `<span class="h-rest"><i data-rest="${esc(h.id)}"></i></span>`;
+const happyCard = () => {
+  const hs = happyOn(), uhr = h => `<b class="num" data-uhr="${esc(h.id)}" role="timer">${clock(h)}</b>`; if (!hs.length) return '';
+  if (hs.length === 1) return `<section class="happy"><span class="glas">${icon(hs[0].kind)}<i>×2</i></span><div><h2>Happy Hour</h2><p>${esc(kindName(hs[0].kind))} zählt doppelt</p></div>${uhr(hs[0])}${happyRest(hs[0])}</section>`;
+  return `<section class="happy viele"><h2>Happy Hour<i>×2</i></h2><ul>${hs.map(h => `<li>${icon(h.kind)}<span>${esc(kindName(h.kind))}</span>${uhr(h)}${happyRest(h)}</li>`).join('')}</ul></section>`;
+};
+function happyUhr() {
+  for (const h of happyOn()) {
+    document.querySelectorAll(`[data-uhr="${CSS.escape(h.id)}"]`).forEach(x => { x.textContent = clock(h); });
+    document.querySelectorAll(`[data-rest="${CSS.escape(h.id)}"]`).forEach(x => { x.style.width = `${(h.end - Date.now()) / 36e3}%`; });
+  }
+}
+let happyWas = [];                       // die laufenden beim letzten Blick
 function happyTick() {
-  const h = happyOn(), key = h && `${S.code}|${S.me}|${h.from}`;
-  if (h) {
-    const u = $('#h-uhr'), b = $('#h-rest'); if (u) { u.textContent = clock(h); b.style.width = `${(h.end - Date.now()) / 36e3}%`; }
-    const t = $('#h-noch'); if (t) t.textContent = clock(h);
-    if (memo('deckel-happy') !== key) { memo('deckel-happy', key); happyHello(h); }
-  } else if (happyWas && S) { if (tab === 'rang' && !who) render(); if ($('#h-stop')) sheet.close(); toast('Die Happy Hour ist vorbei'); }
-  if (happyWas !== key) { happyWas = key; if (draft && $('#d-go')) { sheet.querySelectorAll('.kinds button').forEach(x => { x.innerHTML = kindTile(x.dataset.v); }); ready(); } }
+  if (!S) return;
+  const hs = happyOn(), key = h => `${S.code}|${S.me}|${h.from}|${h.kind}`;
+  happyUhr();
+  const seen = [memo('deckel-happy')].flat().filter(Boolean), fresh = hs.filter(h => !seen.includes(key(h)) && !seen.includes(`${S.code}|${S.me}|${h.from}`));
+  const over = happyWas.filter(h => h.key.startsWith(`${S.code}|${S.me}|`) && !hs.some(x => x.id === h.id)), other = over.length || hs.some(h => !happyWas.some(x => x.id === h.id));
+  if (fresh.length) memo('deckel-happy', [...seen, ...fresh.map(key)].slice(-40));
+  happyWas = hs.map(h => ({ id: h.id, kind: h.kind, key: key(h) }));
+  if (other) {
+    if (tab === 'rang' && !who) render();
+    if (draft && $('#d-go')) { sheet.querySelectorAll('.kinds button').forEach(x => { x.innerHTML = kindTile(x.dataset.v); }); ready(); }
+    if (sheet.open && $('#h-liste')) S.happys.some(h => h.plan || h.end > Date.now()) ? happy() : sheet.close();
+  }
+  if (over.length) toast(`Happy Hour vorbei: ${drinksOf(over)} ${zaehlt(over)} wieder normal`);
+  if (fresh.length) happyHello(fresh);
 }
 setInterval(happyTick, 1000);
-function happyHello(h) {
+function happyHello(hs) {
   TON.play('fanfare');
-  if (sheet.open || adding) return toast(`Happy Hour! ${kindName(h.kind)} zählt doppelt`);
-  open(`<div class="hello"><span class="glas">${icon(h.kind)}<i>×2</i></span><h2>Happy Hour!</h2><p>${esc(kindName(h.kind))} zählt bis ${hhmm(h.end)} Uhr doppelt.</p><p class="small dim">${pt(S.points[h.kind] * 2)} statt ${S.points[h.kind]}, für alle in der Runde</p></div><button class="go" data-do="close">Los geht’s</button>`);
+  if (sheet.open || adding) return toast(`Happy Hour! ${drinksOf(hs)} ${zaehlt(hs)} doppelt`);
+  const h = hs[0], bis = hs.every(x => Math.abs(x.end - h.end) < 60000);
+  open(`<div class="hello">${hs.length === 1 ? `<span class="glas">${icon(h.kind)}<i>×2</i></span>` : `<div class="glaeser">${hs.map(x => `<span class="glas">${icon(x.kind)}</span>`).join('')}<i>×2</i></div>`}<h2>Happy Hour!</h2><p>${esc(drinksOf(hs))} ${zaehlt(hs)} ${bis ? `bis ${hhmm(h.end)} Uhr` : 'gerade'} doppelt.</p><p class="small dim">${hs.length === 1 ? `${pt(S.points[h.kind] * 2)} statt ${S.points[h.kind]}, für alle in der Runde` : 'Für alle in der Runde'}</p></div><button class="go" data-do="close">Los geht’s</button>`);
   if (!calm()) confetti(sheet);
 }
+const happyLive = () => (S.happys || []).filter(h => h.plan || h.end > Date.now());
 function happy() {
-  const h = S.happy, on = happyOn();
-  if (on) return open(`<div class="top"><h2>Happy Hour läuft</h2><button data-do="close">Fertig</button></div><p>${esc(kindName(on.kind))} zählt noch <b class="num" id="h-noch">${clock(on)}</b> Minuten doppelt.</p><button class="alt" id="h-stop" data-do="happystop">Vorzeitig beenden</button>`);
-  if (h?.plan) return open(`<div class="top"><h2>Happy Hour kommt</h2><button data-do="close">Fertig</button></div>
-    <p>Sie startet irgendwann zwischen ${hhmm(h.von)} und ${hhmm(h.bis)} Uhr und dauert eine Stunde. Den genauen Zeitpunkt kennt niemand, auch du nicht.</p>
-    <div class="list"><div class="row fav"><span>${h.kind ? icon(h.kind) + esc(kindName(h.kind)) : DICE + 'Getränk wird ausgelost'}</span><b>×2</b></div></div>
-    <p class="small dim">Die anderen sehen davon noch nichts.</p><button class="alt" data-do="happystop">Happy Hour absagen</button>`);
-  open(`<div class="top"><h2>Happy Hour</h2><button data-do="close">Abbrechen</button></div><p class="dim">Eine Stunde lang zählt ein Getränk für alle doppelt. Nur du kannst sie einschalten.</p>
-    <h3>Welches Getränk?</h3><div class="kinds" id="h-kind"><button data-do="happypick" data-v="" aria-pressed="true">${DICE}<span>Zufall</span><small>wird ausgelost</small></button>${kinds().filter(k => S.points[k] > 0).map(k => `<button data-do="happypick" data-v="${esc(k)}" aria-pressed="false">${icon(k)}<span>${esc(kindName(k))}</span><small>${S.points[k]} → ${pt(S.points[k] * 2)}</small></button>`).join('')}</div>
+  const hs = happyLive(); if (!hs.length) return happyNew();
+  open(`<div class="top"><h2>Happy Hour</h2><button data-do="close">Fertig</button></div>
+    <div class="list" id="h-liste">${hs.map(h => `<div class="row fav"><span>${h.kind ? icon(h.kind) : DICE}<span>${h.kind ? esc(kindName(h.kind)) : 'Wird ausgelost'}<small class="dim">${h.plan ? `kommt zwischen ${hhmm(h.von)} und ${hhmm(h.bis)} Uhr` : `läuft noch <b class="num" data-uhr="${esc(h.id)}">${clock(h)}</b>`}</small></span></span><button class="dim" data-do="happystop" data-v="${esc(h.id)}">${h.plan ? 'Absagen' : 'Beenden'}</button></div>`).join('')}</div>
+    ${hs.some(h => h.plan) ? '<p class="small dim">Geplante siehst nur du. Den genauen Zeitpunkt kennt niemand, auch du nicht.</p>' : ''}
+    <button class="go" data-do="happynew">Weitere Happy Hour einschalten</button>`);
+}
+function happyNew() {
+  const used = k => happyLive().find(h => h.kind === k);
+  open(`<div class="top"><h2>${happyLive().length ? 'Weitere Happy Hour' : 'Happy Hour'}</h2><button data-do="close">Abbrechen</button></div><p class="dim">Eine Stunde lang zählt ein Getränk für alle doppelt. Du kannst auch mehrere zugleich antippen.</p>
+    <h3>Welche Getränke?</h3><div class="kinds" id="h-kind"><button data-do="happykind" data-v="" aria-pressed="true">${DICE}<span>Zufall</span><small>wird ausgelost</small></button>${kinds().filter(k => S.points[k] > 0).map(k => { const u = used(k); return `<button data-do="happykind" data-v="${esc(k)}" aria-pressed="false" ${u ? 'disabled' : ''}>${icon(k)}<span>${esc(kindName(k))}</span><small>${u ? u.plan ? 'schon geplant' : 'läuft schon' : `${S.points[k]} → ${pt(S.points[k] * 2)}`}</small></button>`; }).join('')}</div>
     <h3>Wann?</h3><div class="seg two" id="h-wann"><button data-do="happypick" data-v="abend" aria-pressed="true">Überraschung</button><button data-do="happypick" data-v="jetzt" aria-pressed="false">Sofort</button></div>
     <p class="small dim" id="h-text"></p><p class="err" id="h-err" role="alert"></p><button class="go" data-do="happygo">Happy Hour einschalten</button>`);
   happyText();
 }
 const happyPick = id => $(`${id} [aria-pressed=true]`).dataset.v;
+// Zufall steht für sich, sonst lassen sich mehrere Getränke zugleich wählen
+function happyKind(v, b) {
+  const all = [...$('#h-kind').children], zufall = all[0], set = (x, on) => x.setAttribute('aria-pressed', on);
+  if (b === zufall) all.forEach(x => set(x, x === b)); else { set(b, b.getAttribute('aria-pressed') !== 'true'); set(zufall, !all.some(x => x !== zufall && x.getAttribute('aria-pressed') === 'true')); }
+}
 const happyText = () => { $('#h-text').textContent = happyPick('#h-wann') === 'jetzt' ? 'Sie beginnt bei allen in dem Moment, in dem du sie einschaltest.' : 'Sie beginnt zu einer zufälligen Zeit zwischen 20 und 24 Uhr. Schaltest du sie erst nach 23:30 Uhr ein, kommt sie innerhalb der nächsten halben Stunde.'; };
 async function happygo(v, b) {
-  b.disabled = true; const now = happyPick('#h-wann') === 'jetzt';
-  try { await api('happy', { p_token: token(), p_kind: happyPick('#h-kind') || null, p_now: now }); sheet.close(); await sync(true); if (!now) toast('Die Happy Hour kommt heute Abend'); }
+  b.disabled = true; const now = happyPick('#h-wann') === 'jetzt', list = [...document.querySelectorAll('#h-kind [aria-pressed=true]')].map(x => x.dataset.v).filter(Boolean);
+  try { await api('happy', { p_token: token(), p_kinds: list, p_now: now }); sheet.close(); await sync(true); if (!now) toast('Die Happy Hour kommt heute Abend'); }
   catch (e) { const m = $('#h-err'); if (m) { m.textContent = say(e); b.disabled = false; } }
 }
-const happystop = () => ask(happyOn() ? 'Happy Hour beenden?' : 'Happy Hour absagen?', happyOn() ? 'Ab dann zählt wieder alles normal. Schon verdoppelte Punkte bleiben.' : 'Niemand erfährt, dass eine geplant war.', happyOn() ? 'Beenden' : 'Absagen', async () => { await api('happy_stop', { p_token: token() }); await sync(true); });
+const happystop = v => {
+  const h = S.happys.find(h => h.id === v), n = h?.kind ? kindName(h.kind) : ''; if (!h) return happy();
+  ask(h.plan ? 'Happy Hour absagen?' : `Happy Hour für ${n} beenden?`, h.plan ? 'Niemand erfährt, dass eine geplant war.' : `Ab dann zählt ${n} wieder normal. Schon verdoppelte Punkte bleiben.`, h.plan ? 'Absagen' : 'Beenden', async () => { await api('happy_stop', { p_token: token(), p_id: v }); await sync(true); });
+};
 
 // ---------- Spiele-Rangliste ----------
 // Siege und Titel zählt der Server (update-siege.sql), getrennt von den Punkten für Getränke.
@@ -1475,7 +1507,7 @@ const hRest = p => `noch<b>${GOAL - p}</b>`;
 function raceView(mine) {
   const i = rc.i = rcAt(), e = rc.ev[i], pos = e?.pos || [0, 0, 0, 0];
   return `<div class="bahn"><p class="led">Rennen läuft</p><div class="strecke">${rc.track.map((c, k) => hCard(k < (e?.open || 0) ? c : null)).join('')}</div>
-    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><span class="rest">${hRest(p)}</span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
+    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><span class="h-rest">${hRest(p)}</span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
     <div class="ansage" aria-live="polite">${rcCall(i)}</div>${mine ? `<p class="center">Du hast ${sips(mine.s)} auf ${SUIT[mine.h][0]} gesetzt.</p>` : ''}`;
 }
 // Einmal je Karte: Pferd versetzen, Karte zeigen, Ton. Die Bewegung selbst macht spiele.css.
@@ -2485,7 +2517,7 @@ let fixing = null;
 function fix(id) {
   const d = S.feed.find(d => d.id === id); if (!d) return toast(ERR.weg);
   fixing = { id, kind: d.kind };
-  const twice = k => k === d.kind ? d.mal > 1 : happyOn() && S.happy.kind === k && new Date(d.at) >= new Date(S.happy.from);
+  const twice = k => k === d.kind ? d.mal > 1 : happyOn().some(h => h.kind === k && new Date(d.at) >= new Date(h.from));
   open(`<div class="top"><h2>Sorte ändern</h2><button data-do="comments" data-v="${esc(id)}">Abbrechen</button></div>
     <div class="kinds">${kinds().map(k => `<button data-do="fixkind" data-v="${esc(k)}" aria-pressed="${k === d.kind}">${icon(k)}<span>${esc(kindName(k))}</span><small>${pt(S.points[k] * (twice(k) ? 2 : 1))}</small>${twice(k) ? '<i class="mal">×2</i>' : ''}</button>`).join('')}</div>
     <label>Genauer (freiwillig)<input type="text" id="f-label" maxlength="40" placeholder="z. B. Aperol Spritz"></label>
@@ -2610,7 +2642,7 @@ const DO = {
   again: () => { draft.label = $('#d-label').value; navigator.maxTouchPoints ? cam.click() : gal.click(); },
   schnell: (v, b) => { draft.kind = v; draft.label = $('#d-label').value = b.dataset.l; sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); sheet.querySelectorAll('.schnell button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
   kind: (v, b) => { draft.kind = v; sheet.querySelectorAll('.schnell button').forEach(x => x.setAttribute('aria-pressed', false)); sheet.querySelectorAll('.kinds button').forEach(x => x.setAttribute('aria-pressed', x === b)); ready(); },
-  happy, happygo, happystop, kasten: kastenShow, kastenweg: kastenWeg,
+  happy, happygo, happystop, happynew: happyNew, happykind: happyKind, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
   send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, dart: dtPlay, casino: casPlay, team: TEAM.play,

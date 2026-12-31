@@ -484,12 +484,26 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .happy h2{font:400 23px/1.1 Siegerschrift,var(--font);letter-spacing:0}
 .happy p{font-weight:600;font-size:15px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
 .happy .num{font:400 26px/1 Siegerschrift,var(--font);letter-spacing:0}
-.happy .rest{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0000004d}
-.rest i{display:block;height:100%;width:100%;background:#ffd98a;transition:width 1s linear}
+.h-rest{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0000004d}
+.h-rest i{display:block;height:100%;width:100%;background:#ffd98a;transition:width 1s linear}
 .glas{position:relative;display:block;width:58px;height:58px}
 .glas svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 6px #0006)}
 .glas i,.kinds .mal{position:absolute;right:-5px;bottom:-3px;padding:3px 7px;border-radius:11px;background:#ffd98a;color:#3a1500;font:400 14px/1.15 Siegerschrift,var(--font);letter-spacing:0;box-shadow:0 2px 5px #0006}
 .kinds .mal{right:7px;top:7px;bottom:auto}
+.happy.viele{display:block;padding:13px 16px 12px}
+.happy.viele h2{display:flex;align-items:center;gap:9px}
+.happy h2 i,.glaeser>i{padding:3px 8px;border-radius:12px;background:#ffd98a;color:#3a1500;font:400 15px/1.15 Siegerschrift,var(--font)}
+.happy ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.happy li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 12px 9px 8px;border-radius:15px;overflow:hidden;background:#00000033;font-weight:650;overflow-wrap:anywhere}
+.happy li svg{width:34px;height:34px}
+.happy li .num{font-size:21px}
+.happy li .h-rest{height:4px}
+.glaeser{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:12px}
+.hello .glaeser .glas{width:76px;height:76px;margin:0}
+.glaeser>i{position:absolute;right:-22px;bottom:-8px;font-size:24px;padding:4px 11px;border-radius:17px;box-shadow:0 2px 5px #0006}
+#h-liste .row>span>span{display:block;flex:1}#h-liste .row>span>svg{flex:none;width:34px;height:34px}
+#h-liste small{display:block;font-size:14px;font-weight:400}#h-liste button{color:#ffb0a6;font-weight:600}
+#h-kind button:disabled{opacity:.45}
 .glocke{position:relative;width:44px;padding:0;display:grid;place-items:center}
 .glocke svg{width:25px;height:25px}
 .glocke .dot{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#ffb52e;box-shadow:0 0 0 2px rgb(var(--tint))}
@@ -501,5 +515,5 @@ header h1,.person{text-shadow:0 1px 3px rgba(var(--tint),.9),0 2px 16px rgba(var
 .hello .glas{animation:grow .5s cubic-bezier(.2,1.3,.35,1)}
 .row.fav>span>svg{width:34px;height:34px}
 .cap em i{font:inherit;font-size:.7em;font-style:normal;margin-right:5px;padding:1px 5px;border-radius:7px;background:#ffcf6b;color:#6b2300}
-@media(prefers-reduced-motion:reduce){.hello .glas{animation:none}.rest i{transition:none}}
+@media(prefers-reduced-motion:reduce){.hello .glas{animation:none}.h-rest i{transition:none}}
 @media(max-width:359px){header:has(.glocke){gap:8px}header:has(.glocke) h1{font-size:26px}}
