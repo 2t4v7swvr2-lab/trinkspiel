@@ -54,6 +54,13 @@ const GERAEUSCH = (() => {
     barglocke(c, out, t) { for (const d of [0, .2, .4]) for (const [m, v] of [[1, .3], [2.76, .12], [5.4, .05]]) tone(c, out, t + d, 1, 'sine', 1480 * m, 1478 * m, [[.002, v], [.3, v * .4], [.97, 0]]); hiss(c, out, t + .45, 1.4, 'bandpass', 1250, .5, [[.25, .45], [.8, .32], [1.35, 0]]); },
     barrunde(c, out, t) { for (const [d, h, l] of [[0, 523, .1], [.11, 659, .1], [.22, 784, .1], [.33, 1047, .35]]) for (const q of [1, 1.5]) tone(c, out, t + d, l, 'triangle', h * q, h * q, [[.008, .2], [l - .02, 0]]); },
     barende(c, out, t) { for (const [d, h] of [[0, 784], [.2, 659], [.4, 523], [.62, 392]]) { tone(c, out, t + d, .5, 'triangle', h, h, [[.008, .3], [.48, 0]]); tone(c, out, t + d, .5, 'sine', h / 2, h / 2, [[.008, .25], [.48, 0]]); } },
+    // Perfekt gezapft: Glas abstellen, guter Strich, perfekter Strich, daneben, übergelaufen
+    zapfstell(c, out, t) { for (const [h, v] of [[1870, .22], [2960, .12], [4310, .06]]) tone(c, out, t, .35, 'sine', h, h * .995, [[.002, v], [.08, v * .4], [.33, 0]]); tone(c, out, t, .12, 'sine', 160, 70, [[.003, .6], [.11, 0]]); hiss(c, out, t, .04, 'lowpass', 1500, .8, [[.002, .5], [.035, 0]]); },
+    zapfhahn(c, out, t) { tone(c, out, t, .05, 'triangle', 620, 380, [[.002, .35], [.045, 0]]); hiss(c, out, t, .09, 'highpass', 3200, .8, [[.01, .25], [.085, 0]]); },
+    zapfgut(c, out, t) { for (const [d, h] of [[0, 1047], [.09, 1319]]) tone(c, out, t + d, .45, 'sine', h, h, [[.004, .28], [.43, 0]]); },
+    zapfperfekt(c, out, t) { [784, 988, 1175, 1568].forEach((h, i) => tone(c, out, t + i * .07, .8 - i * .07, 'triangle', h, h, [[.005, .26], [.3, .14], [.76 - i * .07, 0]])); hiss(c, out, t + .15, .9, 'bandpass', 1300, .5, [[.2, .3], [.5, .2], [.88, 0]]); },
+    zapffehl(c, out, t) { for (const [d, h] of [[0, 220], [.19, 165]]) tone(c, out, t + d, .3, 'triangle', h, h * .93, [[.01, .5], [.28, 0]]); },
+    zapfplatsch(c, out, t) { const f = hiss(c, out, t, .3, 'bandpass', 900 + Math.random() * 500, 1, [[.01, .3], [.1, .15], [.28, 0]]); f.frequency.exponentialRampToValueAtTime(400, t + .28); },
     // Reifenquietschen, dann rumst es
     quietschen(c, out, t) {
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(out);
@@ -169,8 +176,15 @@ const TON = (() => {
   return {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
+    // Laufendes Bier: klingt heller, je voller das Glas ist. staerke 0 = aus
+    strahl(staerke, voll = 0) {
+      if (!on || !ctx || ctx.state !== 'running') { this._s = null; return; }
+      if (this._s && this._s.c !== ctx) this._s = null;
+      if (!this._s) { if (!staerke) return; const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), h = ctx.createBiquadFilter(), g = ctx.createGain(), k = ctx.createGain(); n.buffer = b; n.loop = true; f.type = h.type = 'bandpass'; f.Q.value = 3.500; h.frequency.value = 5200; h.Q.value = .6; k.gain.value = .18; g.gain.value = 0; n.connect(f).connect(g); n.connect(h).connect(k).connect(g); g.connect(out); n.start(); this._s = { c: ctx, f, g }; }
+      const t = ctx.currentTime; this._s.f.frequency.setTargetAtTime(380 + 1500 * voll * voll, t, .05); this._s.g.gain.setTargetAtTime(staerke * .55, t, .03);
+    },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|bar|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(zapf|flip|bar|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },

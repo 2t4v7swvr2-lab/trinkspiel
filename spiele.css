@@ -27,6 +27,7 @@
 .gamecard:has(.live) .art::after{background:linear-gradient(90deg,rgb(var(--saum)/.9),rgb(var(--saum)/.8) 42%,rgb(var(--saum)/0) 76%)}
 .gamecard h2{text-shadow:0 2px 3px #0009,0 4px 18px #0008}
 .p-liar{--saum:44 16 6;background:#5a3013}.p-cards{--saum:26 4 24;background:#2a0820}.p-bus{--saum:12 8 38;background:#140d33}.p-pferd{--saum:12 10 40;background:#17123c}.p-dice{--saum:0 26 26;background:#04302e}.p-pyra{--saum:62 8 34;background:#6d1f3a}
+.p-zapf{--saum:5 16 52;background:#0a1e58}.p-zapf .facts{max-width:130px}
 .gamecard.p-pyra h2{font-size:clamp(25px,7.7vw,33px)}
 
 /* ---------- Kulissen ---------- */

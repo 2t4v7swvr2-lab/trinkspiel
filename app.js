@@ -772,6 +772,7 @@ let leute = 0;                             // Filter: 0 alle, sonst wie viele mi
 const SPIELE = [['casino', 1, 'Casino', () => casCard(), () => casOn()], ['luegner', 3, 'Finde den Lügner', () => lgCard(), () => lgOn()], ['picolo', 3, 'Picolo', () => cdCard(), () => cdOn()], ['bus', 3, 'Busfahrer', () => busCard(), () => busOn()], ['rad', 2, 'Glücksrad', () => poster('p-rad', 'rad', 'Glücks&shy;rad', 'Ab 2 Leuten, an einem Handy', '', '<button class="go" data-do="rad" data-v="neu">Spielen</button>')],
   ['bieramide', 3, 'Bieramide', () => pyCard(), () => pyOn()], ['pferd', 2, 'Pferderennen', () => hzCard(), () => hzOn()], ['wuerfel', 2, 'Würfelspiel', () => dzCard(), () => dzOn()], ['flipper', 1, 'Flipper', () => poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', '<button class="go" data-do="flipper" data-v="">Spielen</button>')],
   ['barkeeper', 1, 'Barkeeper', () => poster('p-bar', 'barkeeper', 'Barkeeper', 'Allein am eigenen Handy', '', '<button class="go" data-do="barkeeper" data-v="">Spielen</button>')],
+  ['zapf', 1, 'Perfekt gezapft', () => poster('p-zapf', 'zapf', 'Perfekt gezapft', 'Allein am eigenen Handy', '', '<button class="go" data-do="zapf" data-v="">Spielen</button>')],
   ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
 const passt = g => !leute || g[0] === 'dart' || g[0] === 'casino' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
 // Läuft gerade etwas, steht es ganz oben
@@ -2204,6 +2205,35 @@ function fpPlay() {
 sheet.addEventListener('cancel', e => { if (sheet.classList.contains('fp') && !FLIPPER.zurueck()) e.preventDefault(); });
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('fp')) return; FLIPPER.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
+// ---------- Perfekt gezapft ----------
+// Das Spiel steht in zapf.js, die Rangliste läuft wie beim Flipper (update-zapfen.sql).
+let zpList = [], zpFor = null, zpFail = '';
+const zpOpen = () => S && memo('deckel-zapf')?.[S.me] || 0;       // noch nicht gemeldete Punkte
+const zpKnown = () => { if (S && zpFor !== S.me) { zpFor = S.me; zpList = memo('deckel-zapf-liste')?.[S.me] || []; } return zpList; };
+const zpBest = () => zpKnown().find(x => x.id === S?.me)?.best || 0;
+const zpHold = n => { if (S && n > zpOpen()) fpKeep('deckel-zapf', n); };
+const zpPeople = () => {
+  const by = Object.fromEntries(zpKnown().map(x => [x.id, x.best])), own = zpOpen();
+  return (S?.players || []).map(p => ({ me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), points: p.id === S.me ? Math.max(by[p.id] || 0, own) : by[p.id] || 0 })).filter(p => p.points || p.me).sort((a, b) => b.points - a.points);
+};
+async function zpSync() {
+  if (!S || !token()) return;
+  const t = token(), me = S.me, own = zpOpen();
+  try {
+    const d = await api(...own ? ['zapfen_score', { p_token: t, p_points: own }] : ['zapfen', { p_token: t }]);
+    if (S?.me !== me) return;
+    zpFor = me; zpList = d; zpFail = ''; fpKeep('deckel-zapf-liste', d); if (own && zpOpen() <= own) fpKeep('deckel-zapf');
+  } catch (e) { if (S?.me === me) zpFail = `${say(e)}${zpOpen() ? ' Deine Punkte sind auf diesem Handy gemerkt.' : ''}`; }
+  ZAPF.liste();
+}
+function zpPlay() {
+  zpFail = ''; open('', 'game zg', 'zapf');
+  $('.stack', sheet).append(ZAPF.offen({ leute: zpPeople, best: zpBest, merken: zpHold, melden: n => { zpHold(n); zpSync(); }, netz: () => zpFail, zu: () => sheet.close() }));
+  ZAPF.liste(); zpSync();
+}
+sheet.addEventListener('cancel', e => { if (sheet.classList.contains('zg') && !ZAPF.zurueck()) e.preventDefault(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('zg')) return; ZAPF.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
 // ---------- Solo-Spiele mit Bestenliste ----------
 // Die Datenbank merkt sich je Spiel den höchsten Score jeder Person (update-solo.sql). Ohne Netz bleibt der eigene auf dem Handy liegen und geht beim nächsten Mal raus.
 // spiel: Name in der Datenbank, teil(): das Spiel selbst mit offen, liste, zurueck und weg.
@@ -2674,7 +2704,7 @@ const DO = {
     lookBusy = false;
   },
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
@@ -2699,9 +2729,9 @@ const DO = {
   happy, happygo, happystop, happynew: happyNew, happykind: happyKind, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
 
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),

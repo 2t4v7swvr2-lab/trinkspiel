@@ -1,0 +1,22 @@
+/* Perfekt gezapft (zapf.js): blaue Kacheltheke, Emailleschild in Creme, Kobalt und Rot */
+dialog.game.zg{padding:0;overflow:hidden;background:#0a0503}.zg>.stack{display:block;height:100%}.zg .ton{z-index:5;right:calc(50% - min(50%,240px,33vh) + 66px)}
+#zg :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0;text-shadow:none}#zg .zg-tafel button{display:block}#zg button:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+#zg{font-size:17px;line-height:1.42;--creme:#f6ecd4;--kobalt:#0c1f5c;--rot:#b3170f;position:absolute;inset:0;background:#0a0503;color:var(--creme)}
+#zg .zg-buehne{position:relative;height:100%;max-width:min(480px,66vh);margin:auto;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#zg .zg-raum{position:absolute;top:0;height:100%;background:url(zapf-raum.webp) 0 0/100% 100%}#zg canvas{position:absolute;inset:0;width:100%;height:100%}
+#zg .zg-kopf{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--st)) 16px 26px;display:grid;justify-items:start;gap:1px;pointer-events:none;background:linear-gradient(#050b24e6,#050b2400)}
+#zg .zg-stand{font:400 38px/1.05 var(--plakat);text-shadow:0 2px 0 var(--kobalt)}#zg .zg-info{font-size:15px;font-weight:600}
+#zg .zg-leben{display:flex;gap:5px;margin-top:4px}#zg .zg-leben i{width:22px;height:22px;fill:#ffc53d;filter:drop-shadow(0 1px 1px #000a)}#zg .zg-leben .zg-aus{fill:#ffffff38}#zg .zg-leben svg{display:block}
+#zg .zg-shut,.zg .ton{background:#0c1f5cd9;box-shadow:inset 0 0 0 1px #f6ecd466;color:var(--creme,#f6ecd4)}#zg .zg-shut{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;position:absolute;right:14px;top:calc(10px + var(--st));z-index:3}
+#zg .zg-tipp{position:absolute;left:50%;bottom:calc(26px + var(--sb));translate:-50%;margin:0;width:max-content;max-width:92%;padding:12px 20px;border-radius:24px;background:var(--creme);color:var(--kobalt);font-weight:700;text-align:center;box-shadow:0 3px 0 #0006;pointer-events:none}
+#zg .zg-ruf{position:absolute;left:14px;top:37%;display:none;justify-items:start;gap:2px;max-width:52%;pointer-events:none;text-shadow:0 2px 8px #000c,0 0 2px #000}
+#zg .zg-ruf.zg-da{display:grid;animation:zgruf .32s cubic-bezier(.2,1.5,.4,1)}@keyframes zgruf{from{transform:scale(.6);opacity:0}}
+#zg .zg-ruf b{font:400 32px/1.05 var(--plakat)}#zg .zg-ruf.zg-s3 b{color:#ffd23c;font-size:38px}#zg .zg-ruf.zg-s0 b{color:#ff8a78}#zg .zg-ruf span{font-weight:600}#zg .zg-ruf em{font:400 28px/1.2 var(--plakat)}#zg .zg-ruf i{font-style:normal;font-weight:700;font-size:15px;margin-top:4px;padding:3px 10px;border-radius:12px;background:var(--creme);color:var(--kobalt);text-shadow:none}
+#zg .zg-tafel{position:absolute;z-index:2;left:16px;right:16px;top:calc(68px + var(--st));max-height:calc(100% - 92px - var(--st) - var(--sb));overflow-y:auto;touch-action:pan-y;padding:22px 20px 18px;border-radius:26px;background:var(--creme);color:var(--kobalt);box-shadow:inset 0 0 0 5px var(--creme),inset 0 0 0 8px var(--rot),0 14px 34px #000a}
+#zg .zg-tafel[hidden]{display:none}#zg h2{margin:0 0 10px;font:400 32px/1.05 var(--plakat);text-wrap:balance}#zg h3{margin:16px 0 4px;font-size:17px}
+#zg ol{margin:0;padding:0;list-style:none}#zg .zg-regeln li{padding:3px 0;font-size:16px;line-height:1.35}#zg .zg-los{width:100%;min-height:54px;margin-top:12px;border-radius:27px;background:var(--rot);color:#fff6e0;font-weight:700;font-size:19px;box-shadow:inset 0 1px 0 #ffffff59,0 3px 0 #6d0b06}#zg .zg-los:active{translate:0 2px;box-shadow:0 1px 0 #6d0b06}#zg .zg-los:disabled{opacity:.6}
+#zg .zg-liste li{display:grid;grid-template-columns:20px 32px 1fr auto;align-items:center;gap:16px;padding:5px 8px;margin:0 -8px;border-radius:12px}#zg .zg-liste .disc{width:32px;height:32px}#zg .zg-liste em{font:400 18px var(--plakat)}#zg .zg-liste .zg-ich{background:#0c1f5c1c}
+#zg .zg-summe{margin:0;font:400 60px/1 var(--plakat);color:var(--rot)}#zg .zg-satz{margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){#zg .zg-ruf.zg-da{animation:none}}
+#zg .zg-alt{width:100%;min-height:50px;margin-top:10px;border-radius:25px;font-weight:700;color:var(--kobalt);box-shadow:inset 0 0 0 2px #0c1f5c55}#zg .zg-netz{margin-top:10px;font-size:15px;font-weight:600;color:var(--rot)}#zg .zg-netz:empty{display:none}
+#zg .zg-liste b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#zg .zg-liste .zg-nie{font:500 15px var(--font)}#zg .zg-pause{top:30%}
