@@ -1,0 +1,45 @@
+/* Bierturm (bierturm.js): eigenes Blatt über den ganzen Schirm, alles liegt unter #bt */
+dialog.game.bt{padding:0;overflow:hidden;background:#160a1e}.bt>.stack{display:block;height:100%}
+#bt{position:relative;max-width:480px;height:100%;margin:auto;overflow:hidden;color:#fff;font-size:17px;line-height:1.42}
+#bt>section{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+dialog.bt :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0}#bt button:focus-visible{outline:3px solid #ffd45e;outline-offset:2px}
+#bt-spiel,#bt-spiel *{touch-action:none}#bt-zu svg{width:21px;height:21px}.bt :is(.ton,.shut){background:#2b1230b8;box-shadow:inset 0 0 0 1px #ffffff2e;color:#fff}
+#bt #bt-netz{margin-top:12px;text-align:center;font-weight:600;color:#ffd45e}
+#bt .alt{display:block;width:100%;min-height:52px;margin-top:18px;border-radius:26px;font-weight:600;background:#1c1030b0;box-shadow:inset 0 0 0 1px #ffffff2e}
+#bt .gold{display:block;width:100%;min-height:58px;border-radius:29px;font-weight:700;font-size:18px;color:#3a1602;background:linear-gradient(#ffe07a,#f5a51d);box-shadow:0 4px 0 #a85a08,0 10px 22px #0008,inset 0 1px 0 #fff8}
+#bt .gold:active{transform:translateY(3px);box-shadow:0 1px 0 #a85a08}
+#bt-halle{padding:0 18px calc(34px + var(--sb));background:linear-gradient(#a8413f,#6b2a5c 34%,#2a1750 70%,#120b2e)}
+#bt-halle .kopf{display:block;width:calc(100% + 36px);max-width:none;height:calc(250px + var(--st));margin:0 -18px -54px;object-fit:cover;object-position:80% 30%;-webkit-mask:linear-gradient(#000 60%,#0000);mask:linear-gradient(#000 60%,#0000)}
+#bt-halle h2{position:relative;font:400 46px/1.05 var(--plakat);text-align:center;color:#fff3d9;text-shadow:0 3px 0 #5a1626,0 6px 18px #000a}
+#bt-halle h3{font:400 23px/1.1 var(--plakat);color:#fff3d9;margin:30px 0 12px}
+#bt-hinfo{text-align:center;margin:10px auto 18px;max-width:290px;color:#ffe6dc}
+#bt-ergebnis{text-align:center;margin:10px 0 20px}#bt-epunkte{display:block;font:400 clamp(44px,15vw,64px)/1.05 var(--plakat);color:#ffcf4d;text-shadow:0 3px 0 #7a2c08,0 8px 20px #0008}
+#bt-etext{margin-top:8px;font-weight:600;color:#fff3d9}#bt-eklein{margin-top:2px;font-size:15px;color:#ffe0d6}
+#bt-liste{list-style:none;display:grid;gap:8px}
+#bt-liste li{display:grid;grid-template-columns:26px 50px 1fr auto;align-items:center;gap:10px;min-height:66px;padding:7px 16px 7px 12px;border-radius:22px;background:#150a2aa6;box-shadow:inset 0 0 0 1px #ffffff14}
+#bt-liste li.ich{background:linear-gradient(100deg,#c8452a,#96253f);box-shadow:inset 0 0 0 1px #ffd45e90}
+#bt-liste i{font:400 22px/1 var(--plakat);text-align:center;color:#cdb9dc}#bt-liste li:nth-child(1) i{color:#ffd45e}#bt-liste li:nth-child(2) i{color:#dfe6f0}#bt-liste li:nth-child(3) i{color:#f0a06a}
+#bt-liste .kap{position:relative;width:50px;height:50px;background:url(picolo-kappe.webp) center/100%}#bt-liste li>span{padding:0}#bt-liste .kap .disc{position:absolute;left:8px;top:8px;width:34px;height:34px;margin:0}
+#bt-liste b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bt-liste .wert{font:400 24px/1 var(--plakat);color:#ffcf4d;text-align:right}#bt-liste .wert small{display:block;margin-top:3px;font:500 13px/1 -apple-system,system-ui,Roboto,sans-serif;color:#e8d8ee}
+#bt-liste .leer{font-size:15px;color:#f9dcd6}
+#bt-regeln{list-style:none;display:grid;gap:12px;color:#efe0ee}#bt-regeln b{color:#ffd45e;font-weight:700}
+#bt-spiel{overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#2a1740;cursor:pointer}
+#bt-bild{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bt-spiel header{margin:0;position:absolute;left:14px;right:112px;top:calc(8px + var(--st));display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px;pointer-events:none}
+#bt-hoehe{grid-row:1/3}#bt-zahl{display:block;min-width:44px;font:400 50px/.95 var(--plakat);color:#fff3d9;-webkit-text-stroke:6px #43123a;paint-order:stroke fill}
+#bt-zahl.hopp{animation:bt-hopp .3s}@keyframes bt-hopp{40%{transform:scale(1.22)}}
+#bt-zeile{position:absolute;left:0;top:52px;white-space:nowrap;font-size:14px;font-weight:600;color:#fff;text-shadow:0 1px 3px #000c,0 0 8px #0008}
+#bt-reserve{display:flex;gap:4px;height:22px}#bt-reserve i{width:27px;height:22px;background:url(turm-kasten-rot.webp?v=115) center/contain no-repeat;transition:opacity .3s,transform .3s}#bt-reserve i.weg{opacity:.3;filter:grayscale(1) brightness(.5);transform:scale(.85)}
+#bt-waage{position:relative;height:18px;max-width:132px;border-radius:9px;overflow:hidden;background:linear-gradient(#ffffff90,#fff0 35%,#0000 70%,#0003),linear-gradient(90deg,#e0301e 11%,#f7b21c 30%,#ffd24a 50%,#f7b21c 70%,#e0301e 89%);box-shadow:0 0 0 2px #43123a,0 2px 6px #0006}
+#bt-waage::before{content:"";position:absolute;inset:0 calc(50% - 13px);border:solid #43123a;border-width:0 2px}
+#bt-blase{position:absolute;left:50%;top:2px;width:20px;height:13px;margin-left:-10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#fffbe8c0 45%,#fff6);box-shadow:inset 0 0 0 1px #fff,0 0 3px #7a3c00}
+#bt-waage.rot{animation:bt-rot .4s infinite alternate}@keyframes bt-rot{to{box-shadow:0 0 0 3px #ff4a2e,0 0 16px #ff4a2e}}
+#bt-ruf{position:absolute;left:8px;right:8px;top:36%;text-align:center;pointer-events:none;font:400 clamp(32px,12vw,54px)/1 var(--plakat);color:#fff3d9;-webkit-text-stroke:7px #7a1b2a;paint-order:stroke fill;text-shadow:0 7px 16px #0009}
+#bt-ruf small{display:block;margin-top:8px;font-size:.45em;-webkit-text-stroke-width:5px;color:#ffd45e;text-wrap:balance}
+#bt-ruf.an{animation:bt-ruf 1.7s both}#bt-ruf.kurz{top:50%;font-size:clamp(25px,8.5vw,38px);-webkit-text-stroke-width:5px;animation-duration:1s}
+@keyframes bt-ruf{0%{opacity:0;transform:scale(.3) rotate(-9deg)}14%{opacity:1;transform:scale(1.12) rotate(-4deg)}22%,75%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.06) translateY(-26px) rotate(-4deg)}}
+#bt-tipp{position:absolute;left:50%;bottom:calc(26px + var(--sb));translate:-50% 0;padding:10px 18px;border-radius:22px;background:#150a2ad9;font-weight:600;font-size:clamp(14px,4vw,16px);text-align:center;white-space:nowrap;pointer-events:none;transition:opacity .25s}#bt-tipp:empty{opacity:0}
+#bt-pause{position:absolute;inset:0;z-index:4;display:grid;align-content:center;gap:4px;padding:0 34px;background:#12081ecc}#bt-pause h2{font:400 44px/1 var(--plakat);text-align:center;color:#fff3d9;margin-bottom:22px}
+@media(max-height:620px){#bt-tipp{bottom:10px}}
+@media(prefers-reduced-motion:reduce){#bt-ruf.an{animation:bt-steh 1.7s both}@keyframes bt-steh{0%,90%{opacity:1}100%{opacity:0}}#bt-zahl.hopp,#bt-waage.rot{animation:none}}

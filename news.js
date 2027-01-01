@@ -3,6 +3,7 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['bierturm', '2027-01-01', 'neu', 'Neues Spiel: Bierturm', 'Staple Bierkästen mit dem Kran, vom Brauereihof bis ins Weltall. Wer baut den höchsten Turm der Runde, bevor er umkippt?', 'plakat-bierturm.webp'],
   ['happy-nachricht', '2027-01-01', 'neu', 'Nachricht bei Happy Hour', 'Dein Handy meldet sich, sobald eine Happy Hour startet. Schalte es in den Einstellungen unter „Dieses Handy“ ein, am iPhone in der App vom Home-Bildschirm.', 'neu-happy-nachricht.webp'],
   ['zapf', '2027-01-01', 'neu', 'Neues Spiel: Perfekt gezapft', 'Glas schräg halten, zapfen und genau am Strich stoppen. Der Hahn wird mit jedem Glas schneller, und die Rangliste zeigt, wer am besten zapft.', 'plakat-zapf.webp'],
   ['barkeeper', '2027-01-01', 'neu', 'Neues Spiel: Barkeeper', 'Schieb den Gästen das richtige Getränk über die Theke und sammle Trinkgeld. Wer das meiste holt, steht in der Rangliste oben.', 'plakat-barkeeper.webp'],

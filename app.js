@@ -810,6 +810,7 @@ const KREISEL = line('<path d="M4 9h3.500c6 0 7 10 13 10H24M4 19h3.500c2.200 0 3
 let leute = 0;                             // Filter: 0 alle, sonst wie viele mitspielen (3 heißt ab drei)
 const SPIELE = [['casino', 1, 'Casino', () => casCard(), () => casOn()], ['luegner', 3, 'Finde den Lügner', () => lgCard(), () => lgOn()], ['picolo', 3, 'Picolo', () => cdCard(), () => cdOn()], ['bus', 3, 'Busfahrer', () => busCard(), () => busOn()], ['rad', 2, 'Glücksrad', () => poster('p-rad', 'rad', 'Glücks&shy;rad', 'Ab 2 Leuten, an einem Handy', '', '<button class="go" data-do="rad" data-v="neu">Spielen</button>')],
   ['bieramide', 3, 'Bieramide', () => pyCard(), () => pyOn()], ['pferd', 2, 'Pferderennen', () => hzCard(), () => hzOn()], ['wuerfel', 2, 'Würfelspiel', () => dzCard(), () => dzOn()], ['flipper', 1, 'Flipper', () => poster('p-flip', 'flipper', 'Flipper', 'Allein am eigenen Handy', '', '<button class="go" data-do="flipper" data-v="">Spielen</button>')],
+  ['bierturm', 1, 'Bierturm', () => poster('p-turm', 'bierturm', 'Bierturm', 'Allein am eigenen Handy', '', '<button class="go" data-do="bierturm" data-v="">Spielen</button>')],
   ['barkeeper', 1, 'Barkeeper', () => poster('p-bar', 'barkeeper', 'Barkeeper', 'Allein am eigenen Handy', '', '<button class="go" data-do="barkeeper" data-v="">Spielen</button>')],
   ['zapf', 1, 'Perfekt gezapft', () => poster('p-zapf', 'zapf', 'Perfekt gezapft', 'Allein am eigenen Handy', '', '<button class="go" data-do="zapf" data-v="">Spielen</button>')],
   ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
@@ -2306,6 +2307,38 @@ function soloSpiel(spiel, blatt, teil) {
 }
 const bkSolo = soloSpiel('barkeeper', 'bkx', () => BARKEEPER);
 
+// ---------- Bierturm ----------
+// Das Spiel steht in bierturm.js. Hier ist nur die Rangliste: Die Datenbank merkt sich den höchsten Turm jeder Person (update-bierturm.sql),
+// bei Gleichstand zählen die perfekten Kästen. Ohne Netz bleibt der eigene Turm auf dem Handy liegen und geht beim nächsten Mal raus.
+let btList = [], btFor = null, btFail = '';
+const btKeep = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };
+const btOver = (a, b) => a[0] > b[0] || a[0] === b[0] && a[1] > b[1];
+const btOpen = () => S && memo('deckel-bierturm')?.[S.me] || [0, 0];       // noch nicht gemeldeter Turm: [Kästen, perfekt]
+const btKnown = () => { if (S && btFor !== S.me) { btFor = S.me; btList = memo('deckel-bierturm-liste')?.[S.me] || []; } return btList; };
+const btBest = () => { const x = btKnown().find(x => x.id === S?.me), a = x ? [x.best, x.genau] : [0, 0], b = btOpen(); return btOver(b, a) ? b : a; };
+const btHold = (n, g) => { if (S && btOver([n, g], btOpen())) btKeep('deckel-bierturm', [n, g]); };
+const btPeople = () => {
+  const l = btKnown(), at = Object.fromEntries(l.map((x, i) => [x.id, i])), own = btBest();
+  return (S?.players || []).map(p => { const x = l[at[p.id]], [best, genau] = p.id === S.me ? own : x ? [x.best, x.genau] : [0, 0]; return { me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), best, genau, at: at[p.id] ?? 1e9 }; }).filter(p => p.best || p.me).sort((a, b) => b.best - a.best || b.genau - a.genau || a.at - b.at);
+};
+async function btSync() {
+  if (!S || !token()) return;
+  const t = token(), me = S.me, own = btOpen();
+  try {
+    const d = await api(...own[0] ? ['bierturm_score', { p_token: t, p_best: own[0], p_genau: own[1] }] : ['bierturm', { p_token: t }]);
+    if (S?.me !== me) return;
+    btFor = me; btList = d; btFail = ''; btKeep('deckel-bierturm-liste', d); if (own[0] && !btOver(btOpen(), own)) btKeep('deckel-bierturm');
+  } catch (e) { if (S?.me === me) btFail = `${say(e)}${btOpen()[0] ? ' Dein Turm ist auf diesem Handy gemerkt.' : ''}`; }
+  BIERTURM.liste();
+}
+function btPlay() {
+  btFail = ''; open('', 'game bt', 'bierturm');
+  $('.stack', sheet).append(BIERTURM.offen({ leute: btPeople, best: btBest, merken: btHold, melden: (n, g) => { btHold(n, g); btSync(); }, netz: () => btFail, zu: () => sheet.close() }));
+  BIERTURM.liste(); btSync();
+}
+sheet.addEventListener('cancel', e => { if (sheet.classList.contains('bt') && !BIERTURM.zurueck()) e.preventDefault(); });
+sheet.addEventListener('close', () => { if (!sheet.classList.contains('bt')) return; BIERTURM.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+
 // ---------- Dart ----------
 // Das Spiel samt Dartzähler steht in dart.js. Hier ist nur die Verbindung für 1 gegen 1 an zwei Handys (update-dart.sql).
 let dt = null, dtFor = null, dtNr = 0, dtBusy = false;      // dtNr: Eine Antwort von vor dem letzten eigenen Zug zählt nicht mehr
@@ -2744,7 +2777,7 @@ const DO = {
   },
   melden: (v, b) => melden(b),
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
@@ -2769,9 +2802,9 @@ const DO = {
   happy, happygo, happystop, happynew: happyNew, happykind: happyKind, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
 
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),

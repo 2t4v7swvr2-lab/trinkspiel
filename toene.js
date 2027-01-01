@@ -155,6 +155,15 @@ const GERAEUSCH = (() => {
     svrakete(c, out, t) { tone(c, out, t, .7, 'sine', 700, 2300, [[.05, .07], [.5, .05], [.68, 0]]); hiss(c, out, t, .7, 'bandpass', 2600, .8, [[.05, .12], [.5, .07], [.68, 0]]); },
     svknall(c, out, t) { const k = .5 + Math.random() * .5; hiss(c, out, t, .8, 'lowpass', 500 + Math.random() * 500, .7, [[.005, k], [.12, k * .4], [.78, 0]]); tone(c, out, t, .5, 'sine', 105, 34, [[.005, k], [.48, 0]]); },
     svknistern(c, out, t) { for (let i = 0; i < 26; i++) hiss(c, out, t + Math.random() * 1.1, .03, 'highpass', 3000 + Math.random() * 3000, .8, [[.001, .05 + Math.random() * .16], [.022, 0]]); },
+    // Bierturm: Kasten landet (Kunststoff auf Kunststoff, Flaschen klirren), perfekter Treffer, daneben, Einsturz
+    turmklack(c, out, t) { hiss(c, out, t, .1, 'lowpass', 1100, .8, [[.002, .9], [.03, .3], [.09, 0]]); tone(c, out, t, .2, 'sine', 150, 55, [[.003, .9], [.18, 0]]); for (let i = 0; i < 5; i++) { const h = 2300 + Math.random() * 2100; tone(c, out, t + .015 + i * .028 + Math.random() * .012, .13, 'sine', h, h * .995, [[.001, .085], [.12, 0]]); } },
+    turmlos(c, out, t) { tone(c, out, t, .05, 'square', 620, 240, [[.002, .13], [.045, 0]]); hiss(c, out, t, .05, 'bandpass', 2600, 1.4, [[.002, .35], [.045, 0]]); },
+    turmperfekt(c, out, t, n = 1) { const h = 659 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n - 1)] / 12); for (const [d, k] of [[0, 1], [.07, 1.5]]) { tone(c, out, t + d, .45, 'sine', h * k, h * k, [[.003, .32], [.43, 0]]); tone(c, out, t + d, .2, 'sine', h * k * 2.76, h * k * 2.76, [[.002, .08], [.18, 0]]); } },
+    turmweg(c, out, t) { tone(c, out, t, .5, 'triangle', 620, 150, [[.02, .3], [.48, 0]]); },
+    turmscherben(c, out, t) { hiss(c, out, t, .16, 'lowpass', 1500, .8, [[.002, 1], [.14, 0]]); hiss(c, out, t + .01, .5, 'highpass', 3800, .7, [[.004, .5], [.12, .18], [.48, 0]]); for (let i = 0; i < 9; i++) { const h = 2600 + Math.random() * 3600; tone(c, out, t + Math.random() * .3, .16, 'sine', h, h * .98, [[.001, .1], [.14, 0]]); } },
+    turmknarz(c, out, t) { const o = c.createOscillator(), f = c.createBiquadFilter(), g = gain(c, out), k = new Float32Array(60); for (let i = 0; i < 60; i++) k[i] = 62 + i * .5 + Math.random() * 26; o.type = 'sawtooth'; o.frequency.setValueCurveAtTime(k, t, .7); f.type = 'bandpass'; f.frequency.value = 720; f.Q.value = 3; o.connect(f).connect(g); env(g, t, [[.08, .5], [.45, .35], [.7, 0]]); o.start(t); o.stop(t + .72); },
+    turmfest(c, out, t) { [523, 659, 784, 1047, 1319].forEach((h, i) => tone(c, out, t + i * .075, .34, 'triangle', h, h, [[.005, .32], [.32, 0]])); for (const h of [2093, 2637]) tone(c, out, t + .36, .8, 'sine', h, h, [[.002, .13], [.78, 0]]); },
+    turmende(c, out, t) { [[0, 392], [.18, 523], [.36, 659], [.54, 784], [.72, 1047]].forEach(([d, h]) => { tone(c, out, t + d, .5, 'triangle', h, h, [[.006, .3], [.48, 0]]); tone(c, out, t + d, .5, 'sine', h / 2, h / 2, [[.006, .25], [.48, 0]]); }); },
   };
 })();
 const TON = (() => {
@@ -183,10 +192,10 @@ const TON = (() => {
       if (!this._s) { if (!staerke) return; const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), h = ctx.createBiquadFilter(), g = ctx.createGain(), k = ctx.createGain(); n.buffer = b; n.loop = true; f.type = h.type = 'bandpass'; f.Q.value = 3.500; h.frequency.value = 5200; h.Q.value = .6; k.gain.value = .18; g.gain.value = 0; n.connect(f).connect(g); n.connect(h).connect(k).connect(g); g.connect(out); n.start(); this._s = { c: ctx, f, g }; }
       const t = ctx.currentTime; this._s.f.frequency.setTargetAtTime(380 + 1500 * voll * voll, t, .05); this._s.g.gain.setTargetAtTime(staerke * .55, t, .03);
     },
-    play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(zapf|flip|bar|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+    play(name, wert) {
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(turm|zapf|flip|bar|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
-      try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
+      try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02, wert); } catch {}
     },
   };
 })();
