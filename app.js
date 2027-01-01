@@ -326,11 +326,50 @@ function happyTick() {
   if (fresh.length) happyHello(fresh);
 }
 setInterval(happyTick, 1000);
+// Benachrichtigung aufs Handy, nur beim Start einer Happy Hour (sw.js zeigt sie, update-push.sql verschickt sie). Jedes Handy schaltet sie selbst ein.
+const PUSH = window.DECKEL.push, pushKann = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushAn = () => pushKann() && Notification.permission === 'granted' && !!memo('deckel-push');
+const pushStand = () => runs.map(r => r.token).join() + dayNo(Date.now());
+async function pushAbo() {
+  const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(PUSH.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const a = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }), { endpoint, keys } = a.toJSON();
+  const stand = pushStand();
+  for (const [i, r] of [...runs].entries()) try { await api('push', { p_token: r.token, p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth }); } catch (e) { if (!i || e.message === 'netz') throw e; }
+  memo('deckel-push', stand);
+}
+// Einmal am Tag und bei jeder neuen Runde neu anmelden: Die Adresse eines Handys kann sich ändern
+let pushLauf = false;
+async function pushTreu() {
+  if (!PUSH || pushLauf || document.hidden || !token() || !pushAn() || memo('deckel-push') === pushStand()) return;
+  pushLauf = true; try { await pushAbo(); } catch {} pushLauf = false;
+}
+setInterval(pushTreu, 20000);
+async function pushWeg(tokens) {
+  try {
+    const a = pushKann() && await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (!a) return;
+    await Promise.all(tokens.map(t => api('push_weg', { p_token: t, p_endpoint: a.endpoint }, 6000).catch(() => {})));
+  } catch {}
+}
+const meldenGeht = t => open(`<div class="top"><h2>Geht gerade nicht</h2><button data-do="close">Fertig</button></div><p>${t}</p>`);
+async function melden(b) {
+  const schalter = b.getAttribute('role') === 'switch';
+  if (pushAn()) { memo('deckel-push', null); b.setAttribute('aria-checked', false); pushWeg(runs.map(r => r.token)); return toast('Benachrichtigung ist aus'); }
+  if (!pushKann()) {
+    if (navigator.standalone === false) { home(); return toast('Am iPhone geht das nur in der App vom Home-Bildschirm'); }
+    return meldenGeht(navigator.standalone ? 'Dafür braucht dein iPhone iOS 16.4 oder neuer. Das Update findest du in den Einstellungen unter „Allgemein“.' : 'Dieser Browser kann keine Benachrichtigungen. Öffne Deckel in Chrome oder leg es auf den Home-Bildschirm.');
+  }
+  // Die Frage muss direkt nach dem Tippen kommen, sonst zeigt das iPhone sie nicht
+  if (await Notification.requestPermission() !== 'granted') return meldenGeht('Dein Handy lässt für Deckel keine Benachrichtigungen zu. Erlaube sie in den Einstellungen vom Handy unter „Mitteilungen“ bei Deckel, in Chrome über das Zeichen links neben der Adresse. Schalte sie danach hier wieder ein.');
+  b.disabled = true;
+  try { await pushAbo(); if (schalter) b.setAttribute('aria-checked', true); else b.remove(); toast('Klappt, du bekommst Bescheid'); }
+  catch (e) { toast(e.message === 'netz' ? ERR.netz : 'Das hat nicht geklappt. Versuch es später nochmal.'); }
+  b.disabled = false;
+}
 function happyHello(hs) {
   TON.play('fanfare');
   if (sheet.open || adding) return toast(`Happy Hour! ${drinksOf(hs)} ${zaehlt(hs)} doppelt`);
   const h = hs[0], bis = hs.every(x => Math.abs(x.end - h.end) < 60000);
-  open(`<div class="hello">${hs.length === 1 ? `<span class="glas">${icon(h.kind)}<i>×2</i></span>` : `<div class="glaeser">${hs.map(x => `<span class="glas">${icon(x.kind)}</span>`).join('')}<i>×2</i></div>`}<h2>Happy Hour!</h2><p>${esc(drinksOf(hs))} ${zaehlt(hs)} ${bis ? `bis ${hhmm(h.end)} Uhr` : 'gerade'} doppelt.</p><p class="small dim">${hs.length === 1 ? `${pt(S.points[h.kind] * 2)} statt ${S.points[h.kind]}, für alle in der Runde` : 'Für alle in der Runde'}</p></div><button class="go" data-do="close">Los geht’s</button>`);
+  open(`<div class="hello">${hs.length === 1 ? `<span class="glas">${icon(h.kind)}<i>×2</i></span>` : `<div class="glaeser">${hs.map(x => `<span class="glas">${icon(x.kind)}</span>`).join('')}<i>×2</i></div>`}<h2>Happy Hour!</h2><p>${esc(drinksOf(hs))} ${zaehlt(hs)} ${bis ? `bis ${hhmm(h.end)} Uhr` : 'gerade'} doppelt.</p><p class="small dim">${hs.length === 1 ? `${pt(S.points[h.kind] * 2)} statt ${S.points[h.kind]}, für alle in der Runde` : 'Für alle in der Runde'}</p></div><button class="go" data-do="close">Los geht’s</button>${PUSH && !pushAn() ? '<button class="link" data-do="melden">Nächstes Mal aufs Handy melden</button>' : ''}`);
   if (!calm()) confetti(sheet);
 }
 const happyLive = () => (S.happys || []).filter(h => h.plan || h.end > Date.now());
@@ -2630,7 +2669,7 @@ function group() {
     <h3>${esc(S.name)}</h3><div class="list">${zeile('leuteliste', 'Mitspieler', S.players.length)}${zeile('sorts', 'Getränke und Punkte', kinds().length)}${runs.slice(1).map((r, i) => zeile('switch', `Wechseln zu „${esc(r.name)}“`, '', i + 1)).join('')}${zeile('other', 'Anderer Runde beitreten')}${S.admin ? zeile('fresh', 'Neue Runde anlegen') : ''}</div>
     <h3>Du</h3><div class="list">${S.admin ? '' : zeile('name', 'Name', esc(echt(me)))}${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
     ${S.admin && 'rotname' in S ? `<h3>Admin-Look</h3><div class="list">${[['alles', 'Alles'], ...LOOK].map(([k, t]) => `<button class="row" data-do="look" data-v="${k}" role="switch" aria-checked="${lookAn(k)}"><span>${t}</span><em class="schalter"></em></button>`).join('')}</div>` : ''}
-    <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
+    <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${PUSH ? `<button class="row" data-do="melden" role="switch" aria-checked="${pushAn()}"><span>Nachricht bei Happy Hour</span><em class="schalter"></em></button>` : ''}${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
     <button class="link" data-do="leave">Von diesem Handy abmelden</button>${S.admin ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : ''}`);
 }
 const zurueck = titel => `<div class="top"><h2>${titel}</h2><button data-do="group">Zurück</button></div>`;
@@ -2703,6 +2742,7 @@ const DO = {
     try { await api('adminlook', { p_token: token(), p_was: v, p_an: an }); await sync(true); } catch (e) { zeig(alt); toast(say(e)); }
     lookBusy = false;
   },
+  melden: (v, b) => melden(b),
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
   tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
@@ -2789,7 +2829,7 @@ const DO = {
   quit: () => ask('Dich aus der Runde löschen?', `Deine Fotos und Punkte verschwinden für alle. Das geht nicht rückgängig. ${S.players.length < 2 ? 'Weil du allein bist, wird auch die Runde gelöscht.' : 'Tritt danach wieder als Tom bei, dann bist du wieder Admin.'}`, 'Mich löschen', async () => {
     await api('leave', { p_token: token() }); drop(); tab = 'rang'; render(); sync(true); toast('Du bist aus der Runde gelöscht');
   }),
-  leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { drop(); render(); sync(true); }),
+  leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { if (pushAn()) await pushWeg([token()]); drop(); render(); sync(true); }),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
 document.addEventListener('submit', e => { if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else if (e.target.id === 'g-form') { e.preventDefault(); play('guest'); } else submit(e); });
@@ -2846,7 +2886,7 @@ SILVESTER.start({
   tageszeit: daytime, neu: () => S && render(), toast, bereit: () => !!S && !adding && !document.querySelector('.fly'), dabei: () => !!S && imFest(S.me),
   zeigen: () => { range('alles'); tab = 'rang'; boardOf = 'drinks'; who = null; album = false; fresh = true; render(); scrollTo(0, 0); },
 });
-boot().then(update);
+boot().then(update).then(pushTreu);
 // Die App selbst liegt auf dem Handy, damit sie auch ohne Empfang startet (sw.js)
 navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 navigator.storage?.persist?.().catch(() => {});

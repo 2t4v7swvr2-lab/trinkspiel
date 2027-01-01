@@ -40,6 +40,15 @@ async function file(e) {
   if (!url.includes('?v=') && Date.now() - Date.parse(hit.headers.get('date') || 0) > DAY) e.waitUntil(load(box, url, { cache: 'no-cache' }).catch(() => {}));
   return hit;
 }
+// Benachrichtigung zum Start einer Happy Hour (update-push.sql). Das iPhone verlangt, dass jede Nachricht auch angezeigt wird.
+addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch {}
+  e.waitUntil(registration.showNotification(d.titel || 'Happy Hour!', { body: d.text || 'Ein Getränk zählt gerade doppelt.', icon: `${HOME}icon-192.png?v=28`, tag: 'happy', renotify: true }));
+});
+addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { const c = l.find(x => x.url.startsWith(HOME)); return c ? c.focus() : clients.openWindow(HOME); }));
+});
 addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || !u.href.startsWith(HOME)) return;
