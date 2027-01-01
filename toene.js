@@ -37,6 +37,23 @@ const GERAEUSCH = (() => {
     dartaus(c, out, t) { for (const [d, h] of [[0, 233], [.2, 185]]) tone(c, out, t + d, .3, 'sawtooth', h, h * .94, [[.01, .2], [.28, 0]]); },
     dartzieh(c, out, t) { for (let i = 0; i < 3; i++) hiss(c, out, t + i * .06, .05, 'bandpass', 1500 + i * 250, 2, [[.005, .3], [.045, 0]]); },
     dartsieg(c, out, t) { for (const [d, h, l] of [[0, 523, .12], [.14, 659, .12], [.28, 784, .12], [.42, 1047, .6]]) for (const q of [1, 1.26]) tone(c, out, t + d, l, 'triangle', h * q, h * q, [[.01, .24], [l - .02, 0]]); hiss(c, out, t + .5, 1.9, 'bandpass', 1200, .5, [[.3, .5], [1.1, .35], [1.85, 0]]); },
+    // Barkeeper: Gast kommt (Türglöckchen), Glas nehmen, schieben, abstellen, Trinkgeld, Scherben, Glocke, Ärger
+    barkommt(c, out, t) { for (const [d, h] of [[0, 1568], [.07, 2093]]) tone(c, out, t + d, .22, 'sine', h, h, [[.003, .07], [.2, 0]]); },
+    barnimm(c, out, t) { tone(c, out, t, .09, 'sine', 2350, 2300, [[.002, .12], [.08, 0]]); tone(c, out, t, .04, 'triangle', 700, 500, [[.002, .15], [.035, 0]]); },
+    barwurf(c, out, t) { hiss(c, out, t, .36, 'bandpass', 520, 1.3, [[.03, .42], [.24, .26], [.35, 0]]).frequency.exponentialRampToValueAtTime(1500, t + .34); },
+    barstell(c, out, t) { tone(c, out, t, .09, 'triangle', 300, 150, [[.002, .6], [.08, 0]]); tone(c, out, t, .3, 'sine', 1975, 1965, [[.003, .16], [.28, 0]]); },
+    barkasse(c, out, t) { tone(c, out, t, .09, 'triangle', 300, 150, [[.002, .5], [.08, 0]]); for (const [d, h] of [[.03, 1319], [.11, 1760]]) tone(c, out, t + d, .34, 'triangle', h, h, [[.003, .24], [.32, 0]]); for (let i = 0; i < 4; i++) tone(c, out, t + .2 + i * .055, .09, 'sine', 3100 + Math.random() * 1500, 3000, [[.002, .09], [.08, 0]]); },
+    bargold(c, out, t) { [1047, 1319, 1568, 2093].forEach((h, i) => tone(c, out, t + i * .07, .4, 'triangle', h, h, [[.004, .26], [.38, 0]])); for (let i = 0; i < 9; i++) tone(c, out, t + .28 + i * .05, .1, 'sine', 3000 + Math.random() * 1800, 3000, [[.002, .09], [.09, 0]]); },
+    barfalsch(c, out, t) { for (const [d, h] of [[0, 196], [.14, 155]]) tone(c, out, t + d, .17, 'sawtooth', h, h * .95, [[.006, .22], [.16, 0]]); for (let i = 0; i < 5; i++) tone(c, out, t + i * .03, .12, 'triangle', 2300 + Math.random() * 2400, 2200, [[.002, .09], [.11, 0]]); },
+    barscherben(c, out, t) { hiss(c, out, t, .2, 'highpass', 3200, .8, [[.002, .6], [.18, 0]]); for (let i = 0; i < 11; i++) tone(c, out, t + Math.random() * .3, .14, 'triangle', 2200 + Math.random() * 3800, 2100, [[.002, .11], [.13, 0]]); },
+    barsauer(c, out, t) { tone(c, out, t, .2, 'sine', 120, 55, [[.003, .9], [.18, 0]]); [330, 277, 220].forEach((h, i) => tone(c, out, t + .06 + i * .13, .2, 'sawtooth', h, h * .93, [[.01, .16], [.18, 0]])); },
+    barmurrt(c, out, t) { for (const d of [0, .12]) tone(c, out, t + d, .08, 'square', 415, 400, [[.004, .07], [.07, 0]]); },
+    baranders(c, out, t) { tone(c, out, t, .16, 'sine', 620, 380, [[.01, .22], [.15, 0]]); tone(c, out, t + .17, .18, 'sine', 420, 820, [[.01, .24], [.17, 0]]); },
+    barfaktor(c, out, t) { [784, 988, 1175, 1568].forEach((h, i) => tone(c, out, t + i * .06, .22, 'triangle', h, h, [[.004, .28], [.2, 0]])); },
+    barbereit(c, out, t) { for (const d of [0, .18]) tone(c, out, t + d, .6, 'sine', 2093, 2093, [[.003, .2], [.58, 0]]); },
+    barglocke(c, out, t) { for (const d of [0, .2, .4]) for (const [m, v] of [[1, .3], [2.76, .12], [5.4, .05]]) tone(c, out, t + d, 1, 'sine', 1480 * m, 1478 * m, [[.002, v], [.3, v * .4], [.97, 0]]); hiss(c, out, t + .45, 1.4, 'bandpass', 1250, .5, [[.25, .45], [.8, .32], [1.35, 0]]); },
+    barrunde(c, out, t) { for (const [d, h, l] of [[0, 523, .1], [.11, 659, .1], [.22, 784, .1], [.33, 1047, .35]]) for (const q of [1, 1.5]) tone(c, out, t + d, l, 'triangle', h * q, h * q, [[.008, .2], [l - .02, 0]]); },
+    barende(c, out, t) { for (const [d, h] of [[0, 784], [.2, 659], [.4, 523], [.62, 392]]) { tone(c, out, t + d, .5, 'triangle', h, h, [[.008, .3], [.48, 0]]); tone(c, out, t + d, .5, 'sine', h / 2, h / 2, [[.008, .25], [.48, 0]]); } },
     // Reifenquietschen, dann rumst es
     quietschen(c, out, t) {
       const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(out);
@@ -153,7 +170,7 @@ const TON = (() => {
     get on() { return on; },
     toggle() { on = !on; try { localStorage['deckel-ton'] = on ? 'an' : 'aus'; } catch {} if (on) { wake(); TON.play('gong'); } else if (ctx) { ctx.close().catch(() => {}); ctx = null; } return on; },
     play(name) {
-      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
+      if (!name || !on || !ctx || document.hidden || (ctx.state !== 'running' && Date.now() - tapped > 1000) || Date.now() - (/^(flip|bar|sv|rad|dart|gb)/.test(name) ? zuletzt[name] || 0 : last) < 45) return;
       zuletzt[name] = last = Date.now();
       try { GERAEUSCH[name](ctx, out, ctx.currentTime + .02); } catch {}
     },

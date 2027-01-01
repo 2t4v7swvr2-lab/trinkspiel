@@ -3,6 +3,7 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['barkeeper', '2027-01-01', 'neu', 'Neues Spiel: Barkeeper', 'Schieb den Gästen das richtige Getränk über die Theke und sammle Trinkgeld. Wer das meiste holt, steht in der Rangliste oben.', 'plakat-barkeeper.webp'],
   ['name', '2027-01-01', 'neu', 'Namen ändern', 'Im Profil kannst du dir jetzt einen neuen Namen geben. Punkte, Fotos und Abzeichen behältst du.', 'neu-name.webp'],
   ['happy-mehrere', '2026-12-31', 'neu', 'Mehrere Happy Hours', 'Jetzt können mehrere Getränke gleichzeitig doppelt zählen. Auf der Rangliste siehst du bei jedem, wie lange es noch läuft.', 'neu-happy-mehrere.webp'],
   ['silvester', '2026-12-31', 'neu', 'Silvester-Special', 'Bis 6 Uhr ist alles golden, mit Countdown bis Mitternacht und Feuerwerk. Wer in dieser Nacht ein Foto einträgt, bekommt ein eigenes Abzeichen.', 'neu-silvester.webp', '2026-12-31T18:00:00+01:00'],
