@@ -11,7 +11,7 @@ const kinds = () => [...new Set([...Object.keys(KINDS), ...(S.extra || []).map(x
 const COLORS = [['#ff9f0a', '#ff375f'], ['#64d2ff', '#0a84ff'], ['#b4f34d', '#30c04f'], ['#ffd60a', '#ff9500'], ['#f59bff', '#bf5af2'], ['#7df5e6', '#1fb5b0'], ['#ff9ac1', '#ff2d78'], ['#c3c8ff', '#5e5ce6']];
 const ERR = {
   zugang: 'Dein Zugang gilt nicht mehr. Tritt der Runde neu bei.', name: 'Der Name braucht 1 bis 16 Zeichen.',
-  name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', gruppe: 'Gib der Runde einen Namen.',
+  name_vergeben: 'Der Name ist in dieser Runde schon vergeben.', name_tom: 'Tom heißt immer Tom, weil daran die Admin-Rechte hängen.', gruppe: 'Gib der Runde einen Namen.',
   code: 'Diesen Code gibt es nicht. Schau noch mal nach.', voll: 'Die Runde ist voll (50 Leute).',
   zu_viele_sorten: 'Mehr als 40 eigene Getränke gehen nicht.', punkte: 'Punkte gehen von 0 bis 99.', punkte_bild: 'Punkte gehen von 0 bis 999.999.999.', score: 'Dieser Score ließ sich nicht speichern.', letztes: 'Ein Getränk muss übrig bleiben.', getraenk: 'Dieses Getränk gibt es nicht mehr. Wähle ein anderes.', foto: 'Das Foto ließ sich nicht verwenden. Mach ein neues.',
   feedback: 'Schreib 1 bis 500 Zeichen.', feedback_voll: 'Für heute ist der Briefkasten voll. Versuch es morgen nochmal.', zu_schnell: 'Langsam! Höchstens 3 Getränke pro Minute.', recht: 'Das darf nur Tom.', zu_spaet: 'Das geht nur beim letzten Foto und nur 10 Minuten lang. Danach kann nur noch Tom das Foto löschen oder die Punkte ändern.', pin: 'Die PIN braucht 4 bis 8 Ziffern.',
@@ -119,7 +119,7 @@ async function sync(force) {
     const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
+    if (d) { umbenannt(S, d); S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
     try { verteilen(alles, nr); } finally { halt = false; if (again) render(); }
@@ -508,7 +508,7 @@ function profile(id) {
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
-      ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
+      ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>${S.admin ? '' : '<button class="text" data-do="name">Namen ändern</button>'}` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
@@ -741,6 +741,21 @@ const memo = (k, v) => { try { if (v === undefined) return JSON.parse(localStora
 let game = memo('deckel-spiel'), setup = null, locked = 0;
 const keep = () => memo('deckel-spiel', game && { ...game, pick: [] });
 const maxLiars = n => Math.max(1, Math.floor((n - 1) / 2));      // die Ehrlichen bleiben in der Mehrheit
+// Hat jemand seinen Namen geändert, ziehen die Spiele an diesem Handy mit: Sie merken sich Leute mit Namen, weil Gäste keine Kennung haben.
+function umbenannt(alt, d) {
+  if (!alt || alt.code !== d.code) return;
+  const neu = new Map(); for (const p of d.players) { const a = alt.players.find(a => a.id === p.id); if (a && echt(a) !== p.name) neu.set(echt(a), p.name); }
+  if (!neu.size) return;
+  const um = l => { const x = l.map(n => neu.get(n) ?? n); return new Set(x).size === x.length ? x : l; };      // heißt ein Gast schon so, bleibt alles beim Alten
+  const keys = o => Object.fromEntries(Object.entries(o).map(([n, v]) => [neu.get(n) ?? n, v]));
+  if (game) { game.names = um(game.names); keep(); }
+  if (rd) { rd.names = um(rd.names); rdKeep(); }
+  if (ds) { ds.names = um(ds.names); dsKeep(); }
+  if (solo) { const x = um(solo.names); if (x !== solo.names) { solo.names = x; solo.who = um(solo.who); solo.turns = keys(solo.turns); solo.hits = keys(solo.hits); soloKeep(); } }
+  if (setup?.picked) setup.picked = um(setup.picked);
+  const l = memo(`deckel-leute-${d.code}`); if (l?.picked) memo(`deckel-leute-${d.code}`, { ...l, picked: um(l.picked) });
+  const m = memo('deckel-melden'); if (m?.length) memo('deckel-melden', m.map(x => x.code === d.code ? { ...x, p_rows: x.p_rows.map(r => ({ ...r, name: neu.get(r.name) ?? r.name })) } : x));
+}
 const liarsText = n => n === 1 ? '1 Lügner' : `${n} Lügner`;
 const running = () => game && game.phase !== 'end';
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2549,7 +2564,7 @@ function group() {
   open(`<div class="top"><h2>Einstellungen</h2><button data-do="close">Fertig</button></div>
     <button class="ich" data-do="face">${disc(me)}<span><b>${nam(me)}</b>${titel(me.id)}<small>Profilbild ändern</small></span><i aria-hidden="true">›</i></button>
     <h3>${esc(S.name)}</h3><div class="list">${zeile('leuteliste', 'Mitspieler', S.players.length)}${zeile('sorts', 'Getränke und Punkte', kinds().length)}${runs.slice(1).map((r, i) => zeile('switch', `Wechseln zu „${esc(r.name)}“`, '', i + 1)).join('')}${zeile('other', 'Anderer Runde beitreten')}${S.admin ? zeile('fresh', 'Neue Runde anlegen') : ''}</div>
-    <h3>Du</h3><div class="list">${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
+    <h3>Du</h3><div class="list">${S.admin ? '' : zeile('name', 'Name', esc(echt(me)))}${zeile('body', 'Promille genauer', 'freiwillig')}${S.admin ? zeile('pin', 'PIN für Tom') : ''}</div>
     ${S.admin && 'rotname' in S ? `<h3>Admin-Look</h3><div class="list">${[['alles', 'Alles'], ...LOOK].map(([k, t]) => `<button class="row" data-do="look" data-v="${k}" role="switch" aria-checked="${lookAn(k)}"><span>${t}</span><em class="schalter"></em></button>`).join('')}</div>` : ''}
     <h3>Dieses Handy</h3><div class="list"><button class="row" data-do="tonwahl" role="switch" aria-checked="${TON.on}"><span>Töne in den Spielen</span><em class="schalter"></em></button>${zeile('home', 'Auf den Home-Bildschirm')}${zeile('willkommen', 'So funktioniert Deckel')}</div>
     <button class="link" data-do="leave">Von diesem Handy abmelden</button>${S.admin ? '<button class="link remove" data-do="quit">Mich aus der Runde löschen</button>' : ''}`);
@@ -2630,6 +2645,11 @@ const DO = {
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
+  name: () => { const alt = echtOf(S.me);
+    form('Namen ändern', 'Punkte, Fotos und Abzeichen bleiben. Zum Anmelden brauchst du ab dann den neuen Namen.', 'Dein Name', `maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(alt)}"`, 'Speichern', async v => {
+      const neu = await api('name', { p_token: token(), p_name: v }); if (neu === alt) return;
+      await sync(true); toast(`Du heißt jetzt ${neu}`);
+    }); },
   face: () => { forFace = true; const p = S.players.find(p => p.id === S.me);
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Den Ausschnitt wählst du gleich selbst.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
