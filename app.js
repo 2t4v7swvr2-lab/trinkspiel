@@ -813,6 +813,7 @@ const SPIELE = [['casino', 1, 'Casino', () => casCard(), () => casOn()], ['luegn
   ['bierturm', 1, 'Bierturm', () => poster('p-turm', 'bierturm', 'Bierturm', 'Allein am eigenen Handy', '', '<button class="go" data-do="bierturm" data-v="">Spielen</button>')],
   ['barkeeper', 1, 'Barkeeper', () => poster('p-bar', 'barkeeper', 'Barkeeper', 'Allein am eigenen Handy', '', '<button class="go" data-do="barkeeper" data-v="">Spielen</button>')],
   ['zapf', 1, 'Perfekt gezapft', () => poster('p-zapf', 'zapf', 'Perfekt gezapft', 'Allein am eigenen Handy', '', '<button class="go" data-do="zapf" data-v="">Spielen</button>')],
+  ['heimweg', 1, 'Betrunken nach Hause', () => poster('p-heim', 'heimweg', 'Betrunken nach Hause', 'Allein am eigenen Handy', '', '<button class="go" data-do="heimweg" data-v="">Spielen</button>')],
   ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
 const passt = g => !leute || g[0] === 'dart' || g[0] === 'casino' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
 // Läuft gerade etwas, steht es ganz oben
@@ -2306,6 +2307,7 @@ function soloSpiel(spiel, blatt, teil) {
   } };
 }
 const bkSolo = soloSpiel('barkeeper', 'bkx', () => BARKEEPER);
+const hwSolo = soloSpiel('heimweg', 'hwx', () => HEIMWEG);
 
 // ---------- Bierturm ----------
 // Das Spiel steht in bierturm.js. Hier ist nur die Rangliste: Die Datenbank merkt sich den höchsten Turm jeder Person (update-bierturm.sql),
@@ -2777,7 +2779,7 @@ const DO = {
   },
   melden: (v, b) => melden(b),
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); if (hwSolo.offen()) hwSolo.sync(); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
@@ -2802,9 +2804,9 @@ const DO = {
   happy, happygo, happystop, happynew: happyNew, happykind: happyKind, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, heimweg: hwSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
 
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, heimweg: hwSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
