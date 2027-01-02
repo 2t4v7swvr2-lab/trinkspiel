@@ -65,7 +65,7 @@ let app = null, W = null, M = null, kannvas = null, lade3d = null, grob = 0;
 // Nimmt das Handy die Grafik weg (lange im Hintergrund), wird beim nächsten Lauf alles neu aufgebaut
 const weggenommen = e => { e.preventDefault(); kannvas?.remove(); kannvas = null; lade3d = null; if (!W) return; steh(); if (L && !L.ende && da === 'spiel') { L.ende = 'bank'; schluss(); } else if (da === 'halle') L = null; };
 const laden = () => lade3d ||= (async () => {
-  M ||= await import('./heimweg-3d.js?v=116'); await document.fonts.load('400 40px Siegerschrift'); const c = document.createElement('canvas'); c.id = 'hw-bild'; M.BILD.start(c); c.addEventListener('webglcontextlost', weggenommen); kannvas = c; M.BILD.dpr = Math.min(devicePixelRatio || 1, 2) - grob;
+  M ||= await import('./heimweg-3d.js?v=118'); await document.fonts.load('400 40px Siegerschrift'); const c = document.createElement('canvas'); c.id = 'hw-bild'; M.BILD.start(c); c.addEventListener('webglcontextlost', weggenommen); kannvas = c; M.BILD.dpr = Math.min(devicePixelRatio || 1, 2) - grob;
 })().catch(e => { lade3d = null; throw e; });
 const masse = () => { const r = W?.getBoundingClientRect(); if (r?.width && kannvas) M.BILD.groesse(Math.round(r.width), Math.round(r.height)); };
 const dran = () => { if (kannvas.parentNode !== W) { W.prepend(kannvas); masse(); } };

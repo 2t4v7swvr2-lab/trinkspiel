@@ -10,8 +10,8 @@ const PLUS = (() => {
   const anz = (n, eins, viele) => `${A.zahl(n)} ${n === 1 ? eins : viele}`, getraenke = n => anz(n, 'Getränk', 'Getränke');
   const zaehl = (l, f) => { const o = {}; for (const x of l) { const k = f(x); o[k] = (o[k] || 0) + 1; } return Object.entries(o).sort((a, b) => b[1] - a[1]); };
   const PFEIL = '<i aria-hidden="true">›</i>', beliebt = d => Object.keys(d.react).length * 2 + (d.comments || 0);
-  const bild = (d, cls = '') => A.expired(d) ? `<span class="photo faded ${cls}">${A.icon(d.kind)}</span>` : `<img class="photo ${cls}" data-id="${A.esc(d.id)}" alt="Foto von ${A.esc(person(d.player)?.name)}" ${A.pics[d.id] ? `src="${A.pics[d.id]}"` : ''}>`;
-  const laden = () => A.sheet.querySelectorAll('img[data-id]').forEach(i => { if (A.pics[i.dataset.id]) i.src = A.pics[i.dataset.id]; else A.photo(i); });
+  const bild = (d, cls = '') => A.expired(d) ? `<span class="photo faded ${cls}">${A.icon(d.kind)}</span>` : `<img class="photo ${cls}${A.pics[d.id] ? ' da' : ''}" data-id="${A.esc(d.id)}" alt="Foto von ${A.esc(person(d.player)?.name)}" ${A.pics[d.id] ? `src="${A.pics[d.id]}"` : ''}>`;
+  const laden = () => A.sheet.querySelectorAll('img[data-id]').forEach(i => { if (A.pics[i.dataset.id]) { i.src = A.pics[i.dataset.id]; i.classList.add('da'); } else A.photo(i); });
 
   // ---------- Unter dem Podium: Abstand ----------
   function abstand() {
@@ -135,7 +135,7 @@ const PLUS = (() => {
   function statistik(id) {
     const p = person(id), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>'; if (!p) return `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
     stLaden(id); tageLaden(); const kopf = `${back}<div class="person klein">${A.disc(p)}<h2>${id === S().me ? 'Deine Statistik' : `Statistik von ${A.nam(p)}`}</h2></div>`;
-    if (!st.v) return `${kopf}<div class="empty"><p class="dim">${st.netz ? 'Keine Verbindung. Versuch es gleich noch mal.' : 'Wird geladen …'}</p></div>`;
+    if (!st.v) return `${kopf}<div class="empty${st.netz ? '' : ' laedt'}"><p class="dim">${st.netz ? 'Keine Verbindung. Versuch es gleich noch mal.' : 'Wird geladen …'}</p></div>`;
     const w = werte(st.v.filter(x => x.p === id)); if (!w.n) return `${kopf}<div class="empty"><p class="dim">Noch keine Getränke eingetragen.</p></div>`;
     // Kalender: fünf Wochen, Montag bis Sonntag
     const h = heute(), ab = h - wt(h) - 28, max = Math.max(...Array.from({ length: 35 }, (_, i) => w.tage[ab + i] || 0), 1);

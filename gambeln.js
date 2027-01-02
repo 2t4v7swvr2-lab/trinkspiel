@@ -27,17 +27,17 @@ const GAMBELN = (() => {
   const nehmen = x => {
     if (!x || (L && x.v < L.v)) return; const alt = L; L = { v: x.v, jack: x.jack, zug: x.zug, hab: x.hab, konto: x.konto, chips: {}, traegt: {}, fleck: {}, spitz: {}, licht: x.licht && { id: x.licht.id, ...spaeter(x.licht.rest) }, kaesten: x.kasten.filter(k => k.player === O.ich), tische: x.tische };
     for (const [id, p] of Object.entries(x.leute)) { L.chips[id] = p.c; L.traegt[id] = p.t; if (p.f) L.fleck[id] = spaeter(p.f); if (p.s) L.spitz[id] = { n: p.s, ...spaeter(p.sr) }; } L.kasten = L.kaesten.length;
-    if (T || spielt) L.konto = alt.konto;                       // am Tisch und am Automaten ändert sich die Anzeige erst, wenn man das Ergebnis gesehen hat
+    if (T || spielt === 2) { L.konto = alt.konto; L.zug = Math.max(L.zug, alt.zug); }      // am Tisch und solange die Walzen laufen, ändert sich die Anzeige erst, wenn man das Ergebnis gesehen hat
   };
   const hat = id => id === O.ich ? L.konto : L.chips[id] ?? 0;
   const setze = n => { L.konto = n; geld(); };
-  let spielt = false;
+  let spielt = 0, amAutomaten = null;                              // 1 steht am Automaten, 2 die Walzen laufen
   const hinweis = t => { if (!R) return; $('.g-hinweis')?.remove(); const e = el(`<p class="g-hinweis" role="alert">${t}</p>`, R); setTimeout(() => e.remove(), 3600); };
   // Anfrage an den Server; geht sie schief, steht der Grund oben und es kommt null zurück
   const frag = async f => { try { return await f(); } catch (e) { hinweis(esc(O.netz.text(e))); return null; } };
   const frisch = async () => { const n = runde, x = await frag(O.netz.alle); if (!x || !R) return; nehmen(x); if (n === runde) nachStand(); };
   // Neuer Stand: der Eingang wird neu gezeichnet, sonst nur die Chips oben
-  const nachStand = () => { if (T || spielt || !R || $('.g-schleier')) return; if ($('.g-held')) { const y = $('.g-seite').scrollTop; foyer(); $('.g-seite').scrollTop = y; } else if (R.classList.contains('shop') || R.classList.contains('garderobe')) geld(); };
+  const nachStand = () => { if (spielt === 1 && R) return amAutomaten(); if (T || spielt || !R || $('.g-schleier')) return; if ($('.g-held')) { const y = $('.g-seite').scrollTop; foyer(); $('.g-seite').scrollTop = y; } else if (R.classList.contains('shop') || R.classList.contains('garderobe')) geld(); };
 
   // ---------- Verbindung zu einem Tisch ----------
   const RUNDE = new Error('neue Runde'), WEG = new Error('kein Platz mehr');
@@ -94,7 +94,7 @@ const GAMBELN = (() => {
   const blatt = (h, k = '') => { zublatt(); const b = el(`<div class="g-schleier"><section class="g-blatt ${k}" role="dialog" aria-modal="true">${h}</section></div>`, R); b.addEventListener('click', e => { if (e.target === b && !b.dataset.fest) zublatt(); }); return b; };
   const oben = (titel = '', rechts = '') => `<header class="g-oben"><button class="g-rund" data-a="zurueck" aria-label="Zurück">${ic('zurueck')}</button><span class="g-geld"><img src="${B('chip100')}" alt="Deine Chips"><b>${z(hat(O.ich))}</b></span>${titel ? `<span class="g-titel">${titel}</span>` : ''}${rechts}</header>`;
   let zurueckTun = null, waechter = null, mass = null;
-  const seite = (h, k) => { runde++; zublatt(); welt?.ende(); welt = null; mass = null; waechter?.disconnect(); amTisch = 0; spielt = false; $$('.g-flug,.g-ruf,.g-zu,.g-papier').forEach(x => x.remove()); R.className = k; $('.g-seite').innerHTML = h; $('.g-seite').scrollTop = 0; };
+  const seite = (h, k) => { runde++; zublatt(); welt?.ende(); welt = null; mass = null; waechter?.disconnect(); amTisch = 0; spielt = 0; $$('.g-flug,.g-ruf,.g-zu,.g-papier').forEach(x => x.remove()); R.className = k; $('.g-seite').innerHTML = h; $('.g-seite').scrollTop = 0; };
 
   // ---------- Eingang ----------
   const SPIELE = {
@@ -342,21 +342,22 @@ const GAMBELN = (() => {
     const M = $('.g-automat'), fuss = $('.g-unten'), r = runde, anz = t => { const a = $('.anzeige'); a.innerHTML = t; a.classList.remove('neu'); void a.offsetWidth; a.classList.add('neu'); }, trommel = $$('.trommel'), walze = $$('.walze'), arm = $$('.hebel img');
     mass = () => { const f = $('.g-feld'); if (!f || !M.isConnected) return; const b = Math.min(f.clientWidth / 4.45, f.clientHeight / 7) * 4; M.style.setProperty('--u', b / 4 + 'px'); }; mass(); waechter = new ResizeObserver(() => mass?.()); waechter.observe($('.g-feld'));
     trommel.forEach(t => [...t.children].forEach((c, i) => { c.style.transform = `rotateX(${-i * 18}deg) translateZ(calc(var(--u)*2.49))`; })); let stand = K.dreh(), winkel = stand.map(s => (s + 1) * 18), ein = 0, dreht = false; const stell = i => { trommel[i].style.transform = `translateZ(calc(var(--u)*-2.49)) rotateX(${winkel[i]}deg)`; }; trommel.forEach((_, i) => stell(i));
-    zurueckTun = () => { foyer(); frisch(); }; spielt = true; anz('Setz und zieh');
+    zurueckTun = () => { foyer(); frisch(); }; spielt = 1; anz('Setz und zieh'); const laeuft = v => { dreht = v; spielt = v ? 2 : 1; };
     const fussmalen = () => { const hab = hat(O.ich); if (!dreht) ein = Math.min(ein, hab); fuss.innerHTML = `${muenzen(hab, dreht ? 0 : hab - ein)}<div class="g-tasten"><button class="schmal" data-t="weg" ${ein && !dreht ? '' : 'disabled'}>Löschen</button><button class="gold" data-zieh ${dreht || !ein ? 'disabled' : ''}>${dreht ? 'Viel Glück' : ein ? `Ziehen für ${z(ein)}` : 'Tipp auf Chips'}</button></div><p class="g-klein mitte">${ein >= K.JACKAB ? 'Drei Sieben holen den Jackpot' : `Den Jackpot gibt es ab ${K.JACKAB} Chips Einsatz`}</p>`; M.classList.toggle('bereit', !dreht && !!ein); };
     const hebel = async () => { ton('gbhebel'); for (const i of [1, 2, 2, 2, 1, 0]) { arm.forEach((a, j) => { a.hidden = j !== i; }); await schlaf(65); } };
     const roll = (i, ziel, ms) => new Promise(ok => { const a = winkel[i], end = ((ziel + 1) * 18 % 360) - 360 * (2 + i + Math.round(ms / 900)), b = end > a - 360 ? end - 360 : end, t0 = performance.now(), nach = 7, lauf = t => { if (r !== runde) return; const p = Math.max(0, Math.min(1, (t - t0) / (ruhig ? 1 : ms))), q = p < .88 ? (1 - (1 - p / .88) ** 1.9) : 1, f = p < .88 ? 0 : Math.sin((p - .88) / .12 * Math.PI) * -nach * (1 - (p - .88) / .12); winkel[i] = a + (b - a) * q + f; stell(i); if (p < 1) requestAnimationFrame(lauf); else { winkel[i] = ((b % 360) + 360) % 360; stell(i); ok(); } }; requestAnimationFrame(lauf); });
     const ziehen = async () => {
-      if (dreht) return; if (!ein) { anz('Erst setzen'); ton('gbklopf'); return; } dreht = true; M.classList.remove('g_gewinn', 'gross', 'bereit'); $$('.linien .an,.trommel .an').forEach(x => x.classList.remove('an')); const e = ein;
+      if (dreht) return; if (!ein) { anz('Erst setzen'); ton('gbklopf'); return; } laeuft(true); M.classList.remove('g_gewinn', 'gross', 'bereit'); $$('.linien .an,.trommel .an').forEach(x => x.classList.remove('an')); const e = ein;
       // Der Server zieht und bucht sofort, Weggehen ändert also nichts. Gezeigt wird der Gewinn erst am Ende.
-      fussmalen(); hebel(); const x = await frag(() => O.netz.slots(e, L.zug)); if (r !== runde) return; if (!x) { dreht = false; anz('Noch einmal'); const n = await frag(O.netz.alle); if (r !== runde) return; if (n) { spielt = false; nehmen(n); spielt = true; geld(); } fussmalen(); return; }
+      fussmalen(); hebel(); const x = await frag(() => O.netz.slots(e, L.zug)); if (r !== runde) return; if (!x) { laeuft(false); anz('Noch einmal'); const n = await frag(O.netz.alle); if (r !== runde) return; if (n) { nehmen(n); geld(); } fussmalen(); return; }
       L.zug = x.zug; stand = x.h; const g = K.slotGewinn(stand, e, x.jack), f = K.fenster(stand); $('.jackpot b').textContent = z(x.jack); L.jack = x.nun; setze(hat(O.ich) - e); fussmalen(); anz('…'); await schlaf(170); ton('gbwalze');
       const eng = K.LINIEN.some(l => { const a = f[0][l[0]]; return a === f[1][l[1]] && ['krug', 'krone', 'sieben'].includes(a); }), zeit = [1100, 1650, eng ? 4000 : 2200]; walze.forEach(w => w.classList.add('laeuft')); if (eng) setTimeout(() => { if (r === runde) { walze[2].classList.add('spannung'); ton('gbspannung'); anz('Noch eins …'); } }, 1700);
       await Promise.all(stand.map((s, i) => roll(i, s, zeit[i]).then(() => { walze[i].classList.remove('laeuft', 'spannung'); ton('gbstop'); navigator.vibrate?.(15); }))); if (r !== runde) return; if (!g.jack) $('.jackpot b').textContent = z(L.jack); setze(x.chips);
       if (g.n) { g.linien.forEach(t => { $$('.linien polyline')[t.linie].classList.add('an'); K.LINIEN[t.linie].forEach((y, i) => trommel[i].children[(stand[i] + y) % 20].classList.add('an')); }); M.classList.add('g_gewinn'); const viel = g.n >= e * 10; M.classList.toggle('gross', viel); anz(`Gewonnen <b>${z(g.n)}</b>`); ton(viel ? 'gbgewinn' : 'gbzahl'); if (g.jack) { ruf('Jackpot', `Du räumst ${z(g.n)} Chips ab`, 'sieg riesig'); ton('gbjackpot'); regen(70); $('.jackpot b').textContent = z(500); await schlaf(2000); } else if (viel) { ruf(`${z(g.n)} Chips`, `Drei ${K.SYMBOL[g.linien[0].s][0]}`, 'sieg'); regen(30); await schlaf(700); } }
       else { anz(K.wahl(['Knapp daneben', 'Leider nichts', 'Der Automat dankt', 'Nächstes Mal bestimmt', 'Fast'])); ton('gbklopf'); }
-      dreht = false; if (r !== runde) return; if (!hat(O.ich)) { await schlaf(900); foyer(); frisch(); pleite(); return; } fussmalen();
+      if (r !== runde) return; if (!hat(O.ich)) { await schlaf(900); if (r !== runde) return; foyer(); frisch(); pleite(); return; } laeuft(false); fussmalen();
     };
+    amAutomaten = () => { geld(); fussmalen(); };
     fussmalen(); if (!hat(O.ich)) { foyer(); pleite(); return; } fuss.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled || dreht) return; if (b.dataset.m) { ein = b.dataset.m === 'alles' ? hat(O.ich) : ein + +b.dataset.m; ton('gbchip'); anz(`Einsatz <b>${z(ein)}</b>`); fussmalen(); } else if (b.dataset.t === 'weg') { ein = 0; anz('Setz und zieh'); fussmalen(); } else ziehen(); }; $('.hebel').onclick = ziehen;
   };
 
@@ -364,7 +365,7 @@ const GAMBELN = (() => {
   const W = K.WARE, art = k => W[k][1], preis = k => W[k][3];
   const REDE = ['Meine Damen und Herren: ein ganzer Kasten!', 'Eiskalt. Prickelnd. Und bald deiner.', 'Der Hauptpreis. Kostet dich keinen Cent.', 'Andere tragen eine Krone. Du trägst den Kasten.', 'Ich würde ihn ja selbst nehmen, aber ich bin schon voll.'];
   const an = k => { const t = traegt(O.ich); return ['kopf', 'rahmen'].includes(art(k)) ? t[art(k)] === k : !!t[k]; };
-  const opfer = () => O.leute.find(x => x.id !== O.ich && !traegt(x.id).kopf && !traegt(x.id).rahmen) || O.leute[1];
+  const opfer = () => O.leute.find(x => x.id !== O.ich && !traegt(x.id).kopf && !traegt(x.id).rahmen) || O.leute.find(x => x.id !== O.ich) || O.leute[0];
   const foto = gold => `<span class="g-foto ${gold ? 'gold' : ''}"><img src="${B('figur-freut')}" alt=""><i>Prost!</i></span>`;
   // So sieht die Sache aus: immer am echten Profilbild gezeigt
   const schau = k => ({
@@ -440,6 +441,6 @@ const GAMBELN = (() => {
     // Neuer Stand aus der gemeinsamen Abfrage der App
     stand(x, leute) { if (!R || !O) return; if (leute) O.leute = leute; nehmen(x); nachStand(); },
     // Fenster zu: Wer noch wartet oder am Tisch sitzt, steht auf
-    weg() { if (!R) return; zublatt(); const t = T; T = null; if (t) { t.tot = true; O.netz.tue(t.sp, 'weg', {}, null).catch(() => {}).then(() => O.netz.alle()).catch(() => {}); } clearInterval(takt); clearInterval(uhrtakt); runde++; spielt = false; welt?.ende(); welt = null; waechter?.disconnect(); R = null; }, zurueck,
+    weg() { if (!R) return; zublatt(); const t = T; T = null; if (t) { t.tot = true; O.netz.tue(t.sp, 'weg', {}, null).catch(() => {}).then(() => O.netz.alle()).catch(() => {}); } clearInterval(takt); clearInterval(uhrtakt); runde++; spielt = 0; welt?.ende(); welt = null; waechter?.disconnect(); R = null; }, zurueck,
   };
 })();

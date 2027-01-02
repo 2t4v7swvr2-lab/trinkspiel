@@ -1,12 +1,12 @@
 /* Anonymes Feedback im Profil (feedback.js) */
 .fb-knopf{grid-template-columns:auto minmax(0,1fr) auto auto}
 .fb-knopf:not(:has(.punkt)){grid-template-columns:auto minmax(0,1fr) auto}
-.fb-bild{display:grid;place-items:center;width:72px;height:48px;border-radius:14px;background:var(--glass)}
+.fb-bild{display:grid;place-items:center;width:72px;height:48px;border-radius:var(--r-m);background:var(--glass)}
 .fb-bild svg{width:28px;height:28px}
-textarea{display:block;width:100%;min-height:148px;border-radius:20px;border:0;background:var(--glass);box-shadow:var(--shine);padding:16px 18px;font:inherit;font-size:18px;line-height:1.4;letter-spacing:inherit;color:var(--ink);resize:none}
+textarea{display:block;width:100%;min-height:148px;border-radius:var(--r-m);border:0;background:var(--glass);box-shadow:var(--shine);padding:16px 18px;font:inherit;font-size:var(--f-text);line-height:1.4;letter-spacing:inherit;color:var(--ink);resize:none}
 .fb-rest{margin:0;text-align:right}
-.fb-info{margin:6px 0 0;padding:12px 18px;border-radius:24px;background:rgba(var(--tint),.76);box-shadow:var(--shine)}
-.fb-liste article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 8px 8px 18px}
+.fb-info{margin:6px 0 0;padding:12px 18px;border-radius:var(--r-l);background:rgba(var(--tint),.76);box-shadow:var(--shine)}
+.fb-liste article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 8px 8px 18px}
 .fb-liste p{padding:8px 0;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
 .fb-liste .kick{display:grid;place-items:center;width:44px;height:44px}
 .fb-liste .kick svg{width:26px;height:26px}

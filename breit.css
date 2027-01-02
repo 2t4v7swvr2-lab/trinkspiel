@@ -1,0 +1,62 @@
+/* Tablet (ab 700) und Computer (ab 1000). Lädt als Letztes. app.js setzt data-ort an #app: rang, spiele, fotos, profil oder seite. */
+/* Breite einer Reihe an der Fotowand. Ihre Höhe hängt davon ab (plus.css), deshalb steht sie hier an einer Stelle. */
+:root{--zeile:min(100vw,560px)}
+.line{contain-intrinsic-size:auto var(--zeile) auto calc(var(--zeile)/2 + var(--zeile-rest,31.14px))}
+@media(max-width:359px){.person .text{font-size:var(--f-neben);padding:0 12px}.person{gap:12px}}
+@media(min-width:700px){
+ :root{--breite:760px;--zeile:calc((min(100vw,var(--breite)) - 16px)/2)}
+ main{max-width:var(--breite);padding-inline:24px}
+ #start,.hero,#app>.empty:only-child{max-width:560px;margin-inline:auto}
+ .back{display:block}
+ .podium{width:100%;max-width:520px;margin-inline:auto}
+ .wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .spiele{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+ .klein .gamecard{min-height:200px}
+ .spiel:not(.klein) .gamecard{min-height:260px;padding:28px}
+ .kinds{grid-template-columns:repeat(4,1fr)}
+ dialog:not(.game,.single,.story){margin:auto;border-radius:var(--r-xl)}
+ #sheet[data-geht]:not(.game,.single,.story){margin:auto}
+ .tiles{grid-template-columns:repeat(4,1fr)}.kal li:not(.wt){aspect-ratio:1.7}
+}
+@media(min-width:1000px){
+ :root{--breite:1120px;--zeile:calc((min(100vw,var(--breite)) - 16px)/3)}
+ main{padding-top:22px;padding-bottom:60px}
+ header{min-height:72px;margin-bottom:24px}header h1{max-width:calc(50% - 226px);margin-right:auto}
+ nav{inset:22px 0 auto}
+ .wall{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .spiele{grid-template-columns:repeat(4,minmax(0,1fr))}.spiel:not(.klein){grid-column:span 2}
+ .spiel:not(.klein) .gamecard{height:100%}
+ /* Rangliste: Treppchen links, alle ab Platz 4 rechts daneben */
+ #app[data-ort=seite]>:not(header,nav){max-width:760px;margin-inline:auto}#app[data-ort=seite]>.back{margin-left:calc(50% - 380px)}
+ .tafel2:has(.podium):has(.board){display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);column-gap:48px;align-items:start}
+ .tafel2>.board{grid-column:2;grid-row:1/9;margin-top:24px}
+ /* Profil: Person und Zahlen links, Karten und Getränke rechts */
+ #app[data-ort=profil]>.spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:start}
+ .spalten .tiles{grid-template-columns:repeat(3,1fr)}
+ .spalten>div>.titel-kopf:first-child{margin-top:0}
+}
+/* Spiele in Handyform stehen am Computer vor ihrem eigenen, unscharfen Plakat statt zwischen schwarzen Balken */
+@media(min-width:700px){
+ :is(.fp,.bt,.bkx,.hwx,.zg,.dtx,.gbx)>.stack{position:relative;z-index:1}
+ :is(.fp,.bt,.bkx,.hwx,.zg,.dtx,.gbx)>.stack>*{box-shadow:0 0 70px #000c}
+ :is(.fp,.bt,.bkx,.hwx,.zg,.dtx,.gbx)::before{content:"";position:absolute;inset:-60px;background:var(--plakat-bild) center/cover;filter:blur(34px) brightness(.5) saturate(1.1)}
+ #zg{background:none}
+ :is(.fp,.bt) .ton{right:max(64px,calc(50% - 176px))}:is(.fp,.bt) .shut{right:max(14px,calc(50% - 226px))}
+ .fp{--plakat-bild:url(plakat-flipper.webp)}.bt{--plakat-bild:url(plakat-bierturm.webp)}.bkx{--plakat-bild:url(plakat-barkeeper.webp)}.hwx{--plakat-bild:url(plakat-heimweg.webp)}
+ .zg{--plakat-bild:url(plakat-zapf.webp)}.dtx{--plakat-bild:url(plakat-dart.webp)}.gbx{--plakat-bild:url(plakat-casino.webp)}
+}
+/* Toms Rahmen ist größer als sein Bild: Platz lassen, sonst liegt er in Listen auf dem Namen */
+.who-list div:has(>.mug){grid-template-columns:44px 1fr}
+.who-list :is(button,div):has(kopf-macht),:is(.bus,.lg) .who-list :is(button,div):has(kopf-macht){grid-template-columns:60px 1fr}
+.who-list :is(button,div):has(kopf-macht)>:first-child{justify-self:center}.who-list kopf-macht::after{inset:-26%}
+.winner .disc:has(kopf-macht){margin:58px 0 44px}.person.klein:has(kopf-macht){margin-bottom:62px}
+#zg .zg-liste li:has(kopf-macht){padding-block:18px 12px}
+/* Busfahrer vor dem Start: Häuser und Straße dunkler, damit der Text darauf lesbar ist */
+dialog.game[data-scene=stadt]{background:linear-gradient(#12123a40,#12123ad9 42%),#2b2d36 url(bild-stadt.svg) center/cover}
+.te-wer button[data-p]:has(kopf-macht) .disc{width:44px;height:44px;margin:16px 0 10px}.te-wer :is(kopf-kreis,kopf-welle){display:none}
+.who-list [aria-pressed=true] .adminname{background-image:linear-gradient(100deg,#8a0009,#c4000f 30%,#ff4a3d 46%,#c4000f 62%,#8a0009);filter:none}
+.theke .disc:has(kopf-macht){scale:.74;transform-origin:50% 20%}.theke b,.theke span{position:relative;z-index:6}
+/* Toms Rahmen ragt über sein Bild hinaus: im Rückblick und beim Auslosen Platz lassen */
+:is(.st-sieger,.st-titelei) li:has(kopf-macht){gap:26px;padding-left:20px}
+.te-spalte li.da:has(kopf-macht){gap:16px;padding-left:12px}.te-spalte li.da .adminname{background:none;-webkit-text-fill-color:#fff;color:#fff;filter:none;text-shadow:0 1px 2px #0008}
+.te-ende h2{overflow-wrap:normal;font-size:clamp(20px,6.6vw,28px)}

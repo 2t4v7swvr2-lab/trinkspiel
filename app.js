@@ -58,19 +58,19 @@ const drop = () => { const [r] = runs.splice(0, 1); save(); S = null; try { loca
 
 async function api(fn, args, ms = 25000) {
   const { url, key } = window.DECKEL;
-  let r;
+  let r, server = false;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
   try {
     r = await fetch(`${url}/rest/v1/rpc/deckel_${fn}`, {
       method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: stop.signal,
     });
-    const text = await r.text();
+    server = r.status >= 500; const text = await r.text();
     const data = text ? JSON.parse(text) : null;
     if (r.ok) return data;
     const msg = data?.code === 'PGRST202' ? 'fehlt' : data?.message;
     throw Object.assign(new Error(msg), { known: msg in ERR });
   } catch (e) {
-    throw e.known ? e : new Error('netz');
+    throw e.known ? e : Object.assign(new Error('netz'), { server });      // server: Netz ist da, aber die Datenbank streikt
   } finally { clearTimeout(timer); }
 }
 // Schnelle Zeitgeber der Spiele: laufen nur, solange das Fenster offen ist, sonst schläft das Handy nie richtig
@@ -78,7 +78,7 @@ function beiOffen(f, ms) {
   let t = 0;
   new MutationObserver(() => { if (sheet.open && !t) t = setInterval(f, ms); else if (!sheet.open && t) { clearInterval(t); t = 0; } }).observe(sheet, { attributes: true, attributeFilter: ['open'] });
 }
-const say = e => ERR[e.message] || ERR.netz;
+const say = e => e.server ? 'Der Server antwortet gerade nicht. Versuch es gleich noch einmal.' : ERR[e.message] || ERR.netz;
 const token = () => runs[0]?.token;
 
 let S = null, who = null, album = false, boardY = 0, tab = 'rang', span = 'alles', boardSpan = 'alles', busy = false, offline = false;
@@ -116,9 +116,11 @@ async function sync(force) {
   busy = true;
   try {
     const fresh = force || !S || s !== lastSince;
-    const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
+    const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), da = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
+    // Zwei Abfragen können sich überholen: eine ältere Antwort überschreibt keinen neueren Stand
+    const d = da && S?.code === da.code && s === lastSince && da.version < S.version ? null : da;
     if (d) { umbenannt(S, d); anhang(S, d); S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
@@ -129,6 +131,7 @@ async function sync(force) {
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
+    else if (!(e.known || e.message === 'netz')) console.error(e);      // ein Fehler in der App ist kein Funkloch
     else if (!offline) { offline = true; render(); }
   } finally { busy = false; }
 }
@@ -263,11 +266,22 @@ const mehrFrisch = () => { if (S.feed.length > 200 && mehr.t === token() && mehr
 const mehrZeile = () => !mehrDa() ? '' : mehr.fehler ? '<button class="alt" data-do="mehr">Keine Verbindung. Ältere Fotos laden</button>' : '<p class="dim center mehr">Ältere Fotos werden geladen …</p>';
 const mehrAuge = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) mehrLaden(); }, { rootMargin: '1200px' });
 
+const GERUEST = app.innerHTML;            // das Ladebild aus index.html, auch beim Wechsel der Runde
+// Der Name der Runde wird kleiner, bis er passt, statt mitten im Wort umzubrechen
+let titelWie = ['', ''];
+function titelPasst() {
+  const h = $('header h1'), key = `${h.textContent}|${innerWidth}`;
+  if (titelWie[0] !== key) { let n = parseFloat(getComputedStyle(h).fontSize); h.style.overflowWrap = 'normal'; while (h.scrollWidth > h.clientWidth && n > 19) h.style.fontSize = `${--n}px`; titelWie = [key, h.style.fontSize, h.scrollWidth > h.clientWidth ? 'anywhere' : 'normal']; }
+  h.style.fontSize = titelWie[1]; h.style.overflowWrap = titelWie[2];
+}
+addEventListener('resize', () => $('header h1') && titelPasst());
 function render() {
   if (halt) { again = true; return; }    // sync() zeichnet gleich selbst
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
   if (!token()) return start();
-  if (!S) { app.innerHTML = `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p class="dim">${offline ? ERR.netz : 'Runde wird geladen …'}</p></div>`; return; }
+  if (!S) { app.innerHTML = offline ? `<div class="empty stack"><h1>${esc(runs[0].name)}</h1><p>Keine Verbindung.</p><p class="dim">Sobald du wieder Netz hast, geht es hier von selbst weiter.</p></div>` : GERUEST; return; }
+  const aktiv = document.activeElement, taste = app.contains(aktiv) && aktiv.dataset.do && `[data-do="${aktiv.dataset.do}"]${aktiv.dataset.v ? `[data-v="${CSS.escape(aktiv.dataset.v)}"]` : ''}`;
+  app.dataset.ort = who ? album ? album === 'statistik' || album === 'stufen' || album === 'news' || album === 'feedback' ? 'seite' : 'fotos' : 'profil' : tab;
   const y = scrollY, da = new Map([...app.querySelectorAll('img[data-id][src]')].map(i => [i.dataset.id, i]));
   app.innerHTML = `<header><h1>${esc(S.name)}</h1>${S.admin && 'happys' in S ? `<button class="pill glocke" data-do="happy" aria-label="Happy Hour">${BELL}${S.happys.length ? '<i class="dot" aria-label="aktiv"></i>' : ''}</button>` : ''}<button class="pill rundk" data-do="invite" aria-label="Freunde einladen">${PLUSFACE}</button><button class="pill rundk" data-do="group" aria-label="Einstellungen">${GEAR}</button></header>
     ${offline ? '<p class="err">Keine Verbindung, der Stand kann alt sein.</p>' : ''}
@@ -277,7 +291,8 @@ function render() {
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   // Schon geladene Fotos behalten ihr Element, dann muss das Handy sie nicht jedes Mal neu laden und entpacken
   app.querySelectorAll('img[data-id]').forEach(i => { const alt = pics[i.dataset.id] && da.get(i.dataset.id); if (!alt) return eye.observe(i); da.delete(i.dataset.id); alt.className = i.className; alt.alt = i.alt; i.replaceWith(alt); });
-  mehrAuge.disconnect(); app.querySelectorAll('.mehr').forEach(i => mehrAuge.observe(i)); PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure(); happyUhr();
+  mehrAuge.disconnect(); app.querySelectorAll('.mehr').forEach(i => mehrAuge.observe(i)); PLUS.nach(); FEEDBACK.laden(); titelPasst(); scrollTo(0, y); fresh = false; measure(); happyUhr();
+  if (taste) $(taste, app)?.focus({ preventScroll: true });      // wer mit der Tastatur unterwegs ist, bleibt auf seinem Knopf
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
@@ -286,7 +301,7 @@ const stale = () => lastSince !== since() ? 'stale' : '';     // Zeitraum gewech
 function board() {
   if (boardOf === 'spiele' && !resOff) return wahl() + TEAM.card() + gameBoard() + TEAM.knopf();
   const ps = S.players, top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p));
-  return wahl() + TEAM.card() + PLUS.nachtKarte() + weekCard() + SILVESTER.karte() + `<div class="${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
+  return wahl() + TEAM.card() + PLUS.nachtKarte() + weekCard() + SILVESTER.karte() + `<div class="tafel2 ${stale()}">` + (top.length ? podium(top) : `<div class="empty stack"><h2>Bereit für die erste Runde</h2><p class="dim">Fotografiere dein erstes Getränk und hol dir die ersten Punkte.</p></div>`) +
     (top.length ? PLUS.abstand() : '') + (rest.length ? reihen(rest, ps, p => (p.drinks === 1 ? '1 Getränk' : `${p.drinks} Getränke`) + (span === 'heute' ? '' : PLUS.plusHeute(p.id)), 'Punkt', 'Punkte', 'data-pts') : '') +
     (ps.length < 2 ? '<button class="alt" data-do="invite">Freunde einladen</button>' : '') + '</div>' + TEAM.knopf();
 }
@@ -468,7 +483,7 @@ const TITLES = [
   ['bus', 'Schwarzfahrer', 'Die meisten Siege bei Busfahrer', '🎫'], ['fahrer', 'Stammfahrer', 'Am häufigsten Bus gefahren', '🚌'], ['pferde', 'Pferdeflüsterer', 'Am häufigsten auf das richtige Pferd gesetzt', '🏇'], ['strafe', 'Pechvogel', 'Die meisten Höchststrafen bei Picolo', '🌧️']];
 function gameBoard() {
   const now = resKey === `${token()}|${since()}`, of = p => res?.[p.id] || {};
-  if (!res || resKey.split('|')[0] !== token()) return `<div class="empty"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
+  if (!res || resKey.split('|')[0] !== token()) return `<div class="empty${offline ? '' : ' laedt'}"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
   const ps = S.players.map(p => ({ ...p, points: of(p).wins || 0, games: of(p).games || 0 })).sort((a, b) => b.points - a.points || a.games - b.games || a.name.localeCompare(b.name, 'de'));
   const top = ps.filter(p => p.points > 0).slice(0, 3), rest = ps.filter(p => !top.includes(p) && p.games);
   const best = TITLES.map(([k, ...t]) => { const n = Math.max(0, ...S.players.map(p => of(p)[k] || 0)); return [...t, n, n ? S.players.filter(p => of(p)[k] === n) : []]; });
@@ -586,15 +601,15 @@ function profile(id) {
   if (!p) return gone(back);
   const n = counts(p), mine = own ? {} : counts(me), count = S.feed.filter(d => d.player === id).length;
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
-  return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
+  return `${back}<div class="spalten"><div><div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>${S.admin ? '' : '<button class="text" data-do="name">Namen ändern</button>'}` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
     ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
-    </div>${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}<h3 class="titel-kopf">Getränke <span class="dim">${SPANS[span]}</span></h3><div class="${stale()}">
+    </div>${streakCard(id)}</div><div>${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}<h3 class="titel-kopf">Getränke <span class="dim">${SPANS[span]}</span></h3><div class="${stale()}">
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
     ${count || p.drinks && mehrDa() ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
-    ${!S.admin || own ? '' : `<button class="link remove" data-do="kick" data-v="${esc(id)}">${esc(p.name)} aus der Runde löschen</button>`}`;
+    ${!S.admin || own ? '' : `<button class="link remove" data-do="kick" data-v="${esc(id)}">${esc(p.name)} aus der Runde löschen</button>`}</div></div>`;
 }
 // ---------- Meilensteine und Abzeichen ----------
 // Zählt der Server (update-meilensteine.sql) über die ganze Zeit. Stufen und Zeichnungen stehen in abzeichen.js.
@@ -628,7 +643,7 @@ function stages() {
   const p = S.players.find(p => p.id === who), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
   if (!p) return gone(back);
   const n = msOf(who), head = `${back}<div class="person klein">${kopf(p, 'best')}<h2>${who === S.me ? 'Deine Sammlung' : `Sammlung von ${esc(p.name)}`}</h2></div>`;
-  if (!n) return `${head}<div class="empty"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
+  if (!n) return `${head}<div class="empty${offline ? '' : ' laedt'}"><p class="dim">${offline ? ERR.netz : 'Wird geladen …'}</p></div>`;
   return `${head}<h3 class="titel-kopf">Meilensteine</h3><ul class="steine">${STONES.map(([k, name, sign, steps]) => {
     const v = n[k] || 0, l = levelOf(v, steps), next = steps[l];
     return `<li>${stoneCap(sign, l)}<div><b>${name}</b><small>${next ? `${l ? `${LEVELS[l][0]}, noch` : 'Noch'} ${next - v} bis ${LEVELS[l + 1][0]}` : 'Diamant, höchste Stufe'}</small></div><span class="num">${v}</span>
@@ -652,7 +667,7 @@ function feed(list, chips) {
 function polaroid(d, big) {
   const name = nameOf(d.player), kind = kindName(d.kind), what = d.label || kind, all = d.label ? `${d.label} (${kind})` : kind;
   const n = Object.keys(d.react).length, top = EMOJI.map(e => [e, Object.values(d.react).filter(x => x === e).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join('');
-  const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
+  const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo${pics[d.id] ? ' da' : ''}" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
     <span class="cap"><b>${nam(S.players.find(p => p.id === d.player) || { name })}</b><em class="${lang(d.points)}">${d.mal > 1 ? '<i>×2</i>' : ''}+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
   const gold = hatEr(d.player, 'foto') ? ' vergoldet' : ''; if (big) return `<div class="pol big${gold}">${inner}</div>`;
   const auf = rasch === d.id, ich = d.react[S.me];
@@ -746,6 +761,7 @@ async function tidy() {                  // abgelaufene und gelöschte Fotos auc
   try {
     const box = await caches.open('fotos'), keep = new Set(S.feed.filter(d => !expired(d)).map(d => `foto-${d.id}`).concat(S.players.filter(p => p.pic).map(p => `av-${p.id}-${p.pic}`)));
     for (const q of await box.keys()) if (!keep.has(q.url.split('/').pop())) await box.delete(q);
+    for (const id in pics) if (!keep.has(`foto-${id}`)) { URL.revokeObjectURL(pics[id]); delete pics[id]; }      // sonst bleibt das Bild bis zum Schließen im Arbeitsspeicher
   } catch {}
 }
 let facing = false;
@@ -774,11 +790,11 @@ async function photo(img) {
     let b = await (await box?.match(key))?.blob();
     if (b?.type !== 'image/jpeg') {        // noch nicht da, oder von früher als Text gespeichert
       let t = await b?.text(); if (!t?.startsWith('data:')) t = await api('photo', { p_token: token(), p_drink: id });
-      if (!t?.startsWith('data:image/jpeg;base64,')) return;
+      if (!t?.startsWith('data:image/jpeg;base64,')) { document.querySelectorAll('img[data-id]').forEach(i => i.dataset.id === id && i.classList.add('ohne', 'da')); return; }      // der Server hat es nicht mehr
       b = alsBild(t); box?.put(key, new Response(b)).catch(() => {});
     }
     pics[id] ||= URL.createObjectURL(b);
-    document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) i.src = pics[id]; });
+    document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) { i.src = pics[id]; i.classList.add('da'); } });
   } catch { setTimeout(() => document.querySelectorAll('img[data-id]').forEach(i => { if (i.dataset.id === id) eye.observe(i); }), 5000); }
   finally { loading.delete(id); }
 }
@@ -1615,7 +1631,7 @@ const hRest = p => `noch<b>${GOAL - p}</b>`;
 function raceView(mine) {
   const i = rc.i = rcAt(), e = rc.ev[i], pos = e?.pos || [0, 0, 0, 0];
   return `<div class="bahn"><p class="led">Rennen läuft</p><div class="strecke">${rc.track.map((c, k) => hCard(k < (e?.open || 0) ? c : null)).join('')}</div>
-    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><span class="h-rest">${hRest(p)}</span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
+    ${pos.map((p, h) => { const b = rc.bets.filter(x => x.h === h); return `<div class="spur k${p}"><span class="wer">${hMark(h)}<span>${b.length ? names((b.length > 3 ? b.slice(0, 2) : b).map(x => esc(x.name)).concat(b.length > 3 ? [`${b.length - 2} andere`] : [])) : 'ohne Wette'}</span></span><span class="rest">${hRest(p)}</span><div class="pferd k${p}" data-h="${h}">${racer(h, b.length ? mug(b[0].name) : '')}</div></div>`; }).join('')}</div>
     <div class="ansage" aria-live="polite">${rcCall(i)}</div>${mine ? `<p class="center">Du hast ${sips(mine.s)} auf ${SUIT[mine.h][0]} gesetzt.</p>` : ''}`;
 }
 // Einmal je Karte: Pferd versetzen, Karte zeigen, Ton. Die Bewegung selbst macht spiele.css.
@@ -2265,75 +2281,41 @@ async function pyPlay(what, b) {
 }
 sheet.addEventListener('close', () => { if (!sheet.classList.contains('py')) return; pyLeave(); pyInfo = false; pyDrawn = ''; sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
-// ---------- Flipper ----------
-// Das Spiel steht in flipper.js. Hier ist nur die Rangliste: Die Datenbank merkt sich den höchsten Score jeder Person (update-flipper.sql).
-// Ohne Netz bleibt der eigene Score auf dem Handy liegen und geht beim nächsten Mal raus.
-let fpList = [], fpFor = null, fpFail = '';
-const fpKeep = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };
-const fpOpen = () => S && memo('deckel-flipper')?.[S.me] || 0;       // noch nicht gemeldeter Score
-const fpKnown = () => { if (S && fpFor !== S.me) { fpFor = S.me; fpList = memo('deckel-flipper-liste')?.[S.me] || []; } return fpList; };
-const fpBest = () => fpKnown().find(x => x.id === S?.me)?.best || 0;
-const fpHold = n => { if (S && n > fpOpen()) fpKeep('deckel-flipper', n); };
-const fpPeople = () => {
-  const by = Object.fromEntries(fpKnown().map(x => [x.id, x.best])), own = fpOpen();
-  return (S?.players || []).map(p => ({ me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), points: p.id === S.me ? Math.max(by[p.id] || 0, own) : by[p.id] || 0 })).filter(p => p.points || p.me).sort((a, b) => b.points - a.points);
-};
-async function fpSync() {
-  if (!S || !token()) return;
-  const t = token(), me = S.me, own = fpOpen();
-  try {
-    const d = await api(...own ? ['flipper_score', { p_token: t, p_points: own }] : ['flipper', { p_token: t }]);
-    if (S?.me !== me) return;
-    fpFor = me; fpList = d; fpFail = ''; fpKeep('deckel-flipper-liste', d); if (own && fpOpen() <= own) fpKeep('deckel-flipper');
-  } catch (e) { if (S?.me === me) fpFail = `${say(e)}${fpOpen() ? ' Dein Score ist auf diesem Handy gemerkt.' : ''}`; }
-  FLIPPER.liste();
+// ---------- Spiele nachladen ----------
+// Die großen Spiele stehen in index.html als <link rel="teil"> und kommen erst, wenn jemand den Spiele-Tab oder eins davon öffnet. Dann startet die App schneller.
+// sw.js legt sie trotzdem gleich mit aufs Handy, deshalb gehen sie auch ohne Empfang.
+const teile = {};
+const teilDa = n => teile[n] ||= new Promise((ja, nein) => {
+  const s = document.createElement('script'); s.src = $(`link[data-teil="${n}"]`).getAttribute('href'); s.async = false;      // in dieser Reihenfolge ausführen
+  s.onload = ja; s.onerror = () => { s.remove(); delete teile[n]; nein(new Error('netz')); }; document.head.append(s);
+});
+const teileVor = () => document.querySelectorAll('link[data-teil]').forEach(l => teilDa(l.dataset.teil).catch(() => {}));      // im Spiele-Tab schon mal holen
+function mit(namen, spielen) {
+  let da = false, laeuft = false;
+  return async (v, b) => {
+    if (!da) {
+      if (laeuft) return; laeuft = true; b?.setAttribute('aria-busy', 'true');
+      try { await Promise.all(namen.map(teilDa)); da = true; } catch (e) { return toast(say(e)); } finally { laeuft = false; b?.removeAttribute('aria-busy'); }
+    }
+    return spielen(v, b);
+  };
 }
-function fpPlay() {
-  fpFail = ''; open('', 'game fp', 'flipper');
-  $('.stack', sheet).append(FLIPPER.offen({ leute: fpPeople, best: fpBest, merken: fpHold, melden: n => { fpHold(n); fpSync(); }, netz: () => fpFail, zu: () => sheet.close() }));
-  FLIPPER.liste(); fpSync();
-}
-sheet.addEventListener('cancel', e => { if (sheet.classList.contains('fp') && !FLIPPER.zurueck()) e.preventDefault(); });
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('fp')) return; FLIPPER.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
-
-// ---------- Perfekt gezapft ----------
-// Das Spiel steht in zapf.js, die Rangliste läuft wie beim Flipper (update-zapfen.sql).
-let zpList = [], zpFor = null, zpFail = '';
-const zpOpen = () => S && memo('deckel-zapf')?.[S.me] || 0;       // noch nicht gemeldete Punkte
-const zpKnown = () => { if (S && zpFor !== S.me) { zpFor = S.me; zpList = memo('deckel-zapf-liste')?.[S.me] || []; } return zpList; };
-const zpBest = () => zpKnown().find(x => x.id === S?.me)?.best || 0;
-const zpHold = n => { if (S && n > zpOpen()) fpKeep('deckel-zapf', n); };
-const zpPeople = () => {
-  const by = Object.fromEntries(zpKnown().map(x => [x.id, x.best])), own = zpOpen();
-  return (S?.players || []).map(p => ({ me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), points: p.id === S.me ? Math.max(by[p.id] || 0, own) : by[p.id] || 0 })).filter(p => p.points || p.me).sort((a, b) => b.points - a.points);
-};
-async function zpSync() {
-  if (!S || !token()) return;
-  const t = token(), me = S.me, own = zpOpen();
-  try {
-    const d = await api(...own ? ['zapfen_score', { p_token: t, p_points: own }] : ['zapfen', { p_token: t }]);
-    if (S?.me !== me) return;
-    zpFor = me; zpList = d; zpFail = ''; fpKeep('deckel-zapf-liste', d); if (own && zpOpen() <= own) fpKeep('deckel-zapf');
-  } catch (e) { if (S?.me === me) zpFail = `${say(e)}${zpOpen() ? ' Deine Punkte sind auf diesem Handy gemerkt.' : ''}`; }
-  ZAPF.liste();
-}
-function zpPlay() {
-  zpFail = ''; open('', 'game zg', 'zapf');
-  $('.stack', sheet).append(ZAPF.offen({ leute: zpPeople, best: zpBest, merken: zpHold, melden: n => { zpHold(n); zpSync(); }, netz: () => zpFail, zu: () => sheet.close() }));
-  ZAPF.liste(); zpSync();
-}
-sheet.addEventListener('cancel', e => { if (sheet.classList.contains('zg') && !ZAPF.zurueck()) e.preventDefault(); });
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('zg')) return; ZAPF.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
 
 // ---------- Solo-Spiele mit Bestenliste ----------
-// Die Datenbank merkt sich je Spiel den höchsten Score jeder Person (update-solo.sql). Ohne Netz bleibt der eigene auf dem Handy liegen und geht beim nächsten Mal raus.
-// spiel: Name in der Datenbank, teil(): das Spiel selbst mit offen, liste, zurueck und weg.
-function soloSpiel(spiel, blatt, teil) {
+// Die Spiele stehen in flipper.js, zapf.js, barkeeper.js, heimweg.js und bierturm.js. Hier ist nur ihre Bestenliste: Die Datenbank merkt sich je Spiel den höchsten Score jeder Person.
+// Ohne Netz bleibt der eigene auf dem Handy liegen und geht beim nächsten Mal raus.
+const jeMemo = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };      // { Spieler: Wert }, weil an einem Handy mehrere Zugänge liegen können
+// Zurück-Geste und Aufräumen beim Schließen, auch für Dart und Casino. blatt: CSS-Klasse des Fensters, teil(): das Spiel selbst mit offen, zurueck und weg, rest(): was danach noch zu tun ist
+function spielBlatt(blatt, teil, rest = () => {}) {
+  sheet.addEventListener('cancel', e => { if (sheet.classList.contains(blatt) && !teil().zurueck()) e.preventDefault(); });
+  sheet.addEventListener('close', () => { if (!sheet.classList.contains(blatt)) return; teil().weg(); sheet.className = ''; sheet.innerHTML = ''; rest(); if (S && (tab === 'spiele' || blatt === 'gbx')) render(); });      // im Casino gekaufte Hüte zeigt jeder Tab
+}
+// spiel: Name der Szene und im Speicher des Handys. holen und senden: die Anfragen an die Datenbank
+function soloSpiel(spiel, blatt, teil, { holen = t => ['solo', { p_token: t, p_game: spiel }], senden = (t, n) => ['solo_score', { p_token: t, p_game: spiel, p_points: n }], gemerkt = 'Dein Score ist auf diesem Handy gemerkt.' } = {}) {
   const K = 'deckel-' + spiel; let list = [], fuer = null, fehler = '';
-  const keep = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };
   const offen = () => S && memo(K)?.[S.me] || 0;       // noch nicht gemeldeter Score
   const known = () => { if (S && fuer !== S.me) { fuer = S.me; list = memo(K + '-liste')?.[S.me] || []; } return list; };
-  const merken = n => { if (S && n > offen()) keep(K, n); };
+  const merken = n => { if (S && n > offen()) jeMemo(K, n); };
   const leute = () => {
     const by = Object.fromEntries(known().map(x => [x.id, x.best])), own = offen();
     return (S?.players || []).map(p => ({ me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), points: p.id === S.me ? Math.max(by[p.id] || 0, own) : by[p.id] || 0 })).filter(p => p.points || p.me).sort((a, b) => b.points - a.points);
@@ -2342,20 +2324,22 @@ function soloSpiel(spiel, blatt, teil) {
     if (!S || !token()) return;
     const t = token(), me = S.me, own = offen();
     try {
-      const d = await api(...own ? ['solo_score', { p_token: t, p_game: spiel, p_points: own }] : ['solo', { p_token: t, p_game: spiel }]);
+      const d = await api(...own ? senden(t, own) : holen(t));
       if (S?.me !== me) return;
-      fuer = me; list = d; fehler = ''; keep(K + '-liste', d); if (own && offen() <= own) keep(K);
-    } catch (e) { if (S?.me === me) fehler = `${say(e)}${offen() ? ' Dein Score ist auf diesem Handy gemerkt.' : ''}`; }
-    teil().liste();
+      fuer = me; list = d; fehler = ''; jeMemo(K + '-liste', d); if (own && offen() <= own) jeMemo(K);
+    } catch (e) { if (S?.me === me) fehler = `${say(e)}${offen() ? ' ' + gemerkt : ''}`; }
+    if (sheet.classList.contains(blatt)) teil().liste();
   }
-  sheet.addEventListener('cancel', e => { if (sheet.classList.contains(blatt) && !teil().zurueck()) e.preventDefault(); });
-  sheet.addEventListener('close', () => { if (!sheet.classList.contains(blatt)) return; teil().weg(); sheet.className = ''; sheet.innerHTML = ''; if (offen()) sync(); if (S && tab === 'spiele') render(); });
-  return { offen, sync, play() {
+  const rest = () => offen() && sync();
+  spielBlatt(blatt, teil, rest);
+  return { rest, play() {
     fehler = ''; open('', 'game ' + blatt, spiel);
     $('.stack', sheet).append(teil().offen({ leute, best: () => known().find(x => x.id === S?.me)?.best || 0, merken, melden: n => { merken(n); sync(); }, netz: () => fehler, zu: () => sheet.close() }));
-    sync();
+    teil().liste(); sync();
   } };
 }
+const fpSolo = soloSpiel('flipper', 'fp', () => FLIPPER, { holen: t => ['flipper', { p_token: t }], senden: (t, n) => ['flipper_score', { p_token: t, p_points: n }] });
+const zpSolo = soloSpiel('zapf', 'zg', () => ZAPF, { holen: t => ['zapfen', { p_token: t }], senden: (t, n) => ['zapfen_score', { p_token: t, p_points: n }], gemerkt: 'Deine Punkte sind auf diesem Handy gemerkt.' });
 const bkSolo = soloSpiel('barkeeper', 'bkx', () => BARKEEPER);
 const hwSolo = soloSpiel('heimweg', 'hwx', () => HEIMWEG);
 
@@ -2363,12 +2347,11 @@ const hwSolo = soloSpiel('heimweg', 'hwx', () => HEIMWEG);
 // Das Spiel steht in bierturm.js. Hier ist nur die Rangliste: Die Datenbank merkt sich den höchsten Turm jeder Person (update-bierturm.sql),
 // bei Gleichstand zählen die perfekten Kästen. Ohne Netz bleibt der eigene Turm auf dem Handy liegen und geht beim nächsten Mal raus.
 let btList = [], btFor = null, btFail = '';
-const btKeep = (k, v) => { const all = memo(k) || {}; if (v) all[S.me] = v; else delete all[S.me]; memo(k, all); };
 const btOver = (a, b) => a[0] > b[0] || a[0] === b[0] && a[1] > b[1];
 const btOpen = () => S && memo('deckel-bierturm')?.[S.me] || [0, 0];       // noch nicht gemeldeter Turm: [Kästen, perfekt]
 const btKnown = () => { if (S && btFor !== S.me) { btFor = S.me; btList = memo('deckel-bierturm-liste')?.[S.me] || []; } return btList; };
 const btBest = () => { const x = btKnown().find(x => x.id === S?.me), a = x ? [x.best, x.genau] : [0, 0], b = btOpen(); return btOver(b, a) ? b : a; };
-const btHold = (n, g) => { if (S && btOver([n, g], btOpen())) btKeep('deckel-bierturm', [n, g]); };
+const btHold = (n, g) => { if (S && btOver([n, g], btOpen())) jeMemo('deckel-bierturm', [n, g]); };
 const btPeople = () => {
   const l = btKnown(), at = Object.fromEntries(l.map((x, i) => [x.id, i])), own = btBest();
   return (S?.players || []).map(p => { const x = l[at[p.id]], [best, genau] = p.id === S.me ? own : x ? [x.best, x.genau] : [0, 0]; return { me: p.id === S.me, name: p.name, html: esc(p.name), disc: disc(p), best, genau, at: at[p.id] ?? 1e9 }; }).filter(p => p.best || p.me).sort((a, b) => b.best - a.best || b.genau - a.genau || a.at - b.at);
@@ -2379,17 +2362,16 @@ async function btSync() {
   try {
     const d = await api(...own[0] ? ['bierturm_score', { p_token: t, p_best: own[0], p_genau: own[1] }] : ['bierturm', { p_token: t }]);
     if (S?.me !== me) return;
-    btFor = me; btList = d; btFail = ''; btKeep('deckel-bierturm-liste', d); if (own[0] && !btOver(btOpen(), own)) btKeep('deckel-bierturm');
+    btFor = me; btList = d; btFail = ''; jeMemo('deckel-bierturm-liste', d); if (own[0] && !btOver(btOpen(), own)) jeMemo('deckel-bierturm');
   } catch (e) { if (S?.me === me) btFail = `${say(e)}${btOpen()[0] ? ' Dein Turm ist auf diesem Handy gemerkt.' : ''}`; }
-  BIERTURM.liste();
+  if (sheet.classList.contains('bt')) BIERTURM.liste();
 }
 function btPlay() {
   btFail = ''; open('', 'game bt', 'bierturm');
   $('.stack', sheet).append(BIERTURM.offen({ leute: btPeople, best: btBest, merken: btHold, melden: (n, g) => { btHold(n, g); btSync(); }, netz: () => btFail, zu: () => sheet.close() }));
   BIERTURM.liste(); btSync();
 }
-sheet.addEventListener('cancel', e => { if (sheet.classList.contains('bt') && !BIERTURM.zurueck()) e.preventDefault(); });
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('bt')) return; BIERTURM.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+spielBlatt('bt', () => BIERTURM, () => btOpen()[0] && btSync());
 
 // ---------- Dart ----------
 // Das Spiel samt Dartzähler steht in dart.js. Hier ist nur die Verbindung für 1 gegen 1 an zwei Handys (update-dart.sql).
@@ -2399,7 +2381,7 @@ const dtWith = () => nameOf(dt.a === S.me ? dt.b : dt.a);
 function dtTake(d, nr) {
   if (!d || nr !== dtNr || (dt && dtFor === token() && d.id && d.id === dt.id && d.v < dt.v)) return;
   const neu = d.phase === 'offen' && d.b === S.me && (dt?.id !== d.id || dtFor !== token()), was = dt && `${dt.id} ${dt.phase}`; dt = d; dtFor = token();
-  DART.stand(d); if (neu && !sheet.classList.contains('dtx')) toast(`${dtWith()} fordert dich zu Dart heraus`);
+  if (typeof DART !== 'undefined') DART.stand(d); if (neu && !sheet.classList.contains('dtx')) toast(`${dtWith()} fordert dich zu Dart heraus`);
   if (was !== `${d.id} ${d.phase}`) halt ? again = true : render();
 }
 async function dtPoll() {
@@ -2435,8 +2417,7 @@ async function dtPlay(v) {
   $('.stack', sheet).append(DART.offen({ ich: S.me, leute: S.players.map(p => ({ id: p.id, name: p.name, disc: disc(p) })), zu: () => sheet.close(), sieg: dtSieg, zaehler: dtZaehler, kennung: uuid, liste: async () => { await dtMelden(); await dtMelden(); return api('dart_list', { p_token: token() }); }, fern: { tue: dtTue, text: say } }));
   if (dt && dtFor === token()) DART.stand(dt); DART.los(v); dtPoll();
 }
-sheet.addEventListener('cancel', e => { if (sheet.classList.contains('dtx') && !DART.zurueck()) e.preventDefault(); });
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('dtx')) return; DART.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S && tab === 'spiele') render(); });
+spielBlatt('dtx', () => DART);
 
 // ---------- Casino ----------
 // Die Spiele stehen in gambeln.js, die Regeln und jeder Zufall auf dem Server (update-casino.sql). Hier sind die Verbindung
@@ -2485,8 +2466,7 @@ async function casPlay() {
     tisch: (s, v) => api('casino_tisch', { p_token: t, p_spiel: s, p_v: v }, 8000), tue: (s, was, arg, v) => api('casino_do', { p_token: t, p_spiel: s, p_do: was, p_arg: arg || {}, p_v: v ?? null }, 10000),
     slots: (n, nr) => api('casino_slots', { p_token: t, p_einsatz: n, p_nr: nr }, 10000), shop: dann((was, x) => api('casino_shop', { p_token: t, p_do: was, p_ware: null, p_ziel: null, p_text: null, ...x }, 12000)) } }));
 }
-sheet.addEventListener('cancel', e => { if (sheet.classList.contains('gbx') && !GAMBELN.zurueck()) e.preventDefault(); });
-sheet.addEventListener('close', () => { if (!sheet.classList.contains('gbx')) return; GAMBELN.weg(); sheet.className = ''; sheet.innerHTML = ''; if (S) render(); });
+spielBlatt('gbx', () => GAMBELN);
 // Konfettikanone: Kommt ein neues Bild von jemandem, der sie hat, regnet es bei allen
 let knallAb = 0;
 function knallt() {
@@ -2644,7 +2624,7 @@ const meine = () => warten.filter(w => w.me === S?.me);
 async function warteLaden() {
   try {
     const box = await warteBox(), list = [];
-    for (const q of await box.keys()) { const w = await (await box.match(q)).json().catch(() => null); if (!w || Date.now() - w.at > 30 * 864e5) await box.delete(q); else list.push(w); }
+    for (const q of await box.keys()) { const w = await (await box.match(q)).json().catch(() => null); if (!w || typeof w.id !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(w.photo) || !(Date.now() - w.at < 30 * 864e5)) await box.delete(q); else list.push(w); }
     warten = [...list.filter(w => !warten.some(x => x.id === w.id)), ...warten].sort((a, b) => a.at - b.at);
     if (list.length && S) render();
   } catch {}
@@ -2778,9 +2758,9 @@ function home() {
 }
 let onHome = false;
 sheet.addEventListener('close', () => { if (onHome) { onHome = false; history.replaceState(null, '', location.pathname); } });
-async function copy(text, msg) {
+async function copy(text, msg, sonst = 'Gib den Code weiter.') {
   try { await navigator.clipboard.writeText(text); toast(msg); }
-  catch { toast('Kopieren ging nicht. Gib den Code weiter.'); }
+  catch { toast(`Kopieren ging nicht. ${sonst}`); }
 }
 async function share() {
   const url = inviteUrl();
@@ -2789,17 +2769,23 @@ async function share() {
 }
 function ask(title, text, yes, run) {
   open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
-  $('#q-go').onclick = async e => { e.target.disabled = true; try { await run(); sheet.close(); } catch (x) { $('#q-err').textContent = say(x); e.target.disabled = false; } };
+  const b = $('#q-go');       // ist inzwischen ein anderes Fenster offen, bleibt es offen
+  b.onclick = async () => { b.disabled = true; try { await run(); if (b.isConnected) sheet.close(); } catch (x) { if (b.isConnected) { $('#q-err').textContent = say(x); b.disabled = false; } else toast(say(x)); } };
 }
 function form(title, text, label, attrs, yes, run) {
-  open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button><button class="alt" data-do="close">Abbrechen</button>`);
-  $('#q-go').onclick = async e => { e.target.disabled = true; try { if (!await run($('#q-in').value.trim())) sheet.close(); } catch (x) { const m = $('#q-err'); if (m) { m.textContent = say(x); e.target.disabled = false; } } };
+  open(`<h2>${esc(title)}</h2><p class="dim">${esc(text)}</p><form class="stack" id="q-form" autocomplete="off"><label>${esc(label)}<input type="text" id="q-in" ${attrs}></label><p class="err" id="q-err" role="alert"></p><button class="go" id="q-go">${esc(yes)}</button></form><button class="alt" data-do="close">Abbrechen</button>`);
+  const f = $('#q-form'), b = $('#q-go');
+  f.onsubmit = async e => {
+    e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.disabled = true;
+    try { if (!await run($('#q-in').value.trim()) && f.isConnected) sheet.close(); } catch (x) { if (f.isConnected) { $('#q-err').textContent = say(x); b.disabled = false; } }
+  };
 }
 const speaker = on => line(`<path d="M5 11v6h4l6 5V6l-6 5z"/>${on ? '<path d="M19 10.500c1.800 2 1.800 5 0 7M22 7.500c3.600 3.700 3.600 9.300 0 13"/>' : '<path d="M19 11l6 6M25 11l-6 6"/>'}`);
 function open(html, cls = '', scene = '') { onHome = false; if (cls.startsWith('game')) html = `<button class="ton" data-do="ton" aria-label="Töne ${TON.on ? 'ausschalten' : 'einschalten'}">${speaker(TON.on)}</button>${html}`; sheet.className = cls; sheet.dataset.scene = scene; sheet.innerHTML = `<div class="stack">${html}</div>`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 let toastT;
 let lookBusy = false;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+function toast(m) { const t = $('#toast'); t.textContent = m; if (t.showPopover) { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } t.classList.add('on');      // nach vorn, auch über ein offenes Fenster
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 
 const wait = {}, want = {};              // noch nicht gespeicherte Punkte je Sorte
 async function saveKind(k) {
@@ -2829,13 +2815,14 @@ const DO = {
   },
   melden: (v, b) => melden(b),
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); rasch = ''; if (v === 'rang') { resLoad(); if (boardOf === 'spiele') rkLoad(); } if (v === 'profil') { msLoad(); rkLoad(); } if (v === 'fotos') mehrFrisch(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); if (hwSolo.offen()) hwSolo.sync(); } },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); rasch = ''; if (v === 'rang') { resLoad(); if (boardOf === 'spiele') rkLoad(); } if (v === 'profil') { msLoad(); rkLoad(); } if (v === 'fotos') mehrFrisch(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); for (const x of [fpSolo, zpSolo, bkSolo, hwSolo]) x.rest(); if (btOpen()[0]) btSync(); setTimeout(teileVor, 400); } },
   person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); rkLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
   boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); rkLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
   name: () => { const alt = echtOf(S.me);
     form('Namen ändern', 'Punkte, Fotos und Abzeichen bleiben. Zum Anmelden brauchst du ab dann den neuen Namen.', 'Dein Name', `maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(alt)}"`, 'Speichern', async v => {
+      if (!v) throw new Error('name');
       const neu = await api('name', { p_token: token(), p_name: v }); if (neu === alt) return;
       await sync(true); toast(`Du heißt jetzt ${neu}`);
     }); },
@@ -2854,12 +2841,10 @@ const DO = {
   happy, happygo, happystop, happynew: happyNew, happykind: happyKind, kasten: kastenShow, kastenweg: kastenWeg,
   happypick: (v, b) => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); happyText(); },
   warten: () => warteListe(true), warteweg: warteLoeschen, wartewahl: warteWahl,
-  send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, heimweg: hwSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
-
-  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: soloPlay, cards: cdPlay, ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: fpPlay, bierturm: btPlay, zapf: zpPlay, barkeeper: bkSolo.play, heimweg: hwSolo.play, dart: dtPlay, casino: casPlay, team: TEAM.play,
+  fix, fixkind, fixsave, send, flip, cutflip, cutsave, group, share, home, game: play, liar: lgPlay, bus: busPlay, solo: mit(['karten'], soloPlay), cards: mit(['karten'], cdPlay), ritt: rdPlay, pferd: hzPlay, becher: dsPlay, wurf: dzPlay, pyra: pyPlay, flipper: mit(['flipper'], fpSolo.play), bierturm: mit(['bierturm'], btPlay), zapf: mit(['zapf'], zpSolo.play), barkeeper: mit(['barkeeper'], bkSolo.play), heimweg: mit(['heimweg'], hwSolo.play), dart: mit(['dart'], dtPlay), casino: mit(['gambeln-kern', 'gambeln'], casPlay), team: TEAM.play,
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
-  mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
+  mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!', 'Halte die Adresse oben gedrückt und kopiere sie dort.'),
   rasch: v => { rasch = rasch === v ? '' : v; render(); }, mehr: () => { mehr.fehler = false; render(); },
   react: async (v, b) => {
     const d = S.feed.find(d => d.id === v), e = b.dataset.e; if (!d) return;
@@ -2876,19 +2861,21 @@ const DO = {
   },
   bodydel: () => bodysave({}, 'Deine Angaben sind gelöscht'),
   del: v => ask('Getränk löschen?', `Das Foto und die Punkte dafür verschwinden für alle.${S.kasten?.some(k => k.id === v) ? ' Auch der gewonnene Kasten Bier ist dann weg.' : ''}`, 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); mehr.am = 0; S.feed = S.feed.filter(x => x.id !== v); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
-  kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
+  kick: v => S.players.some(p => p.id === v) && ask(`${nameOf(v)} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
   addkind: () => {
     form('Neues Getränk', 'Es erscheint bei allen in der Auswahl.', 'Name', 'maxlength="16" placeholder="Jägermeister"', 'Hinzufügen', async v => {
+      if (!v) throw new Error('name');
       await api('kind', { p_token: token(), p_kind: null, p_points: number($('#q-pts').value.trim()), p_name: v, p_icon: $('.icons [aria-pressed=true]').dataset.v });
       await sync(true); getraenke(); $('[data-do=addkind]').scrollIntoView({ block: 'center' }); toast('Getränk hinzugefügt'); return true;
     });
-    $('#q-in').parentElement.insertAdjacentHTML('afterend', `<label>Punkte<input type="text" id="q-pts" inputmode="numeric" maxlength="2" value="2"></label><div class="icons" role="group" aria-label="Symbol">${Object.keys(KINDS).map(k => `<button data-do="icon" data-v="${k}" aria-label="${KINDS[k]}" aria-pressed="${k === 'shot'}">${icon(k)}</button>`).join('')}</div>`);
+    $('#q-in').parentElement.insertAdjacentHTML('afterend', `<label>Punkte<input type="text" id="q-pts" inputmode="numeric" maxlength="2" value="2"></label><div class="icons" role="group" aria-label="Symbol">${Object.keys(KINDS).map(k => `<button type="button" data-do="icon" data-v="${k}" aria-label="${KINDS[k]}" aria-pressed="${k === 'shot'}">${icon(k)}</button>`).join('')}</div>`);
   },
   icon: (v, b) => sheet.querySelectorAll('.icons button').forEach(x => x.setAttribute('aria-pressed', x === b)),
   rename: v => {
     const old = kindName(v);
     form(`${old} umbenennen`, `Der neue Name gilt auch für alles, was schon eingetragen ist. Punkte und Symbol bleiben.`, 'Name', `maxlength="16" value="${esc(old)}"`, 'Speichern', async n => {
+      if (!n) throw new Error('name');
       await api('kind_name', { p_token: token(), p_kind: v, p_name: n }); await sync(true); sorts(v); toast('Getränk umbenannt'); return true;
     });
   },
@@ -2907,6 +2894,7 @@ const DO = {
   code: () => { const n = $('#f-name').value; pending = ''; adding = true; start(''); $('#f-name').value = n; $('#f-code').focus(); },
   back: () => { adding = false; pending = ''; history.replaceState(null, '', location.pathname); render(); sync(true); },
   fresh: () => form('Neue Runde', 'Du bist dort wieder Tom und Admin.', 'Name der Runde', 'maxlength="30"', 'Anlegen', async v => {
+    if (!v) throw new Error('gruppe');
     const r = await api('new', { p_token: token(), p_group: v }); enter(r.token, r.group); tab = 'rang'; render(); await sync(true); invite(); return true;
   }),
   pin: () => form('PIN für Tom', 'Wer sich als Tom anmeldet, muss dann diese PIN eingeben. Andere Handys, die gerade als Tom angemeldet sind, werden abgemeldet. Leer lassen schaltet die PIN aus.', 'PIN (4 bis 8 Ziffern)', 'maxlength="8" inputmode="numeric" autocomplete="off"', 'Speichern', async v => {
@@ -2917,7 +2905,7 @@ const DO = {
   }),
   leave: () => ask('Abmelden?', 'Deine Punkte bleiben. Mit dem Einladungslink und deinem Namen kommst du jederzeit wieder in dein Konto.', 'Abmelden', async () => { if (pushAn()) await pushWeg([token()]); drop(); render(); sync(true); }),
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](b.dataset.v, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do]?.(b.dataset.v, b); });
 document.addEventListener('submit', e => { if (e.target.id === 'c-form') { e.preventDefault(); comment(); } else if (e.target.id === 'g-form') { e.preventDefault(); play('guest'); } else submit(e); });
 cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 

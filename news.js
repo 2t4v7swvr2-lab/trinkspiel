@@ -3,6 +3,9 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['breit', '2027-01-02', 'neu', 'Deckel auf Tablet und Computer', 'Auf großen Bildschirmen nutzt die App jetzt den ganzen Platz: Treppchen neben der Liste, mehr Fotos nebeneinander und das Menü oben.', 'neu-breit.webp'],
+  ['feinschliff', '2027-01-02', 'anders', 'Feinschliff überall', 'Schriften, Farben und Abstände passen jetzt überall zusammen. Die App startet schneller und zeigt dir, wenn sie noch lädt.', 'neu-feinschliff.webp'],
+  ['pferd-felder', '2027-01-02', 'anders', 'Pferderennen zählt mit', 'Rechts neben der Bahn siehst du jetzt nach jeder Karte, wie viele Felder deinem Pferd noch fehlen.', 'plakat-pferd.webp'],
   ['fotowand-alle', '2027-01-02', 'anders', 'Alle Fotos wieder da', 'Die Fotowand zeigte nur die letzten 200 Fotos. Jetzt scrollst du einfach weiter und siehst alle aus den letzten 30 Tagen. Auch „Diese Woche“ in der Statistik zählt jetzt richtig.', 'neu-fotowand-alle.webp'],
   ['reagieren', '2027-01-02', 'neu', 'Schneller reagieren', 'Tipp an der Fotowand unten rechts auf ein Foto und such dir eine Reaktion aus, ohne es zu öffnen.', 'neu-reagieren.webp'],
   ['rekorde', '2027-01-02', 'neu', 'Rekorde und sieben Abzeichen', 'In der Spiele-Rangliste siehst du, wer bei Flipper, Bierturm, Barkeeper, Perfekt gezapft und Betrunken nach Hause vorne liegt. Dafür und für Dart gibt es neue Abzeichen.', 'neu-rekorde.webp'],

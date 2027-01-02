@@ -51,7 +51,7 @@ const FEEDBACK = (() => {
     knopf: () => { const n = neu().length, l = da();
       return `<button class="korken fb-knopf" data-do="feedback"><span class="fb-bild">${blase()}</span><span><b>Feedback</b><small>${!A.state().admin ? 'Anonym an Tom' : n ? `${n} neu` : l ? (l.length ? zahlText(l.length) : 'Noch nichts da') : 'Nur du siehst die Liste'}</small></span>${n ? PUNKT : ''}<i aria-hidden="true">›</i></button>`; },
     seite: () => { const l = da(); let t = '';
-      return `<button class="pill back" data-do="unalbum">‹ Profil</button><h2 class="news-kopf">Feedback</h2><p class="dim fb-info">Alles ist anonym. Nur du siehst diese Liste.</p>${!A.state().admin ? '' : !l ? `<div class="empty"><p class="dim">${fehler ? A.netz : 'Wird geladen …'}</p></div>` : !l.length ? '<div class="empty"><p class="dim">Noch hat niemand etwas geschrieben.</p></div>' :
+      return `<button class="pill back" data-do="unalbum">‹ Profil</button><h2 class="news-kopf">Feedback</h2><p class="dim fb-info">Alles ist anonym. Nur du siehst diese Liste.</p>${!A.state().admin ? '' : !l ? `<div class="empty${fehler ? '' : ' laedt'}"><p class="dim">${fehler ? A.netz : 'Wird geladen …'}</p></div>` : !l.length ? '<div class="empty"><p class="dim">Noch hat niemand etwas geschrieben.</p></div>' :
         `<div class="news fb-liste">${l.map(f => `${f.tag === t ? '' : `<h3 class="titel-kopf">${datum(t = f.tag)}</h3>`}<article><p>${A.esc(f.text)}</p>${frisch.has(f.id) ? PUNKT : ''}<button class="kick" data-do="feedbackweg" data-v="${A.esc(f.id)}" aria-label="Feedback löschen">${A.CROSS}</button></article>`).join('')}</div>`}`; },
     DO: {
       feedback: () => { if (!A.state().admin) return schreiben(); frisch = new Set(); gesehen(); A.zeigen(); laden(true); },
