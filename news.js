@@ -3,6 +3,11 @@
 // [Kennung, Tag, 'neu' oder 'anders', kurzer Titel, ein bis zwei Sätze, Bild (3:2, darf fehlen), sichtbar ab (darf fehlen)]
 // Die Kennung nie ändern und nie zweimal vergeben: daran merkt sich jedes Handy, was es schon gesehen hat.
 const NEWS = [
+  ['fotowand-alle', '2027-01-02', 'anders', 'Alle Fotos wieder da', 'Die Fotowand zeigte nur die letzten 200 Fotos. Jetzt scrollst du einfach weiter und siehst alle aus den letzten 30 Tagen. Auch „Diese Woche“ in der Statistik zählt jetzt richtig.', 'neu-fotowand-alle.webp'],
+  ['reagieren', '2027-01-02', 'neu', 'Schneller reagieren', 'Tipp an der Fotowand unten rechts auf ein Foto und such dir eine Reaktion aus, ohne es zu öffnen.', 'neu-reagieren.webp'],
+  ['rekorde', '2027-01-02', 'neu', 'Rekorde und sieben Abzeichen', 'In der Spiele-Rangliste siehst du, wer bei Flipper, Bierturm, Barkeeper, Perfekt gezapft und Betrunken nach Hause vorne liegt. Dafür und für Dart gibt es neue Abzeichen.', 'neu-rekorde.webp'],
+  ['spiele-klein', '2027-01-02', 'anders', 'Spiele auf einen Blick', 'Die Karten sind kleiner und stehen zu zweit nebeneinander. Was du zuletzt gespielt hast, steht oben.', 'neu-spiele-klein.webp'],
+  ['profil-zahlen', '2027-01-02', 'anders', 'Deine Zahlen ganz oben', 'Im Profil stehen Punkte, Getränke und Platz jetzt direkt unter deinem Bild.', 'neu-profil-zahlen.webp'],
   ['heimweg', '2027-01-01', 'neu', 'Neues Spiel: Betrunken nach Hause', 'Torkel in 3D durch die Nacht und weich Laternen, Mülltonnen und Taxis aus. Mit jedem Meter schwankt es mehr. Wer am weitesten kommt, steht in der Rangliste oben.', 'plakat-heimweg.webp'],
   ['bierturm', '2027-01-01', 'neu', 'Neues Spiel: Bierturm', 'Staple Bierkästen mit dem Kran, vom Brauereihof bis ins Weltall. Wer baut den höchsten Turm der Runde, bevor er umkippt?', 'plakat-bierturm.webp'],
   ['happy-nachricht', '2027-01-01', 'neu', 'Nachricht bei Happy Hour', 'Dein Handy meldet sich, sobald eine Happy Hour startet. Schalte es in den Einstellungen unter „Dieses Handy“ ein, am iPhone in der App vom Home-Bildschirm.', 'neu-happy-nachricht.webp'],

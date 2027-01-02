@@ -71,8 +71,9 @@ const PLUS = (() => {
   // ---------- Fotowand: Filter und Tage ----------
   let filter = 'alle', folge = [];
   function chips() {
-    const n = Object.fromEntries(zaehl(S().feed, d => d.player)), leute = S().players.filter(p => n[p.id]).sort((a, b) => n[b.id] - n[a.id]);
-    if (filter !== 'alle' && filter !== 'beliebt' && !n[filter]) filter = 'alle';
+    const n = Object.fromEntries(zaehl(S().feed, d => d.player)), leute = S().players.filter(p => n[p.id] || p.drinks && A.mehrDa()).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
+    if (filter !== 'alle' && filter !== 'beliebt' && !leute.some(p => p.id === filter)) filter = 'alle';
+    if (filter === 'beliebt') setTimeout(A.mehrLaden);      // die beliebtesten von allen, nicht nur der letzten 200
     return `<div class="chips" data-rolle="chips" role="group" aria-label="Fotos filtern">${[['alle', 'Alle'], ['beliebt', 'Beliebt']].map(([v, t]) => `<button data-do="wand" data-v="${v}" aria-pressed="${filter === v}">${t}</button>`).join('')}${leute.map(p => `<button data-do="wand" data-v="${A.esc(p.id)}" aria-pressed="${filter === p.id}">${A.disc(p)}${p.id === S().me ? 'Du' : A.nam(p)}</button>`).join('')}</div>`;
   }
   const tagName = t => { const n = heute() - t; return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(t * 864e5 + 12 * H).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }); };
@@ -81,6 +82,7 @@ const PLUS = (() => {
     let l = list.filter(d => person(d.player));
     if (mitChips) l = filter === 'beliebt' ? l.filter(beliebt).sort((a, b) => beliebt(b) - beliebt(a)).slice(0, 30) : filter === 'alle' ? l : l.filter(d => d.player === filter);
     folge = l.map(d => d.id); const kopf = mitChips ? chips() : '';
+    if (!l.length && filter !== 'beliebt' && A.mehrDa()) return kopf;
     if (!l.length) return `${kopf}<div class="empty"><p class="dim">Noch hat kein Foto eine Reaktion. Tippe eins an und mach den Anfang.</p></div>`;
     if (mitChips && filter === 'beliebt') return kopf + reihen(l);
     const tage = []; for (const d of l) { const t = A.dayNo(d.at); if (tage.at(-1)?.[0] !== t) tage.push([t, []]); tage.at(-1)[1].push(d); }
@@ -88,7 +90,7 @@ const PLUS = (() => {
   }
   // Foto groß: wischen zum nächsten, doppelt tippen für 🍻
   const nachbarn = id => { const i = folge.indexOf(id); return { i, n: folge.length, vor: folge[i - 1], nach: folge[i + 1] }; };
-  const zaehler = id => { const { i, n } = nachbarn(id); return i < 0 || n < 2 ? '' : `<span class="st-zaehl">${i + 1} von ${n}</span>`; };
+  const zaehler = id => { const { i, n } = nachbarn(id); if (i > n - 6) setTimeout(A.mehrLaden); return i < 0 || n < 2 ? '' : `<span class="st-zaehl">${i + 1} von ${n}${A.mehrDa() ? '+' : ''}</span>`; };
   function wisch(id, woher) {
     const p = $('.pol.big', A.sheet), { vor, nach } = nachbarn(id); if (!p) return;
     if (woher && !A.calm()) p.animate([{ transform: `translateX(${woher * 90}vw)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' });
@@ -132,7 +134,7 @@ const PLUS = (() => {
   const komma = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   function statistik(id) {
     const p = person(id), back = '<button class="pill back" data-do="unalbum">‹ Profil</button>'; if (!p) return `${back}<div class="empty"><p class="dim">Diese Person ist nicht mehr in der Runde.</p></div>`;
-    stLaden(id); const kopf = `${back}<div class="person klein">${A.disc(p)}<h2>${id === S().me ? 'Deine Statistik' : `Statistik von ${A.nam(p)}`}</h2></div>`;
+    stLaden(id); tageLaden(); const kopf = `${back}<div class="person klein">${A.disc(p)}<h2>${id === S().me ? 'Deine Statistik' : `Statistik von ${A.nam(p)}`}</h2></div>`;
     if (!st.v) return `${kopf}<div class="empty"><p class="dim">${st.netz ? 'Keine Verbindung. Versuch es gleich noch mal.' : 'Wird geladen …'}</p></div>`;
     const w = werte(st.v.filter(x => x.p === id)); if (!w.n) return `${kopf}<div class="empty"><p class="dim">Noch keine Getränke eingetragen.</p></div>`;
     // Kalender: fünf Wochen, Montag bis Sonntag
@@ -148,13 +150,19 @@ const PLUS = (() => {
   function vergleich(id) {
     const andere = S().players.filter(p => p.id !== id && p.drinks > 0); if (!andere.length) return '';
     if (!andere.some(p => p.id === gegen)) gegen = id !== S().me && andere.some(p => p.id === S().me) ? S().me : andere[0].id;
-    const a = person(id), b = person(gegen), woche = new Set(vonWoche().map(d => d.id)), W = p => vonWoche().filter(d => d.player === p.id && d.kind !== 'wasser').length;
+    const a = person(id), b = person(gegen), W = p => { const h = heute(); return je(p.id, h - wt(h)).reduce((a, x) => a + x[1], 0); };
     const zeilen = [['Punkte', a.points, b.points], ['Getränke', a.drinks, b.drinks], ['Diese Woche', W(a), W(b)], ['Beste Streak', A.streak(a.id).best, A.streak(b.id).best]];
     return `<section class="karte"><h3>Vergleich</h3><div class="chips" data-rolle="gegen">${andere.map(p => `<button data-do="gegen" data-v="${A.esc(p.id)}" aria-pressed="${p.id === gegen}">${A.disc(p)}${p.id === S().me ? 'Du' : A.nam(p)}</button>`).join('')}</div>
       <div class="gegen"><div class="koepfe"><span>${A.disc(a)}<b>${a.id === S().me ? 'Du' : A.nam(a)}</b></span><span><b>${b.id === S().me ? 'Du' : A.nam(b)}</b>${A.disc(b)}</span></div>${zeilen.map(([t, x, y]) => { const m = Math.max(x, y, 1); return `<div class="zeile"><b class="${x >= y ? 'vorn' : ''}">${A.zahl(x)}</b><small>${t}</small><b class="${y >= x ? 'vorn' : ''}">${A.zahl(y)}</b><span class="li ${x >= y ? 'vorn' : ''}"><i data-w="${x / m}"></i></span><span class="re ${y >= x ? 'vorn' : ''}"><i data-w="${y / m}"></i></span></div>`; }).join('')}</div></section>`;
   }
-  const vonWoche = () => { const h = heute(), ab = h - wt(h); return S().feed.filter(d => A.dayNo(d.at) >= ab); };
-  const statKnopf = id => { const l = echt(S().feed).filter(d => d.player === id); if (!l.length) return ''; const h = heute(), n = Array.from({ length: 7 }, (_, i) => l.filter(d => A.dayNo(d.at) === h - 6 + i).length), m = Math.max(...n, 1);
+  // Getränke je Tag seit dem Tag „ab“, höchstens acht Tage zurück. Zählt der Server (update-verbesserungen.sql), bis dahin die App aus den letzten Einträgen.
+  let tage = { key: '', t: '', v: null };
+  const je = (id, ab) => { const v = tage.t === A.token() && tage.v; return v ? Object.entries(v[id] || {}).map(([d, n]) => [tagNr(d), n]).filter(x => x[0] >= ab) : zaehl(echt(S().feed).filter(d => d.player === id && A.dayNo(d.at) >= ab), d => A.dayNo(d.at)).map(([t, n]) => [+t, n]); };
+  async function tageLaden() {
+    const t = A.token(), key = `${t}|${S().version}|${heute()}`; if (tage.key === key) return; tage = { key, t, v: tage.t === t ? tage.v : null };
+    try { const v = await A.api('tage', { p_token: t }); if (tage.key !== key) return; const neu = JSON.stringify(v) !== JSON.stringify(tage.v); tage.v = v; if (neu) A.render(); } catch (e) { if (tage.key === key && e.message !== 'fehlt') setTimeout(() => { if (tage.key === key) tage.key = ''; }, 15000); }
+  }
+  const statKnopf = id => { tageLaden(); const h = heute(), l = Object.fromEntries(je(id, h - 6)); if (!person(id)?.drinks && !Object.keys(l).length) return ''; const n = Array.from({ length: 7 }, (_, i) => l[h - 6 + i] || 0), m = Math.max(...n, 1);
     return `<button class="korken stat-knopf" data-do="statistik" data-v="${A.esc(id)}"><span class="mini" aria-hidden="true">${n.map(x => `<i data-h="${Math.max(.08, x / m)}" class="${x ? '' : 'nix'}"></i>`).join('')}</span><span><b>Statistik</b><small>Verlauf, Wochentage, Vergleich</small></span>${PFEIL}</button>`; };
 
   // ---------- Schnellwahl beim Eintragen ----------
@@ -166,10 +174,10 @@ const PLUS = (() => {
   }
 
   // ---------- Einführung ----------
-  const SEITEN = [['neu-fotowand', 'Trink was, mach ein Foto', 'Jedes Glas bekommt ein Foto und landet an der Fotowand.'], ['neu-podium', 'Sammle Punkte', 'Jede Sorte bringt Punkte. Die drei Besten stehen auf dem Treppchen.'], ['plakat-rad', 'Spielt zusammen', 'Acht Spiele für zwischendurch, an einem Handy oder jeder am eigenen.']];
+  const SEITEN = [['neu-fotowand', 'Trink was, mach ein Foto', 'Jedes Glas bekommt ein Foto und landet an der Fotowand.'], ['neu-podium', 'Sammle Punkte', 'Jede Sorte bringt Punkte. Die drei Besten stehen auf dem Treppchen.'], ['plakat-rad', 'Spielt zusammen', 'Spiele für zwischendurch, an einem Handy oder jeder am eigenen.']];
   function willkommen() {
     A.memo('deckel-willkommen', 'da');
-    A.open(`<div class="wk-band">${SEITEN.map(([b, t, x]) => `<section><img alt="" src="${b}.webp"><h2>${t}</h2><p>${x}</p></section>`).join('')}</div><div class="wk-punkte" aria-hidden="true">${SEITEN.map((_, i) => `<i class="${i ? '' : 'an'}"></i>`).join('')}</div><button class="go" id="wk-go">Weiter</button>`, 'willkommen');
+    A.open(`<div class="wk-band">${SEITEN.map(([b, t, x]) => `<section><img alt="" src="${b}.webp"><h2>${t}</h2><p>${b === 'plakat-rad' ? `${A.spiele()} ` : ''}${x}</p></section>`).join('')}</div><div class="wk-punkte" aria-hidden="true">${SEITEN.map((_, i) => `<i class="${i ? '' : 'an'}"></i>`).join('')}</div><button class="go" id="wk-go">Weiter</button>`, 'willkommen');
     const band = $('.wk-band', A.sheet), go = $('#wk-go'), wo = () => Math.round(band.scrollLeft / band.clientWidth);
     band.onscroll = () => { const i = wo(); A.sheet.querySelectorAll('.wk-punkte i').forEach((x, j) => x.classList.toggle('an', i === j)); go.textContent = i === SEITEN.length - 1 ? 'Los geht’s' : 'Weiter'; };
     go.onclick = () => wo() < SEITEN.length - 1 ? band.scrollTo({ left: (wo() + 1) * band.clientWidth, behavior: A.calm() ? 'auto' : 'smooth' }) : A.sheet.close();

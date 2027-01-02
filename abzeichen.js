@@ -20,6 +20,13 @@ const SIGNS = {      // i: Farbe des Zeichens, h: Farbe der Aussparungen
   hufeisen: (i, h) => `<path d="M37 70C24 52 28 29 50 29s26 23 13 41" fill="none" stroke="${i}" stroke-width="11"/><path d="M29 70h13M58 70h13" stroke="${i}" stroke-width="6"/><g fill="${h}"><circle cx="34" cy="56" r="2.300"/><circle cx="33.500" cy="45" r="2.300"/><circle cx="40" cy="35" r="2.300"/><circle cx="60" cy="35" r="2.300"/><circle cx="66.500" cy="45" r="2.300"/><circle cx="66" cy="56" r="2.300"/></g>`,
   klee: (i, h) => `<g fill="${i}">${[0, 90, 180, 270].map(a => `<path d="M49 48C38 42 33 34 39 29q6-4 10 2 4-6 10-2c6 5 1 13-10 19z" transform="rotate(${a} 49 48)"/>`).join('')}</g><path d="M36 35l26 26M62 35L36 61" stroke="${h}" stroke-width="2.400"/><path d="M50 50q4 14 14 21" fill="none" stroke="${i}" stroke-width="4.500" stroke-linecap="round"/>`,
   prost: (i, h) => `<g transform="rotate(16 40 52)"><path d="M32 29h15l-1.500 19q-1 7-6 7t-6-7z" fill="${i}"/><path d="M39.500 54v17M33 72h13" stroke="${i}" stroke-width="3.400" stroke-linecap="round"/><path d="M34 37h11" stroke="${h}" stroke-width="2.400"/></g><g transform="rotate(-16 60 52)"><path d="M53 29h15l-1.500 19q-1 7-6 7t-6-7z" fill="${i}"/><path d="M60.500 54v17M54 72h13" stroke="${i}" stroke-width="3.400" stroke-linecap="round"/><path d="M55 37h11" stroke="${h}" stroke-width="2.400"/></g><path d="M50 18v6M41 20l2.500 5M59 20l-2.500 5" stroke="${i}" stroke-width="3" stroke-linecap="round"/>`,
+  flipper: (i, h) => `<path d="M25 57q3-6 9-3l15 12q3 4-2 5L29 67q-6-3-4-10zM75 57q-3-6-9-3L51 66q-3 4 2 5l18-4q6-3 4-10z" fill="${i}"/><circle cx="50" cy="41" r="11" fill="${i}"/><path d="M44 39q1-5 6-5" fill="none" stroke="${h}" stroke-width="3" stroke-linecap="round"/>`,
+  turm: (i, h) => `<g fill="${i}"><rect x="31" y="57" width="38" height="14" rx="3"/><rect x="34" y="41" width="38" height="14" rx="3"/><rect x="30" y="25" width="38" height="14" rx="3"/></g><path d="M43 31h12M47 47h12M44 63h12" stroke="${h}" stroke-width="4" stroke-linecap="round"/>`,
+  shaker: (i, h) => `<g transform="rotate(14 50 50)"><path d="M44 23h12v6H44zM38 31h24l2 9H36zM36 43h28l-5 29q-.5 3-4 3H45q-3.500 0-4-3z" fill="${i}"/><path d="M44 50l2 17" stroke="${h}" stroke-width="3" stroke-linecap="round"/></g>`,
+  hahn: (i, h) => `<path d="M46 23h10l-2 15h-6zM30 40h38q5 0 5 5v9h-9v-4H30zM63 57h11l-2 6h-7z" fill="${i}"/><path d="M30 36v18" stroke="${i}" stroke-width="5" stroke-linecap="round"/><path d="M34 60h20l-2 14H36z" fill="${i}"/><path d="M38 65h12" stroke="${h}" stroke-width="2.600"/>`,
+  haus: (i, h) => `<path d="M50 25l27 23h-7v23H30V48h-7z" fill="${i}"/><path d="M44 71V56q0-3 3-3h6q3 0 3 3v15z" fill="${h}"/>`,
+  pfeil: (i, h) => `<circle cx="47" cy="53" r="21" fill="none" stroke="${i}" stroke-width="5"/><circle cx="47" cy="53" r="11" fill="none" stroke="${i}" stroke-width="4"/><path d="M47 53l20-20" stroke="${h}" stroke-width="8"/><path d="M47 53l19-19" stroke="${i}" stroke-width="4" stroke-linecap="round"/><path d="M62 30l9-8 1 7 7 1-8 9-8-1z" fill="${i}"/>`,
+  stern: i => `<path d="M50 24l8 17 18 2-13 13 3 18-16-9-16 9 3-18-13-13 18-2z" fill="${i}"/>`,
 };
 // Rand mit 21 Zacken wie beim echten Kronkorken
 const EDGE = (() => { const n = 21, p = (r, a) => `${(50 + r * Math.sin(a)).toFixed(1)} ${(50 - r * Math.cos(a)).toFixed(1)}`, s = Math.PI / n; let d = `M${p(45, -s)}`; for (let i = 0; i < n; i++) d += `Q${p(52.500, 2 * i * s)} ${p(45, (2 * i + 1) * s)}`; return `${d}z`; })();
@@ -44,6 +51,13 @@ const BADGES = [      // Zähler, Name, wofür, Zeichen, nötige Anzahl, Lackfar
   ['spuer', 'Kommissar', 'Fünfmal den Lügner erkannt', 'lupe', 5, ['#5cb4ff', '#1457c4']],
   ['fahrer', 'Stammfahrer', 'Fünfmal Busfahrer gewesen', 'bus', 5, ['#ff9d4a', '#d0510a']],
   ['glueck', 'Glückspilz', 'Die Busfahrt beim ersten Versuch geschafft', 'klee', 1, ['#5fdc7e', '#118040']],
+  ['flipper', 'Flipperkönig', 'Fünf Millionen Punkte beim Flipper', 'flipper', 5000000, ['#d77bff', '#6d1fc0']],
+  ['bierturm', 'Turmbauer', 'Einen Turm aus 25 Kästen gebaut', 'turm', 25, ['#ffcf5a', '#c98500']],
+  ['barkeeper', 'Chef der Bar', '800 € Trinkgeld an einem Abend', 'shaker', 800, ['#4fd6c4', '#0c7a75']],
+  ['zapf', 'Zapfmeister', '5.000 Punkte bei Perfekt gezapft', 'hahn', 5000, ['#6fa8ff', '#1d3fb0']],
+  ['heimweg', 'Heimgekommen', '3.000 Meter nach Hause getorkelt', 'haus', 3000, ['#ff8fb8', '#b81e5c']],
+  ['dart', 'Scharfschütze', 'Fünf Siege beim Dart', 'pfeil', 5, ['#7ed957', '#2b7d1c']],
+  ['solo', 'Alleskönner', 'In allen fünf Solo-Spielen einen Rekord', 'stern', 5, ['#ff7a5a', '#a5154b']],
   ['silvester', 'Silvester 2026', 'In der Silvesternacht ein Foto eingetragen', 'prost', 1, ['#5a49c8', '#1a1250'], true],      // goldener Rand
 ];
 const levelOf = (n, steps) => steps.filter(s => n >= s).length;

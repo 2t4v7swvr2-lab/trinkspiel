@@ -19,7 +19,7 @@ dialog.fp :is(h2,h3,p,ol,ul){margin:0;padding:0;letter-spacing:0}#fp button:focu
 #fp-liste li{display:grid;grid-template-columns:26px 50px 1fr auto;align-items:center;gap:10px;min-height:66px;padding:7px 16px 7px 12px;border-radius:22px;background:#0b0418a6;box-shadow:inset 0 0 0 1px #ffffff14}
 #fp-liste li.ich{background:linear-gradient(100deg,#c21f35,#8a1440);box-shadow:inset 0 0 0 1px #ffd45e90}
 #fp-liste i{font:400 22px/1 var(--plakat);text-align:center;color:#d9b9c4}#fp-liste li:nth-child(1) i{color:#ffd45e}#fp-liste li:nth-child(2) i{color:#dfe6f0}#fp-liste li:nth-child(3) i{color:#f0a06a}
-#fp-liste .kap{position:relative;width:50px;height:50px;background:url(picolo-kappe.webp) center/100%}#fp-liste .kap .disc{position:absolute;left:8px;top:8px;width:34px;height:34px}
+#fp-liste .kap{position:relative;width:50px;height:50px;background:url(picolo-kappe.webp) center/100%}#fp-liste .kap .disc{position:absolute;left:8px;top:8px;width:34px;height:34px;margin:0}#fp-liste li>span{padding:0}
 #fp-liste b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fp-liste span:last-child{font:900 23px/1 Anzeige,monospace;color:#ffb52e;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#fp-liste .ich span:last-child{color:#ffe28a}
 #fp-liste .ich .leer{font:500 15px/1.2 -apple-system,system-ui,sans-serif;color:#f3d5da;letter-spacing:0}

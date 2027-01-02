@@ -18,7 +18,34 @@ header h1{font-size:clamp(25px,8.4vw,34px)}
 .wahl .seg button{font-size:clamp(13px,3.7vw,15px)}
 .spielwahl{grid-template-columns:minmax(0,1fr) auto}
 .spielwahl .rundk{width:50px;height:50px;border-radius:25px}
-.spiel+.spiel{margin-top:16px}
+.spiele{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.spiel{grid-column:1/-1;min-width:0}.spiel.klein{grid-column:auto;display:grid}
+/* Kleine Karte: Bild oben, Name unten. Der Knopf liegt unsichtbar über der ganzen Karte. */
+.klein .gamecard{min-height:clamp(150px,43vw,190px);padding:12px 13px;border-radius:24px;gap:3px;grid-template-columns:minmax(0,1fr);align-content:end}
+.klein .gamecard.gamecard h2{font-size:clamp(18px,5.4vw,23px);line-height:1.08;hyphens:manual}
+.klein .gamecard .facts{max-width:none;font-size:14px}
+.klein .art img{object-position:82% center}
+.klein .art::after{background:linear-gradient(0deg,rgb(var(--saum,20 8 30)/.94) 12%,rgb(var(--saum,20 8 30)/.7) 40%,rgb(var(--saum,20 8 30)/0) 72%)!important}
+.klein .gamecard>.go{position:absolute;z-index:3;inset:0;min-height:0;margin:0;padding:0;border-radius:24px;font-size:0;background:none;box-shadow:none}
+.klein .gamecard>.go::before{display:none}.klein .gamecard>.go::after{inset:0}
+.klein .gamecard:active{transform:scale(.97)}
+
+/* Rekorde in der Spiele-Rangliste */
+.rekorde li{display:block;padding:0}.rekorde li button{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 18px 12px 14px;text-align:left}
+.rekorde img{width:78px;height:64px;border-radius:14px;object-fit:cover;object-position:right center}
+.rekorde .wer{margin-top:5px}.rekorde small{margin-top:4px}.rekorde i{width:auto;height:auto;font:400 28px/1 var(--font);color:var(--dim)}
+.rekorde .disc:has(kopf-macht){margin:4px 8px 4px 6px}
+.titel-kopf .dim{font-weight:500}
+
+/* An der Fotowand reagieren */
+.pol .ganz{position:absolute;inset:0;z-index:1;border-radius:3px}.pol .ganz:active{transform:none;background:#0001}
+.pol .tag{z-index:2;min-width:38px;height:34px;justify-content:center;border-radius:17px;bottom:56px}.pol .tag::after{content:"";position:absolute;inset:-6px 0 -6px -6px}
+.pol .tag>svg{width:22px;height:22px}.pol .tag.meins{box-shadow:0 3px 9px #0007,inset 0 0 0 1.5px #ffb84a}
+.pol.auf{z-index:5}
+.rasch{position:absolute;z-index:3;right:-4px;bottom:96px;display:flex;padding:4px;border-radius:27px;background:rgba(20,14,22,.95);box-shadow:0 6px 20px #000a,inset 0 0 0 1px #fff3}
+.line .pol:first-child .rasch{right:auto;left:-4px}
+.rasch button{width:42px;height:46px;font-size:26px;border-radius:23px}.rasch [aria-pressed=true]{background:#ffffff38}
+.mehr{margin:10px 0 30px;text-align:center}
 
 /* Schmale Zeilen für Rückblicke */
 .week{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px;padding:9px 18px;border-radius:24px;background:linear-gradient(120deg,#d9650d,#c4233f 80%);box-shadow:inset 0 1px 0 #ffffff4d,0 6px 16px #0004}
@@ -171,3 +198,8 @@ dialog.game[data-scene=rad]{--dim:#f6d9cf;--tint:44,6,14;--glass:#2c060ec7;--gla
 @media(prefers-reduced-motion:reduce){.st-balken .jetzt b{width:100%}}
 dialog .top button{flex:none}
 @media(max-width:359px){.wahl{gap:6px}.wahl .seg.two{grid-template-columns:38px 38px}.wahl .seg button{font-size:12.500px;letter-spacing:-.03em}}
+
+/* Viele Fotos: Reihen außerhalb des Bildschirms malt das Handy nicht. Eine Reihe ist immer 50vw + 30px hoch, so springt beim Blättern nichts.
+   Der Rand innen gibt Klammern und schrägen Ecken Platz, außen wird er wieder abgezogen. */
+.line{content-visibility:auto;contain-intrinsic-size:auto 100vw auto calc(50vw + 30.14px);padding-block:26px;margin-block:-26px 8px;pointer-events:none}
+.line .pol{pointer-events:auto}.line::before{top:16px}

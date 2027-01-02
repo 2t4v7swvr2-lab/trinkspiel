@@ -49,7 +49,7 @@ const enter = (token, name, code) => { runs = [{ token, name, code }, ...runs.fi
 const dead = () => { try { return JSON.parse(localStorage.deckelAlt) || []; } catch { return []; } };
 // Der letzte Stand der Runde: damit steht die Rangliste sofort da, auch ganz ohne Empfang
 const STAND = 'deckel-stand';
-const standSave = t => { if (lastSince === null) try { localStorage[STAND] = JSON.stringify({ t, d: S }); } catch { try { localStorage.removeItem(STAND); } catch {} } };
+const standSave = t => { if (lastSince === null) try { localStorage[STAND] = JSON.stringify({ t, d: S.feed.length > 200 ? { ...S, feed: S.feed.slice(0, 200) } : S }); } catch { try { localStorage.removeItem(STAND); } catch {} } };
 function standLoad() {
   if (S || !token() || since() !== null) return;
   try { const x = JSON.parse(localStorage[STAND] || 'null'); if (x?.t === token() && x.d?.players) { S = x.d; lastSince = null; casLaden(); } } catch {}
@@ -119,13 +119,13 @@ async function sync(force) {
     const nr = dtNr, alles = await abruf({ p_token: t, p_since: s, p_version: fresh ? 0 : S.version }, t), d = alles.state;
     if (t !== token() || s !== since()) return;
     const back = offline; offline = false;
-    if (d) { umbenannt(S, d); S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
+    if (d) { umbenannt(S, d); anhang(S, d); S = d; d.happys?.forEach(h => { if (h.left) h.end = Date.now() + h.left * 1000; }); lastSince = s; try { localStorage.deckelCode = d.code; } catch {} if (runs[0].name !== d.name || runs[0].code !== d.code || runs.slice(1).some(r => r.code === d.code)) { runs = [{ token: t, name: d.name, code: d.code }, ...runs.slice(1).filter(r => r.code !== d.code)]; save(); } standSave(t); }
     const day = dayNo(Date.now()), next = lastDay !== day; lastDay = day;     // um 6 Uhr können Streaks enden
     halt = true; again = !!(d || back || next);                               // alles übernehmen, dann nur einmal zeichnen
     try { verteilen(alles, nr); } finally { halt = false; if (again) render(); }
-    if (d) knallt(); if (d) { tidy(); faces(); talkUnder(); happyTick(); }
+    if (d) knallt(); if (d) { tidy(); faces(); talkUnder(); happyTick(); mehrFrisch(); }
     if (einzeln) { if (busFor !== t) busPoll(); if (lgFor !== t) lgPoll(); if (cdFor !== t) cdPoll(); if (hzFor !== t) hzPoll(); if (dzFor !== t) dzPoll(); if (pyFor !== t) pyPoll(); dtPoll(); }
-    warteLos(); kastenTick(); review(); reports(); dtMelden(); einzeln ? TEAM.poll() : TEAM.gruss(); if (tab === 'rang' && !who) resLoad(); if (msShown() || msFor !== t) msLoad();
+    warteLos(); kastenTick(); review(); reports(); dtMelden(); einzeln ? TEAM.poll() : TEAM.gruss(); if (tab === 'rang' && !who) resLoad(); if (msShown() || tab === 'rang' && boardOf === 'spiele') rkLoad(); if (msShown() || msFor !== t) msLoad();
   } catch (e) {
     if (t !== token()) return;
     if (e.message === 'zugang') { drop(); toast(say(e)); render(); if (token()) setTimeout(sync, 0, true); }
@@ -236,6 +236,33 @@ const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.500L
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff" opacity=".16"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- Ansichten ----------
+// ---------- Ältere Fotos ----------
+// Die Runde liefert nur die letzten 200 Einträge. Was davor war, holt die Fotowand beim Herunterscrollen nach (update-verbesserungen.sql)
+// und hängt es hinten an S.feed. Kommt ein neuer Stand, bleibt das Nachgeladene dran und wird höchstens einmal pro Minute aufgefrischt.
+const mehr = { t: '', v: 0, am: 0, fertig: false, laeuft: false, fehler: false };
+const mehrNeu = () => { if (mehr.t !== token()) Object.assign(mehr, { t: token(), v: S?.version, am: Date.now(), fertig: false, fehler: false }); };
+const mehrDa = () => { mehrNeu(); return !mehr.fertig && S.feed.length >= 200; };
+function anhang(alt, d) {
+  if (!alt || mehr.t !== token() || d.feed.length < 200) return;
+  const ab = Date.parse(d.feed.at(-1).at), da = new Set(d.feed.map(x => x.id));
+  d.feed.push(...alt.feed.filter(x => Date.parse(x.at) <= ab && !da.has(x.id)));
+}
+async function mehrLaden(frisch) {
+  if (!S || mehr.laeuft || (!frisch && !mehrDa())) return;
+  const t = token(), n = S.feed.length - 200, v = S.version, vor = S.feed[frisch ? 199 : S.feed.length - 1].at, ab = Date.parse(vor); mehr.laeuft = true;
+  try {
+    const d = await api('mehr', { p_token: t, p_before: vor, p_limit: frisch ? n + 1 : 200 }); if (t !== token() || !S) return;
+    const l = frisch ? S.feed.filter((x, i) => i < 200 || Date.parse(x.at) > ab) : S.feed, da = new Set(l.map(x => x.id));
+    S.feed = [...l, ...d.feed.filter(x => !da.has(x.id))]; mehr.fehler = false; if (!frisch) mehr.fertig = !d.more; if (frisch || n < 1) { mehr.v = v; mehr.am = Date.now(); }
+  } catch (e) { if (t !== token()) return; if (e.message === 'fehlt') mehr.fertig = true; else if (!frisch) mehr.fehler = true; }
+  finally { mehr.laeuft = false; }
+  if (fotosOffen()) render();
+}
+const fotosOffen = () => !who && tab === 'fotos' || !!who && album === true;
+const mehrFrisch = () => { if (S.feed.length > 200 && mehr.t === token() && mehr.v !== S.version && Date.now() - mehr.am > 60000 && fotosOffen()) mehrLaden(true); };
+const mehrZeile = () => !mehrDa() ? '' : mehr.fehler ? '<button class="alt" data-do="mehr">Keine Verbindung. Ältere Fotos laden</button>' : '<p class="dim center mehr">Ältere Fotos werden geladen …</p>';
+const mehrAuge = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) mehrLaden(); }, { rootMargin: '1200px' });
+
 function render() {
   if (halt) { again = true; return; }    // sync() zeichnet gleich selbst
   if (adding) return;                    // Formular nicht durch neue Daten überschreiben
@@ -250,7 +277,7 @@ function render() {
       : `<button class="shoot" data-do="shoot" aria-label="Getränk eintragen">${CAMERA}</button>`).join('')}</div></nav>`;
   // Schon geladene Fotos behalten ihr Element, dann muss das Handy sie nicht jedes Mal neu laden und entpacken
   app.querySelectorAll('img[data-id]').forEach(i => { const alt = pics[i.dataset.id] && da.get(i.dataset.id); if (!alt) return eye.observe(i); da.delete(i.dataset.id); alt.className = i.className; alt.alt = i.alt; i.replaceWith(alt); });
-  PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure(); happyUhr();
+  mehrAuge.disconnect(); app.querySelectorAll('.mehr').forEach(i => mehrAuge.observe(i)); PLUS.nach(); FEEDBACK.laden(); scrollTo(0, y); fresh = false; measure(); happyUhr();
 }
 const SPANS = { heute: 'Heute', woche: 'Woche', monat: 'Monat', alles: 'Gesamt' };
 const seg = () => `<div class="seg">${Object.entries(SPANS).map(([v, t]) => `<button data-do="span" data-v="${v}" aria-pressed="${span === v}">${t}</button>`).join('')}</div>`;
@@ -423,6 +450,19 @@ async function resLoad(force) {
   } catch (e) { if (e.message === 'fehlt') { resOff = true; resKey = key; resAt = Date.now() + 40000; } }
   finally { resBusy = false; if (S && token() && `${token()}|${since()}` !== key) setTimeout(resLoad); }
 }
+// Rekorde der Solo-Spiele und Siege beim Dart (update-verbesserungen.sql): je Spiel [{ id, best }], der beste zuerst. Gelten immer, egal welcher Zeitraum gewählt ist.
+const REKORDE = [['flipper', 'Flipper', n => `${zahl(n)} Punkte`], ['bierturm', 'Bierturm', n => n === 1 ? '1 Kasten' : `${zahl(n)} Kästen`], ['barkeeper', 'Barkeeper', n => `${zahl(n)} € Trinkgeld`], ['zapf', 'Perfekt gezapft', n => `${zahl(n)} Punkte`], ['heimweg', 'Betrunken nach Hause', n => `${zahl(n)} m`]];
+let rk = null, rkFor = '', rkAt = 0, rkBusy = false;
+const rkVon = (k, id) => rkFor === token() && rk?.[k]?.find(x => x.id === id)?.best || 0;
+async function rkLoad(force) {
+  const t = token(); if (!t || !S || document.hidden || rkBusy || (!force && rkFor === t && Date.now() - rkAt < 20000)) return; rkBusy = true;
+  try { const d = await api('rekorde', { p_token: t }); if (t !== token() || !S) return; const neu = rkFor !== t || JSON.stringify(d) !== JSON.stringify(rk); rk = d; rkFor = t; rkAt = Date.now(); if (neu && (msShown() || tab === 'rang')) render(); }
+  catch (e) { if (e.message === 'fehlt') { rk = null; rkFor = t; rkAt = Date.now() + 40000; } }
+  finally { rkBusy = false; }
+}
+const rekorde = () => rkFor !== token() || !rk ? '' : `<h3 class="titel-kopf">Rekorde</h3><ul class="titel rekorde">${REKORDE.map(([k, name, wert]) => {
+  const l = (rk[k] || []).filter(x => S.players.some(p => p.id === x.id)), best = l[0], i = l.findIndex(x => x.id === S.me), p = best && S.players.find(p => p.id === best.id);
+  return `<li><button data-do="${k}" data-v="" aria-label="${name} spielen"><img alt="" src="plakat-${k}.webp"><span><b>${name}</b><span class="wer">${best ? `${disc(p)}<em>${nam(p)}</em>` : 'Noch kein Rekord'}</span>${best ? `<small>${wert(best.best)}</small>${i > 0 ? `<small>Du: ${zahl(l[i].best)}, Platz ${i + 1}</small>` : ''}` : ''}</span><i aria-hidden="true">›</i></button></li>`; }).join('')}</ul>`;
 const TITLES = [
   ['luege', 'Bester Lügner', 'Am häufigsten gelogen, ohne erwischt zu werden', MASK], ['spuer', 'Spürnase', 'Am häufigsten den Lügner erkannt', '🔍'],
   ['bus', 'Schwarzfahrer', 'Die meisten Siege bei Busfahrer', '🎫'], ['fahrer', 'Stammfahrer', 'Am häufigsten Bus gefahren', '🚌'], ['pferde', 'Pferdeflüsterer', 'Am häufigsten auf das richtige Pferd gesetzt', '🏇'], ['strafe', 'Pechvogel', 'Die meisten Höchststrafen bei Picolo', '🌧️']];
@@ -434,8 +474,8 @@ function gameBoard() {
   const best = TITLES.map(([k, ...t]) => { const n = Math.max(0, ...S.players.map(p => of(p)[k] || 0)); return [...t, n, n ? S.players.filter(p => of(p)[k] === n) : []]; });
   return `<div class="${now ? '' : 'stale'}">${top.length ? podium(top, ps, 'Sieg', 'Siege', 'data-wins') : `<div class="empty stack"><h2>Noch keine Siege</h2><p class="dim">Spielt „Finde den Lügner“, Busfahrer oder Pferderennen, dann füllt sich das Treppchen.</p></div>`}
     ${rest.length ? reihen(rest, ps, p => p.games === 1 ? '1 Partie' : `${p.games} Partien`, 'Sieg', 'Siege', 'data-wins') : ''}
-    <h3 class="titel-kopf">Titel</h3><ul class="titel">${best.map(([name, why, art, n, who]) => `<li class="${n ? '' : 'frei'}"><i aria-hidden="true">${art}</i><span><b>${name}</b><small>${why}</small><span class="wer">${n ? `${who.slice(0, 3).map(disc).join('')}<em>${names((who.length > 3 ? who.slice(0, 2) : who).map(p => esc(p.name)).concat(who.length > 3 ? [`${who.length - 2} andere`] : []))}</em>` : 'Noch frei'}</span></span>${n ? `<strong class="num">${n}×</strong>` : ''}</li>`).join('')}</ul>
-    <details class="regeln"><summary>So wird gezählt</summary><p><b>Finde den Lügner:</b> Ein Lügner gewinnt, wenn er nicht erwischt wird. Werden alle Lügner erwischt, gewinnen alle Ehrlichen.</p><p><b>Busfahrer:</b> Es gewinnt, wer nach der Pyramide die wenigsten Karten hat, bei Gleichstand mehrere. Wer fährt, gewinnt nie.</p><p><b>Pferderennen:</b> Es gewinnen alle, die auf das richtige Pferd gesetzt haben.</p><p><b>Picolo:</b> Hier gibt es keine Siege, nur den Titel Pechvogel.</p><p>Leute ohne die App zählen nicht mit. Die Getränke-Punkte bleiben davon unberührt.</p></details></div>`;
+    ${rekorde()}<h3 class="titel-kopf">Titel</h3><ul class="titel">${best.map(([name, why, art, n, who]) => `<li class="${n ? '' : 'frei'}"><i aria-hidden="true">${art}</i><span><b>${name}</b><small>${why}</small><span class="wer">${n ? `${who.slice(0, 3).map(disc).join('')}<em>${names((who.length > 3 ? who.slice(0, 2) : who).map(p => esc(p.name)).concat(who.length > 3 ? [`${who.length - 2} andere`] : []))}</em>` : 'Noch frei'}</span></span>${n ? `<strong class="num">${n}×</strong>` : ''}</li>`).join('')}</ul>
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Finde den Lügner:</b> Ein Lügner gewinnt, wenn er nicht erwischt wird. Werden alle Lügner erwischt, gewinnen alle Ehrlichen.</p><p><b>Busfahrer:</b> Es gewinnt, wer nach der Pyramide die wenigsten Karten hat, bei Gleichstand mehrere. Wer fährt, gewinnt nie.</p><p><b>Pferderennen:</b> Es gewinnen alle, die auf das richtige Pferd gesetzt haben.</p><p><b>Picolo:</b> Hier gibt es keine Siege, nur den Titel Pechvogel.</p><p><b>Rekorde:</b> Es zählt dein bestes Spiel überhaupt, egal welcher Zeitraum oben gewählt ist. Dart hat im Spiel eine eigene Rangliste.</p><p>Leute ohne die App zählen nicht mit. Die Getränke-Punkte bleiben davon unberührt.</p></details></div>`;
 }
 // Ergebnisse vom Spiel an einem Handy. Ohne Netz bleiben sie liegen und gehen beim nächsten Mal raus.
 function report(kind, rows, id = uuid()) {
@@ -548,11 +588,12 @@ function profile(id) {
   const list = [...new Set([...Object.keys(n), ...Object.keys(mine)])].sort((a, b) => (n[b] || 0) - (n[a] || 0) || (mine[b] || 0) - (mine[a] || 0));
   return `${back}<div class="person">${own ? `<button class="face" data-do="face" aria-label="Profilbild ändern">${kopf(p, 'best')}<span>${CAMERA}</span></button>` : kopf(p, 'best')}<div><h2>${nam(p)}</h2>${titel(id)}${p.echt && p.echt !== p.name ? `<p class="small dim">heißt eigentlich ${esc(p.echt)}</p>` : ''}
       ${own ? `<button class="text" data-do="face">${p.pic ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</button>${S.admin ? '' : '<button class="text" data-do="name">Namen ändern</button>'}` : S.admin && p.pic ? `<button class="text" data-do="unface" data-v="${esc(id)}">Profilbild entfernen</button>` : ''}</div></div>
-    ${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
+    ${seg()}<div class="${stale()}"><dl class="sums">${[['Punkte', p.points], ['Getränke', p.drinks], ['Platz', rank(p)]].map(([t, v]) => `<div><dt>${t}</dt><dd class="num ${v > 0 ? lang(v) : ''}">${v > 0 ? zahl(v) : v}</dd></div>`).join('')}</dl>
     ${span === 'heute' ? `<div class="permil"><span>Promille jetzt</span><b class="num" id="permil" data-id="${esc(id)}">${permil(level.id === id ? level.v : null)}</b>${own ? `<p id="pause" ${level.id === id && level.v >= 1 ? '' : 'hidden'}>Zeit für eine Pause.</p>` : ''}${own ? '<button class="pill" data-do="body">Heute viel oder wenig gegessen?</button>' : ''}<small>Grob geschätzt, Restalkohol zählt mit. Sagt nicht, ob man noch fahren darf.</small></div>` : ''}
+    </div>${streakCard(id)}${PLUS.statKnopf(id)}${stageLink(p)}${own ? NEUES.knopf() + FEEDBACK.knopf() : ''}<h3 class="titel-kopf">Getränke <span class="dim">${SPANS[span]}</span></h3><div class="${stale()}">
     ${list.length ? `<ul class="tiles">${list.map(k => `<li class="${n[k] ? '' : 'zero'}">${icon(k)}<span class="num">${n[k] || 0}×</span><b>${esc(kindName(k))}</b>${own ? '' : `<small>du ${mine[k] || 0}×</small>`}</li>`).join('')}</ul>`
       : `<div class="empty"><p class="dim">In diesem Zeitraum gibt es noch keine Getränke.</p></div>`}</div>
-    ${count ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
+    ${count || p.drinks && mehrDa() ? `<button class="alt" data-do="album" data-v="${esc(id)}">${own ? 'Meine Fotos' : `Fotos von ${esc(p.name)}`} ansehen</button>` : ''}
     ${!S.admin || own ? '' : `<button class="link remove" data-do="kick" data-v="${esc(id)}">${esc(p.name)} aus der Runde löschen</button>`}`;
 }
 // ---------- Meilensteine und Abzeichen ----------
@@ -575,7 +616,7 @@ async function msLoad() {
 }
 // Das Silvester-Abzeichen erkennt die App in der Nacht selbst, danach zählt es der Server (update-silvester.sql).
 const imFest = id => S.feed.some(d => d.player === id && SILVESTER.drin(d));
-const msOf = id => { if (msFor !== token() || !ms) return null; const n = ms[id] || {}; return n.silvester || !imFest(id) ? n : { ...n, silvester: 1 }; };
+const msOf = id => { if (msFor !== token() || !ms) return null; const n = { ...ms[id], ...Object.fromEntries([...REKORDE.map(r => r[0]), 'dart'].map(k => [k, rkVon(k, id)])), solo: REKORDE.filter(r => rkVon(r[0], id)).length }; return n.silvester || !imFest(id) ? n : { ...n, silvester: 1 }; };
 const marken = n => BADGES.filter(b => b[0] !== 'silvester' || SILVESTER.nacht() || n?.silvester);      // danach sieht es nur noch, wer es hat
 function stageLink(p) {
   if (msOff) return '';
@@ -594,18 +635,18 @@ function stages() {
       <ol class="stufen" aria-hidden="true">${steps.map((s, i) => { const from = steps[i - 1] || 0; return `<li class="s${i + 1} ${v >= s ? 'da' : ''}"><progress max="${s - from}" value="${Math.min(s - from, Math.max(0, v - from))}"></progress>${s}</li>`; }).join('')}</ol></li>`;
   }).join('')}</ul>
     <h3 class="titel-kopf">Abzeichen</h3><ul class="marken">${marken(n).map(([k, name, why, sign, goal, face, gold]) => { const v = n[k] || 0, got = v >= goal;
-    return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got, gold)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${v} von ${goal}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
-    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge, ältere alkoholfreie ausgenommen.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p>${marken(n).some(b => b[0] === 'silvester') ? '<p><b>Silvester 2026:</b> Ein Foto vom 31. Dezember ab 18 Uhr bis 1. Januar um 6 Uhr.</p>' : ''}</details>`;
+    return `<li class="${got ? 'da' : ''}">${badgeCap(sign, face, got, gold)}<b>${name}</b><small>${why}</small><em>${got ? 'Geschafft' : goal > 1 ? `${zahl(v)} von ${zahl(goal)}` : 'Noch offen'}</em></li>`; }).join('')}</ul>
+    <details class="regeln"><summary>So wird gezählt</summary><p><b>Bilder:</b> Jeder Eintrag hat ein Foto und zählt. Er zählt weiter, wenn das Foto nach 30 Tagen gelöscht wird.</p><p><b>Getränke gesamt:</b> Alle Einträge, ältere alkoholfreie ausgenommen.</p><p><b>Spiele:</b> Jede gespielte Partie zählt, egal wer gewinnt. „Finde den Lügner“ zählt nach dem Auflösen, Busfahrer nach der Pyramide, Picolo ab der zehnten Karte und Pferderennen nach jedem Rennen.</p><p><b>Abzeichen der Solo-Spiele:</b> Es zählt dein Rekord, auch von früher.</p><p>Spiele zählen erst seit dem 25. Dezember 2026.</p>${marken(n).some(b => b[0] === 'silvester') ? '<p><b>Silvester 2026:</b> Ein Foto vom 31. Dezember ab 18 Uhr bis 1. Januar um 6 Uhr.</p>' : ''}</details>`;
 }
 function person() {
   const p = S.players.find(p => p.id === who), list = S.feed.filter(d => d.player === who);
   const back = '<button class="pill back" data-do="unalbum">‹ Profil</button>';
   if (!p) return gone(back);
-  return back + feed(list) + (S.feed.length >= 200 ? '<p class="small dim">Hier zählen nur die letzten 200 Einträge der Runde.</p>' : '');
+  return back + (list.length || !mehrDa() ? feed(list) : '') + mehrZeile();
 }
 function feed(list, chips) {
   if (!list.length) return '<div class="empty stack"><h2>Noch keine Fotos</h2><p class="dim">Hier landet jedes Getränk der Runde.</p></div>';
-  return PLUS.wand(list, chips);
+  return PLUS.wand(list, chips) + (chips ? mehrZeile() : '');
 }
 // Ein Polaroid: klein an der Fotowand (antippen macht es groß) oder groß in der Einzelansicht
 function polaroid(d, big) {
@@ -614,10 +655,14 @@ function polaroid(d, big) {
   const inner = `${expired(d) ? `<span class="photo faded">${icon(d.kind)}${big ? '<span>Foto nach 30 Tagen gelöscht</span>' : ''}</span>` : `<img class="photo" data-id="${esc(d.id)}" alt="Foto: ${esc(all)} von ${esc(name)}" ${pics[d.id] ? `src="${pics[d.id]}"` : ''}>`}<i class="fix"></i>
     <span class="cap"><b>${nam(S.players.find(p => p.id === d.player) || { name })}</b><em class="${lang(d.points)}">${d.mal > 1 ? '<i>×2</i>' : ''}+${zahl(d.points)}</em><small>${esc(big ? all : what)}</small><small>${big ? when(d.at) : shortWhen(d.at)}</small></span>`;
   const gold = hatEr(d.player, 'foto') ? ' vergoldet' : ''; if (big) return `<div class="pol big${gold}">${inner}</div>`;
-  return `<button class="pol${gold}" data-do="comments" data-v="${esc(d.id)}">${inner}${n || d.comments ? `<span class="tag">${n ? `<span>${top} ${n}</span>` : ''}${d.comments ? `<span aria-label="${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}">${BUBBLE}${d.comments}</span>` : ''}</span>` : ''}</button>`;
+  const auf = rasch === d.id, ich = d.react[S.me];
+  return `<div class="pol klein${gold}${auf ? ' auf' : ''}"><button class="ganz" data-do="comments" data-v="${esc(d.id)}" aria-label="${esc(`${all} von ${name} groß ansehen`)}"></button>${inner}<button class="tag ${ich ? 'meins' : ''}" data-do="rasch" data-v="${esc(d.id)}" aria-expanded="${auf}" aria-label="Reagieren${n ? `, schon ${n}` : ''}${d.comments ? `, ${d.comments === 1 ? '1 Kommentar' : `${d.comments} Kommentare`}` : ''}">${n ? `<span>${top} ${n}</span>` : SMILE}${d.comments ? `<span>${BUBBLE}${d.comments}</span>` : ''}</button>${auf ? `<div class="rasch" role="group" aria-label="Reaktion wählen">${EMOJI.map(e => `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${ich === e}">${e}</button>`).join('')}</div>` : ''}</div>`;
 }
 const reactions = d => EMOJI.map(e => { const n = Object.values(d.react).filter(x => x === e).length; return `<button data-do="react" data-v="${esc(d.id)}" data-e="${e}" aria-pressed="${d.react[S.me] === e}">${e}${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
 
+let rasch = '';                            // an der Fotowand: bei diesem Foto stehen die Reaktionen gerade offen
+const SMILE = line('<circle cx="12" cy="15.500" r="8.500"/><path d="M8.500 18c1.800 2.400 5.200 2.400 7 0M9.300 13.500h.01M14.700 13.500h.01M23 3v7M19.500 6.500h7"/>');
+document.addEventListener('click', e => { if (rasch && !e.target.closest('.rasch,.tag')) { rasch = ''; render(); } }, true);
 const EMOJI = ['🍻', '🔥', '😂', '😍', '😮'];
 const echtOf = id => echt(S.players.find(p => p.id === id) || { name: 'Jemand' });
 const nameOf = id => S.players.find(p => p.id === id)?.name || 'Jemand';
@@ -655,7 +700,7 @@ async function comment() {
   const id = under.id;
   if (under.text !== text) { under.text = text; under.key = uuid(); }        // beim Wiederholen nicht doppelt
   b.disabled = true;
-  try { await api('comment', { p_token: token(), p_id: under.key, p_drink: id, p_text: text }); under.text = ''; f.value = ''; await talkUnder(true); sync(true); }
+  try { await api('comment', { p_token: token(), p_id: under.key, p_drink: id, p_text: text }); mehr.am = 0; under.text = ''; f.value = ''; await talkUnder(true); sync(true); }
   catch (e) { toast(say(e)); } finally { b.disabled = false; }
 }
 
@@ -815,11 +860,16 @@ const SPIELE = [['casino', 1, 'Casino', () => casCard(), () => casOn()], ['luegn
   ['zapf', 1, 'Perfekt gezapft', () => poster('p-zapf', 'zapf', 'Perfekt gezapft', 'Allein am eigenen Handy', '', '<button class="go" data-do="zapf" data-v="">Spielen</button>')],
   ['heimweg', 1, 'Betrunken nach Hause', () => poster('p-heim', 'heimweg', 'Betrunken nach Hause', 'Allein am eigenen Handy', '', '<button class="go" data-do="heimweg" data-v="">Spielen</button>')],
   ['dart', 1, 'Dart', () => dtCard(), () => dtOn()]];
+const KURZ = { casino: 'Allein oder zusammen', dart: 'Allein oder zu zweit' };
+// Wer ein Spiel öffnet, findet es beim nächsten Mal weiter oben
+document.addEventListener('click', e => { const g = e.target.closest('[data-spiel] .go,[data-spiel] .link')?.closest('[data-spiel]').dataset.spiel; if (g) memo('deckel-zuletzt', [g, ...(memo('deckel-zuletzt') || []).filter(x => x !== g)]); }, true);
 const passt = g => !leute || g[0] === 'dart' || g[0] === 'casino' || (leute === 1 ? g[1] === 1 : g[1] > 1 && g[1] <= leute);
 // Läuft gerade etwas, steht es ganz oben
 function games() {
-  const l = SPIELE.filter(g => passt(g) || g[4]?.()).sort((a, b) => !!b[4]?.() - !!a[4]?.());
-  return `<div class="wahl spielwahl"><div class="seg">${[[0, 'Alle'], [1, 'Allein'], [2, 'Zu zweit'], [3, 'Ab 3']].map(([v, t]) => `<button data-do="leute" data-v="${v}" aria-pressed="${leute === v}">${t}</button>`).join('')}</div>${l.length > 1 ? `<button class="pill rundk" data-do="los" aria-label="Spiel auslosen">${KREISEL}</button>` : ''}</div>${l.map(g => `<div class="spiel" data-spiel="${g[0]}">${g[3]()}</div>`).join('')}`;
+  // Läuft eins oder ist eins angefangen (dann hat die Karte zwei Knöpfe), steht es groß über den anderen
+  const neu = memo('deckel-zuletzt') || [], platz = g => { const i = neu.indexOf(g[0]); return i < 0 ? 99 : i; };
+  const l = SPIELE.filter(g => passt(g) || g[4]?.()).map(g => { const h = g[3](); return { g, h, gross: !!g[4]?.() || /class="(live|link)"/.test(h) }; }).sort((a, b) => b.gross - a.gross || platz(a.g) - platz(b.g));
+  return `<div class="wahl spielwahl"><div class="seg">${[[0, 'Alle'], [1, 'Allein'], [2, 'Zu zweit'], [3, 'Ab 3']].map(([v, t]) => `<button data-do="leute" data-v="${v}" aria-pressed="${leute === v}">${t}</button>`).join('')}</div>${l.length > 1 ? `<button class="pill rundk" data-do="los" aria-label="Spiel auslosen">${KREISEL}</button>` : ''}</div><div class="spiele">${l.map(({ g, h, gross }) => `<div class="spiel ${gross ? '' : 'klein'}" data-spiel="${g[0]}">${gross ? h : h.replace(/<p class="facts">.*?<\/p>/, `<p class="facts">${KURZ[g[0]] || (g[1] === 1 ? 'Allein' : `Ab ${g[1]} Leuten`)}</p>`)}</div>`).join('')}</div>`;
 }
 // Kann sich keiner entscheiden, lost die App ein Spiel aus
 function losen() {
@@ -2779,10 +2829,10 @@ const DO = {
   },
   melden: (v, b) => melden(b),
   tonwahl: (v, b) => b.setAttribute('aria-checked', TON.toggle()), statistik: v => { who = v; album = 'statistik'; range('alles'); render(); scrollTo(0, 0); },
-  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); if (v === 'rang') resLoad(); if (v === 'profil') msLoad(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); if (hwSolo.offen()) hwSolo.sync(); } },
-  person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); },
+  tab: v => { const back = who && tab === 'rang' && v === 'rang', y = back ? boardY : 0; if (back) range(boardSpan); else if (v === 'profil' && (tab !== v || who)) range('alles'); tab = v; who = null; album = false; fresh = true; render(); scrollTo(0, y); rasch = ''; if (v === 'rang') { resLoad(); if (boardOf === 'spiele') rkLoad(); } if (v === 'profil') { msLoad(); rkLoad(); } if (v === 'fotos') mehrFrisch(); if (v === 'spiele') { busPoll(); lgPoll(); cdPoll(); hzPoll(); dzPoll(); if (fpOpen()) fpSync(); if (btOpen()[0]) btSync(); if (zpOpen()) zpSync(); if (bkSolo.offen()) bkSolo.sync(); if (hwSolo.offen()) hwSolo.sync(); } },
+  person: v => { boardY = scrollY; boardSpan = span; range('alles'); who = v; album = false; render(); scrollTo(0, 0); msLoad(); rkLoad(); },
   span: v => { range(v); fresh = true; render(); if (tab === 'rang' && !who) resLoad(); },
-  boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); },
+  boardof: v => { if (boardOf === v) return; boardOf = v; fresh = true; render(); resLoad(); rkLoad(); },
   ton: (v, b) => { b.innerHTML = speaker(TON.toggle()); b.setAttribute('aria-label', `Töne ${TON.on ? 'ausschalten' : 'einschalten'}`); },
   name: () => { const alt = echtOf(S.me);
     form('Namen ändern', 'Punkte, Fotos und Abzeichen bleiben. Zum Anmelden brauchst du ab dann den neuen Namen.', 'Dein Name', `maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(alt)}"`, 'Speichern', async v => {
@@ -2793,7 +2843,7 @@ const DO = {
     open(`<div class="top"><h2>Profilbild</h2><button data-do="close">Abbrechen</button></div><p class="dim">Alle in der Runde sehen es. Den Ausschnitt wählst du gleich selbst.</p><button class="go" data-do="gal">Aus meinen Fotos wählen</button><button class="alt" data-do="cam">Selfie machen</button>${p?.pic ? `<button class="link" data-do="unface" data-v="${esc(S.me)}">Profilbild entfernen</button>` : ''}`); },
   unface: v => ask('Profilbild entfernen?', 'Danach steht dort wieder der Anfangsbuchstabe.', 'Entfernen', async () => { await api('avatar_set', { p_token: token(), p_photo: null, p_player: v }); sync(true); }),
   album: v => { who = v; album = true; render(); scrollTo(0, 0); },
-  stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); },
+  stufen: v => { who = v; album = 'stufen'; render(); scrollTo(0, 0); msLoad(); rkLoad(); },
   news: () => { NEUES.auf(); who = S.me; album = 'news'; render(); scrollTo(0, 0); },
   unalbum: () => { album = false; if (tab === 'profil') who = null; render(); scrollTo(0, 0); },
   shoot: () => { forFace = false; draft = null; if (navigator.maxTouchPoints) { open(`<div class="top"><h2>Foto vom Getränk</h2><button data-do="close">Abbrechen</button></div><button class="go" data-do="cam">Selfie machen</button><button class="alt" data-do="gal">Aus meinen Fotos wählen</button>`); } else gal.click(); },
@@ -2810,13 +2860,14 @@ const DO = {
   clock: (v, b) => { cdClock = Date.now() + v * 1000; b.textContent = clockText(v); },
   close: () => sheet.close(),
   mine: () => copy(`${base()}#ich=${token()}`, 'Zugang kopiert. Nur für dich!'),
+  rasch: v => { rasch = rasch === v ? '' : v; render(); }, mehr: () => { mehr.fehler = false; render(); },
   react: async (v, b) => {
     const d = S.feed.find(d => d.id === v), e = b.dataset.e; if (!d) return;
-    const on = d.react[S.me] !== e; if (on) d.react[S.me] = e; else delete d.react[S.me]; render(); talkUnder();
+    rasch = ''; const on = d.react[S.me] !== e; if (on) d.react[S.me] = e; else delete d.react[S.me]; render(); talkUnder();
     try { await api('react', { p_token: token(), p_drink: v, p_emoji: on ? e : null }); } catch (x) { toast(say(x)); } sync(true);
   },
   comments: v => comments(v), week: showWeek, body,
-  uncomment: v => { const c = under.list?.find(c => c.id === v), id = under.id; if (c) ask('Kommentar löschen?', `„${c.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('uncomment', { p_token: token(), p_id: v }); await sync(true); setTimeout(comments, 0, id); }); },
+  uncomment: v => { const c = under.list?.find(c => c.id === v), id = under.id; if (c) ask('Kommentar löschen?', `„${c.text}“ verschwindet für alle.`, 'Löschen', async () => { await api('uncomment', { p_token: token(), p_id: v }); mehr.am = 0; await sync(true); setTimeout(comments, 0, id); }); },
   sex: (v, b) => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)),
   bodysave: () => {
     const kg = $('#b-kg').value.trim(), raw = $('#b-cm').value.trim().replace(',', '.'), cm = /^[12]\.\d{1,2}$/.test(raw) ? Math.round(raw * 100) : raw, pick = s => $(`${s} [aria-pressed=true]`).dataset.v;
@@ -2824,7 +2875,7 @@ const DO = {
     bodysave({ p_kg: kg ? +kg : null, p_cm: cm ? +cm : null, p_sex: pick('#b-sex') || null, p_food: +pick('#b-food') }, 'Gespeichert');
   },
   bodydel: () => bodysave({}, 'Deine Angaben sind gelöscht'),
-  del: v => ask('Getränk löschen?', `Das Foto und die Punkte dafür verschwinden für alle.${S.kasten?.some(k => k.id === v) ? ' Auch der gewonnene Kasten Bier ist dann weg.' : ''}`, 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
+  del: v => ask('Getränk löschen?', `Das Foto und die Punkte dafür verschwinden für alle.${S.kasten?.some(k => k.id === v) ? ' Auch der gewonnene Kasten Bier ist dann weg.' : ''}`, 'Löschen', async () => { await api('delete', { p_token: token(), p_drink: v }); mehr.am = 0; S.feed = S.feed.filter(x => x.id !== v); self.caches?.open('fotos').then(c => c.delete(`foto-${v}`)).catch(() => {}); sync(true); }),
   kick: v => ask(`${S.players.find(p => p.id === v)?.name} entfernen?`, 'Alle Fotos und Punkte dieser Person werden gelöscht. Das geht nicht rückgängig.', 'Entfernen', async () => { await api('kick', { p_token: token(), p_player: v }); if (who === v) { who = null; album = false; } sync(true); }),
   step: (v, b) => { const n = want[v] = Math.min(99, Math.max(0, (want[v] ?? S.points[v]) + +b.dataset.n)); document.getElementById(`p-${v}`).textContent = n; clearTimeout(wait[v]); wait[v] = setTimeout(saveKind, 600, v); },
   addkind: () => {
@@ -2849,7 +2900,7 @@ const DO = {
   }),
   points: v => {
     const d = S.feed.find(d => d.id === v), p = S.players.find(p => p.id === d?.player); if (!p) return;
-    form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="11" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: fotoPunkte(n) }); sync(true); toast('Punkte geändert'); });
+    form('Punkte ändern', `${kindName(d.kind)} von ${p.name}. Gilt nur für diesen Eintrag.`, 'Punkte', `inputmode="numeric" maxlength="11" value="${d.points}"`, 'Speichern', async n => { await api('entry', { p_token: token(), p_drink: v, p_points: fotoPunkte(n) }); mehr.am = 0; sync(true); toast('Punkte geändert'); });
   },
   switch: v => { const [r] = runs.splice(+v, 1); runs.unshift(r); save(); S = null; who = null; sheet.close(); render(); sync(true); },
   other: () => { sheet.close(); adding = true; start(''); scrollTo(0, 0); },
@@ -2874,7 +2925,7 @@ cam.addEventListener('change', picked); gal.addEventListener('change', picked);
 for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
-PLUS.start({ $, sheet, state: () => S, token, api, esc, disc, icon, kindName, zahl, memo, open, polaroid, photo, pics, expired, calm, dayNo, streak, comments, render, CROSS, nam, offen: x => album === x, zu: v => DO.tab(v) });
+PLUS.start({ spiele: () => SPIELE.length, mehrDa, mehrLaden, $, sheet, state: () => S, token, api, esc, disc, icon, kindName, zahl, memo, open, polaroid, photo, pics, expired, calm, dayNo, streak, comments, render, CROSS, nam, offen: x => album === x, zu: v => DO.tab(v) });
 RAD.init({ sheet, open, esc, calm, confetti, CROSS, ton: n => TON.play(n), waehlen: () => play('setup', null, { horse: true, rad: true }),
   bild: name => { const p = S.players.find(p => p.name === name); return { img: radKopf(p), farbe: (p ? color(p.id) : COLORS[[...name].length % COLORS.length])[0] }; } });
 // Köpfe fürs Glücksrad: einmal laden, dann malt es sich neu
